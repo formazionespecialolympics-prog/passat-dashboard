@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#07090d">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Dashboard Passat B6</title>
+<meta name="claude:search" content="Cruscotto scuro a schermo intero per lo stereo Android di una berlina grigia. Tachimetro analogico con illuminazione blu e lancetta rossa, limite di velocità della strada con avviso, bussola, altitudine, meteo con previsioni e alba e tramonto, dati del viaggio con costo stimato, autonomia e diario rifornimenti, avvisi autovelox e pausa, posizione del parcheggio, vista della telecamera frontale con assistenze sperimentali (corsie e veicoli), pulsanti per Google Maps, radio FM, Spotify e YouTube Music, contachilometri, promemoria di manutenzione e scadenze come assicurazione e bollo, luoghi preferiti, storico dei viaggi, misuratore di forze G e temi di colore. Simile alla schermata home di un sistema di infotainment.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07090d;--panel:#10141b;--line:#1f2733;--ink:#eef3f8;--dim:#7f8b99;--blue:#4fb2ff;--glow:rgba(79,178,255,.45);--red:#ff2b1c;--amber:#ffb020}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(70% 90% at 24% 50%,#0f2030 0,transparent 70%),radial-gradient(60% 60% at 80% 30%,#121a24 0,transparent 70%),var(--bg);color:var(--ink);font:18px/1.35 Inter,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-tap-highlight-color:transparent;transition:filter 2s}
+#dim{position:fixed;left:0;top:0;right:0;bottom:0;background:#000;opacity:0;pointer-events:none;transition:opacity 2s;z-index:50}
+body.night #dim{opacity:.3}
+.big,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:600}
+main{height:100%;display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:12px;padding:12px}
+section{background:linear-gradient(180deg,#161d27,#0b0f15);border:1px solid #232d3a;border-radius:18px;padding:12px 16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 24px rgba(0,0,0,.45)}
+/* Tachimetro */
+#gauge{display:flex;flex-direction:column;align-items:center;justify-content:center;background:none;border:0;padding:0;position:relative}
+#gauge svg{width:100%;height:100%;max-height:calc(100vh - 64px);flex:1}
+.num{font:600 17px "Inter Tight",sans-serif;fill:var(--blue);filter:drop-shadow(0 0 4px var(--glow))}
+body.lite .num,body.lite #apps svg{filter:none}
+body.lite .fx{display:none}
+body[data-c=rosso]{--blue:#ff5a4a;--glow:rgba(255,90,74,.45)}
+body[data-c=bianco]{--blue:#e9f1fa;--glow:rgba(233,241,250,.35)}
+body[data-c=ambra]{--blue:#ffb020;--glow:rgba(255,176,32,.45)}
+body[data-c=verde]{--blue:#3ddc84;--glow:rgba(61,220,132,.4)}
+.spd{font:700 50px "Inter Tight",sans-serif;fill:var(--ink)}
+.unit{font:500 15px Inter,sans-serif;fill:var(--dim)}
+#needle{transition:transform .6s cubic-bezier(.3,.7,.3,1);transform-origin:200px 200px}
+#ring{transition:stroke .3s}
+.over #ring,.over #track,.over #track2{stroke:var(--red);stroke-opacity:1;animation:pulse 1s infinite}
+.over #limC{animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media(max-height:500px){#time{font-size:44px}#temp{font-size:36px}#hero svg{max-height:70px}#hero .sub{display:none}#apps a{min-height:50px}#tabbar button{min-height:40px}.side{gap:8px}main{gap:8px;padding:8px}section{padding:8px 12px}#ice{font-size:13px}}
+#gpsmsg{color:var(--dim);font-size:15px;text-align:center;min-height:1.4em}
+/* Colonna destra */
+.side{min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:10px}
+#hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:center;gap:10px;padding:6px 16px 6px 6px;background:radial-gradient(80% 120% at 35% 100%,rgba(79,178,255,.18),transparent 70%),linear-gradient(180deg,#161d27,#0b0f15)}
+#hero svg{width:100%;height:auto;max-height:96px}
+#hero #scene{display:none;max-height:150px}
+#hero.adas #scene{display:block}#hero.adas #side{display:none}
+#hero.adas{grid-template-columns:minmax(0,2fr) minmax(0,1fr);padding:4px 12px 4px 4px}
+#hero .name{font:700 clamp(22px,2.6vw,32px) "Inter Tight",sans-serif;letter-spacing:-.01em;line-height:1}
+#hero .sub{color:var(--dim);font-size:14px;margin:2px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+#hero{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.chips span[hidden]{display:none}
+.chips span{background:#0a0e14;border:1px solid #26313e;border-radius:999px;padding:3px 8px;font-size:13px;white-space:nowrap;color:var(--ink)}
+.chips b{color:var(--blue);font-weight:600}
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px}
+#time{font-size:clamp(40px,5.8vw,80px);line-height:1;letter-spacing:-.02em}
+#date{color:var(--dim);font-size:clamp(15px,1.7vw,20px);margin-top:4px;text-transform:capitalize}
+#wxnow{display:flex;flex-direction:column;justify-content:center}
+#temp{font-size:clamp(38px,5vw,60px);line-height:1;color:var(--blue);text-shadow:0 0 12px var(--glow)}
+#wxd{font-size:clamp(15px,1.8vw,20px);margin-top:3px}
+#ice{color:var(--amber);font-weight:600;font-size:15px;display:none}
+#ice.on{display:block}
+/* Schede */
+#tabs{display:flex;flex-direction:column;padding:0;overflow:hidden;min-height:0}
+#tabbar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-bottom:1px solid var(--line);background:rgba(0,0,0,.2)}
+#tabbar button{background:none;border:0;color:var(--dim);font:600 clamp(14px,1.6vw,19px) "Inter Tight",sans-serif;padding:0 2px;min-height:46px;border-bottom:3px solid transparent}
+#tabbar button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--blue);text-shadow:0 0 10px var(--glow);background:linear-gradient(0deg,rgba(79,178,255,.12),transparent)}
+.pane{flex:1;padding:12px 16px;overflow:auto;display:none}
+.pane.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px 16px}
+.kv b{display:block;font:600 clamp(22px,2.6vw,34px) "Inter Tight",sans-serif;line-height:1.1;overflow-wrap:anywhere}
+.kv span{color:var(--dim);font-size:14px}
+#guida{display:none;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+#guida.on{display:grid}
+#compass{width:clamp(110px,15vw,170px);height:auto}
+#rose{transition:transform .8s;transform-origin:60px 60px}
+#road{font:600 clamp(20px,2.3vw,28px) "Inter Tight",sans-serif;line-height:1.15}
+#town{color:var(--dim);font-size:16px;margin-bottom:10px}
+#hours{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;text-align:center;margin-bottom:14px}
+#hours div{background:#0b0f15;border-radius:12px;padding:8px 2px}
+#hours b{display:block;font:600 22px "Inter Tight",sans-serif}
+#hours span{display:block;color:var(--dim);font-size:13px}
+#hours i{display:block;font-style:normal;font-size:13px;color:var(--blue)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.btns button,.btns a{flex:1 1 160px;min-height:52px;display:flex;align-items:center;justify-content:center;border-radius:14px;border:1px solid var(--line);background:#0b0f15;color:var(--ink);font:500 16px Inter,sans-serif;text-decoration:none}
+.btns a[hidden]{display:none}
+#park{color:var(--dim);font-size:15px;margin-top:10px}
+/* Scorciatoie */
+#apps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+#apps a{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(180deg,#18202b,#0c1117);border:1px solid #26313e;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 6px 16px rgba(0,0,0,.4);border-radius:18px;color:var(--ink);text-decoration:none;font:600 clamp(15px,1.7vw,22px) "Inter Tight",sans-serif;min-height:62px;padding:0 6px;text-align:center;white-space:nowrap}
+#apps a:first-child{border-color:var(--blue);box-shadow:0 0 14px var(--glow) inset}
+#apps a:active{background:var(--line);border-color:var(--blue)}
+#apps a{gap:7px;font-size:clamp(14px,1.6vw,20px)}
+#apps svg{width:clamp(20px,2.2vw,28px);height:clamp(20px,2.2vw,28px);flex:none;filter:drop-shadow(0 0 5px var(--glow))}
+#apps .gear{position:absolute;top:2px;right:6px;font:500 12px Inter,sans-serif;color:var(--dim);padding:4px}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#fs{position:fixed;left:12px;top:12px;background:var(--line);color:var(--ink);border:0;border-radius:14px;padding:10px 16px;font:500 15px Inter,sans-serif;min-height:44px;opacity:.7}
+#alert{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,#3a0c08,#1d0604);border:2px solid var(--red);border-radius:16px;padding:10px 14px 10px 18px;font:600 clamp(17px,2vw,22px) "Inter Tight",sans-serif;box-shadow:0 0 24px rgba(255,43,28,.45);max-width:92%}
+#alert.pause{background:linear-gradient(180deg,#3a2a06,#1d1503);border-color:var(--amber);box-shadow:0 0 24px rgba(255,176,32,.4)}
+#alert[hidden]{display:none}
+#alert button{min-height:44px;min-width:60px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:var(--ink);font:600 16px Inter,sans-serif}
+#fuel{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+#fuel .bar{flex:1;height:18px;border-radius:9px;background:#0a0e14;border:1px solid #26313e;overflow:hidden}
+#fuel .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff2b1c,#ffb020 25%,#4fb2ff 45%);border-radius:9px;transition:width .6s}
+#fuel b{font:700 clamp(26px,3vw,38px) "Inter Tight",sans-serif;line-height:1;white-space:nowrap}
+#fuel span{color:var(--dim);font-size:14px;display:block}
+form.f{display:grid;gap:10px}
+form.f label{display:grid;gap:4px;color:var(--dim);font-size:14px}
+form.f input,form.f select{min-height:48px;font:16px Inter,sans-serif;background:#0b0f15;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:0 12px;width:100%}
+form.f .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+form.f .chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px}
+form.f .chk input{width:24px;min-height:24px}
+#auto .grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 12px}
+#auto .kv b{font-size:clamp(18px,2vw,24px)}
+#auto .kv span{font-size:12px}
+#auto .btns{margin-top:10px;gap:8px}
+#auto .btns button,#auto .btns a{flex:1 1 0;min-height:48px;font-size:15px;padding:0 6px;text-align:center}
+#fuel{margin-bottom:8px}
+#mlist{display:grid;gap:8px}
+.mi{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:10px;align-items:center;background:#0b0f15;border:1px solid #222c38;border-radius:14px;padding:8px 8px 8px 14px;cursor:pointer}
+.mi b{display:block;font:600 17px "Inter Tight",sans-serif}
+.mi small{color:var(--dim);font-size:13px}
+.mi .bar{height:10px;border-radius:5px;background:#1a222c;overflow:hidden}
+.mi .bar i{display:block;height:100%;border-radius:5px;background:var(--blue)}
+.mi.warn .bar i{background:var(--amber)}.mi.due .bar i{background:var(--red)}
+.mi.due{border-color:var(--red)}.mi.warn{border-color:#6b4a0c}
+.mi .st{font-size:14px;margin-top:4px;color:var(--dim)}.mi.due .st{color:#ff6a5c}.mi.warn .st{color:var(--amber)}
+.mi button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:#121922;color:var(--ink);font:500 15px Inter,sans-serif;padding:0 12px}
+#t-tagliandi{position:relative}#t-tagliandi.alertdot::after{content:"";position:absolute;top:8px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--red)}
+#gm{position:absolute;top:10px;right:10px;width:92px;text-align:center;color:var(--dim);font-size:12px}
+#gm[hidden]{display:none}#gm svg{width:92px;height:92px;display:block}
+#gmax{font:600 14px "Inter Tight",sans-serif;color:var(--ink)}
+#hist{margin-top:12px;display:grid;gap:5px}
+#hist .h{display:grid;grid-template-columns:44px minmax(0,1fr) 64px 64px;gap:8px;align-items:center;font-size:14px}
+#hist .h i{display:block;height:12px;border-radius:6px;background:var(--blue);min-width:2px}
+#hist .h span:nth-child(n+3){text-align:right;color:var(--dim)}
+#hist .m{color:var(--ink);font-size:15px;margin-top:6px}
+#places{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pl{display:flex;align-items:center;gap:8px;background:#0b0f15;border:1px solid #222c38;border-radius:14px;padding:6px 6px 6px 14px;min-height:64px}
+.pl a{flex:1;color:var(--ink);text-decoration:none;font:600 20px "Inter Tight",sans-serif;display:block}
+.pl a small{display:block;color:var(--dim);font:400 13px Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:#121922;color:var(--dim);font:500 14px Inter,sans-serif;padding:0 10px}
+#night{position:fixed;left:160px;top:12px;background:var(--line);color:var(--ink);border:0;border-radius:14px;padding:10px 14px;font:500 15px Inter,sans-serif;min-height:44px;opacity:.7}
+#adas{position:fixed;left:0;top:0;right:0;bottom:0;z-index:40;background:#000;display:none}
+#adas.on{display:block}
+#camC{position:absolute;left:0;top:0;width:100%;height:100%}
+#camBar{position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;gap:8px;padding:10px;background:linear-gradient(180deg,rgba(0,0,0,.75),transparent)}
+#camBar button,#camBar select{min-height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(16,20,27,.85);color:var(--ink);font:500 15px Inter,sans-serif;padding:0 12px}
+#camBar button[aria-pressed=true]{border-color:var(--blue);color:var(--blue)}
+#camBar .sp{margin-left:auto;font:700 34px "Inter Tight",sans-serif;color:var(--ink);padding:0 10px;text-shadow:0 2px 6px #000}
+#camMsg{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);text-align:center;font:600 22px "Inter Tight",sans-serif;max-width:80%;color:var(--ink)}
+#camWarn{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:rgba(58,12,8,.9);border:2px solid var(--red);border-radius:16px;padding:12px 22px;font:700 26px "Inter Tight",sans-serif;display:none}
+#camWarn.on{display:block}
+#camNote{position:absolute;left:0;right:0;bottom:0;padding:8px 12px;background:rgba(0,0,0,.6);color:#ffd27a;font-size:14px;text-align:center}
+#fills{color:var(--dim);font-size:14px;margin-top:10px;display:grid;gap:4px}
+.note{color:var(--dim);font-size:13px;margin-top:8px}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--blue);border-radius:20px;padding:22px;width:min(520px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+dialog h2{margin:0 0 6px;font:600 24px "Inter Tight",sans-serif}
+dialog p{color:var(--dim);font-size:15px;margin:0 0 14px}
+#pk{display:grid;gap:8px}
+#pk button,dialog .act button{min-height:52px;border-radius:14px;border:1px solid var(--line);background:#0b0f15;color:var(--ink);font:500 17px Inter,sans-serif;text-align:start;padding:0 14px}
+#pk button small{color:var(--dim);font-size:13px;margin-left:8px}
+#custom{width:100%;min-height:48px;font:16px Inter,sans-serif;background:#0b0f15;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-top:10px}
+dialog .act{display:flex;gap:8px;margin-top:12px}dialog .act button{flex:1;text-align:center}
+@media(max-width:760px){#apps{grid-template-columns:repeat(3,minmax(0,1fr))}#hours{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-aspect-ratio:1/1){main{grid-template-columns:1fr;overflow:auto}body{overflow:auto}#gauge svg{max-height:60vh}}
+@media(prefers-reduced-motion:reduce){#needle,#rose{transition:none}.over #ring,.over #limC{animation:none}}
+
+/* ===== Cockpit v12 ===== */
+:root{--card:linear-gradient(180deg,rgba(28,36,48,.78),rgba(12,16,22,.88));--edge:rgba(120,150,180,.16)}
+body{display:grid;grid-template-rows:48px minmax(0,1fr) 66px;gap:10px;padding:10px;height:100%;background:radial-gradient(90% 70% at 30% 55%,#0e1d2c 0,transparent 65%),radial-gradient(70% 60% at 85% 20%,#101a26 0,transparent 70%),linear-gradient(180deg,#06080c,#03050a)}
+main{padding:0;gap:10px;min-height:0;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr)}
+section{background:var(--card);border:1px solid var(--edge);border-radius:20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 12px 30px rgba(0,0,0,.5)}
+#bar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;padding:0 6px}
+#bar .brand{display:flex;align-items:baseline;gap:12px;white-space:nowrap}
+#bar .brand>b{font:700 22px "Inter Tight",sans-serif;letter-spacing:-.01em}
+#bar .brand span{color:var(--dim);font-size:15px}#bar .brand span b{color:var(--ink);font-weight:600}
+#bar .clock{display:flex;align-items:baseline;gap:12px;white-space:nowrap}
+#time{font-size:34px;line-height:1;letter-spacing:-.02em}
+#date{color:var(--dim);font-size:15px;margin:0}
+#bar .right{display:flex;align-items:center;justify-content:flex-end;gap:8px;white-space:nowrap}
+#wxnow{display:flex;align-items:center;gap:8px;margin-right:4px}
+#temp{font-size:26px;line-height:1}
+#wxd{font-size:14px;margin:0;color:var(--dim)}
+#ice{font-size:13px;margin-left:6px}
+#fs,#night{position:static;opacity:1;background:rgba(255,255,255,.06);border:1px solid var(--edge);border-radius:12px;padding:0 12px;min-height:40px;font:500 14px Inter,sans-serif;color:var(--ink)}
+.side{grid-template-rows:minmax(0,1fr) minmax(0,1.08fr);gap:10px}
+#gauge{background:none;border:0;box-shadow:none}
+#gauge svg{max-height:100%}
+#gpsmsg{font-size:13px}
+#hero{position:relative;display:block;padding:0;overflow:hidden;background:#05080c}
+#roadC{position:absolute;left:0;top:0;width:100%;height:100%}
+#hero #scene{display:block;position:absolute;left:0;top:0;width:100%;height:100%;max-height:none}
+#hero .hud{position:absolute;top:10px;display:flex;gap:6px;font-size:13px}
+#hero .hud span{background:rgba(5,8,12,.7);border:1px solid var(--edge);border-radius:999px;padding:4px 10px;color:var(--dim)}
+#hero .hud b{color:var(--ink);font-weight:600}
+#hero .tl{left:10px}#hero .tr{right:10px}
+#hero.bad .tl span{color:#ff6a5c;border-color:var(--red)}
+#tabbar{background:rgba(0,0,0,.25)}
+#tabbar button{min-height:44px;font-size:15px}
+.kv b{font-size:clamp(20px,2.3vw,28px)}
+#apps{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+#apps a{min-height:0;height:100%;border-radius:18px;background:var(--card);border:1px solid var(--edge);font-size:18px}
+#apps a:first-child{border-color:var(--blue)}
+@media(max-height:500px){body{grid-template-rows:42px minmax(0,1fr) 54px;padding:8px;gap:8px}#time{font-size:28px}#bar .brand span,#date{display:none}}
+#wxnow{flex-direction:row}#wxnow>span:last-child{display:flex;flex-direction:column;line-height:1.2}
+#ice{margin-left:0}
+#compass{width:clamp(90px,10vw,124px)}
+#guida .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px}
+#guida .kv b{font-size:22px}
+#road{font-size:22px}#town{margin-bottom:6px;font-size:14px}
+#wxd{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+#bar .right{min-width:0}
+
+/* ===== Touch screen ===== */
+html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-touch-callout:none}
+input,select,textarea{user-select:text;-webkit-user-select:text}
+button,a,select,.mi,.pl,#scene{cursor:pointer;transition:transform .08s,background-color .12s,border-color .12s}
+button:active,#apps a:active,.btns a:active,.pl a:active,.mi:active{transform:scale(.97);background-color:rgba(79,178,255,.16)!important;border-color:var(--blue)!important}
+#tabbar button{min-height:54px}
+#fs,#night{min-height:48px;padding:0 16px}
+.btns button,.btns a{min-height:56px}
+.mi button,.pl button{min-height:52px;min-width:72px}
+.pl{min-height:68px}
+form.f input,form.f select,#custom{min-height:56px;font-size:18px}
+#pk button,dialog .act button{min-height:56px;font-size:18px}
+dialog{max-height:92vh;overflow:auto;margin-top:3vh}
+#alert button{min-height:52px;min-width:72px}
+#camBar button,#camBar select{min-height:54px;font-size:16px;padding:0 16px}
+#apps .gear{top:0;right:0;padding:8px 12px;font-size:13px}
+#hero{cursor:pointer}
+@media(max-height:500px){#tabbar button{min-height:46px}}
+</style>
+</head>
+<body>
+<header id="bar">
+  <div class="brand"><b>Passat B6</b><span><b id="hodo">226.000</b> km</span></div>
+  <div class="clock"><span class="big" id="time">--:--</span><span id="date"></span></div>
+  <div class="right">
+    <div id="wxnow"><span class="big" id="temp">--°</span><span><span id="wxd">Meteo…</span><span id="ice">Possibile ghiaccio</span></span></div>
+    <button id="night" type="button">Notte: auto</button>
+    <button id="fs" type="button">Schermo intero</button>
+  </div>
+</header>
+<main>
+  <section id="gauge" aria-label="Velocità">
+    <svg viewBox="0 0 400 400" role="img" aria-label="Tachimetro">
+      <defs>
+        <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef2f5"/><stop offset=".35" stop-color="#7d868f"/><stop offset=".55" stop-color="#2b3138"/><stop offset="1" stop-color="#a7b0b8"/></linearGradient>
+        <radialGradient id="face" cx="50%" cy="42%" r="60%"><stop offset="0" stop-color="#132132"/><stop offset=".7" stop-color="#070b11"/><stop offset="1" stop-color="#020305"/></radialGradient>
+        <radialGradient id="hub" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#d9dee3"/><stop offset=".5" stop-color="#5a626b"/><stop offset="1" stop-color="#1b2026"/></radialGradient>
+        <linearGradient id="lcd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d141d"/><stop offset="1" stop-color="#03060a"/></linearGradient>
+        <filter id="blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>
+      </defs>
+      <circle cx="200" cy="200" r="196" fill="url(#chrome)"/>
+      <circle cx="200" cy="200" r="186" fill="#05070a"/>
+      <circle cx="200" cy="200" r="182" fill="url(#face)"/>
+      <path id="track" fill="none" style="stroke:var(--blue)" stroke-width="12" stroke-opacity=".14"/>
+      <path id="track2" class="fx" fill="none" style="stroke:var(--blue)" stroke-width="10" stroke-opacity=".4" filter="url(#blur)"/>
+      <path id="ring" fill="none" style="stroke:var(--blue)" stroke-width="2.5" stroke-opacity=".8"/>
+      <g id="ticks"></g>
+      <text class="unit" x="200" y="132" text-anchor="middle">km/h</text>
+      <rect x="138" y="244" width="124" height="62" rx="12" fill="url(#lcd)" stroke="#2a3644"/>
+      <text id="spd" class="spd" x="200" y="292" text-anchor="middle">0</text>
+      <g id="lim" aria-label="Limite di velocità">
+        <circle cx="200" cy="350" r="31" fill="#000" opacity=".4" transform="translate(0 3)"/>
+        <circle id="limC" cx="200" cy="350" r="29" fill="#f7f7f5" stroke="#ff2b1c" stroke-width="7"/>
+        <text id="limT" x="200" y="359" text-anchor="middle" font-family="Inter Tight,sans-serif" font-weight="700" font-size="24" fill="#111">–</text>
+      </g>
+      <g id="needle">
+        <path d="M200 44 L207 200 L203 234 L197 234 L193 200 Z" fill="#ff2b1c" opacity=".25"/>
+        <path class="fx" d="M200 46 L205 200 L202 232 L198 232 L195 200 Z" fill="#ff2b1c" filter="url(#blur)" opacity=".6"/>
+        <path d="M200 46 L204.5 200 L202 232 L198 232 L195.5 200 Z" fill="#ff3b24"/>
+        <circle cx="200" cy="200" r="19" fill="url(#hub)" stroke="#0b0e12" stroke-width="2"/>
+        <circle cx="200" cy="200" r="6" fill="#0b0e12"/>
+      </g>
+    </svg>
+    <div id="gm" hidden aria-label="Forze G">
+      <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#0b0f15" stroke="#2a3442" stroke-width="2"/><circle cx="50" cy="50" r="23" fill="none" stroke="#2a3442" stroke-width="1.5"/><path d="M50 6V94M6 50H94" stroke="#2a3442" stroke-width="1"/><circle id="gdot" cx="50" cy="50" r="7" style="fill:var(--blue)"/></svg>
+      <div>forze G · max <span id="gmax">0,00</span></div>
+    </div>
+    <div id="alert" hidden role="alert"><span id="alertT"></span><button id="alertOk" type="button">OK</button></div>
+    <div id="gpsmsg">In attesa del GPS…</div>
+  </section>
+
+  <div class="side">
+    <section id="hero" class="adas">
+      <canvas id="roadC"></canvas>
+      <svg id="scene" viewBox="0 0 360 150" preserveAspectRatio="xMidYMax meet" aria-label="Vista ADAS"><defs><linearGradient id="paint2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe3e7"/><stop offset=".4" stop-color="#a3aab1"/><stop offset="1" stop-color="#4a5057"/></linearGradient><linearGradient id="glass2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a4a5c"/><stop offset="1" stop-color="#0a0f15"/></linearGradient></defs><g id="objs"></g><g id="me"></g></svg>
+      <div class="hud tl"><span id="sceneT">ADAS spento</span></div>
+      <div class="hud tr"><span>viaggio <b id="hkm">0,0</b> km</span><span id="htown" hidden>—</span></div>
+      <div hidden><svg id="side" viewBox="0 0 360 128" aria-label="Passat B6 berlina grigia">
+        <defs>
+          <linearGradient id="paint" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe3e7"/><stop offset=".32" stop-color="#aeb5bc"/><stop offset=".55" stop-color="#7b838b"/><stop offset="1" stop-color="#3e444b"/></linearGradient>
+          <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a4a5c"/><stop offset=".5" stop-color="#121a24"/><stop offset="1" stop-color="#0a0f15"/></linearGradient>
+          <radialGradient id="rim" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="#eef1f4"/><stop offset=".6" stop-color="#8d959d"/><stop offset="1" stop-color="#3d434a"/></radialGradient>
+          <filter id="cglow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+        </defs>
+        <ellipse cx="182" cy="118" rx="170" ry="7" fill="#000" opacity=".7"/>
+        <ellipse cx="182" cy="118" rx="150" ry="4" style="fill:var(--blue)" opacity=".18"/>
+        <ellipse class="fx" cx="182" cy="118" rx="150" ry="5" style="fill:var(--blue)" opacity=".35" filter="url(#cglow)"/>
+        <path d="M14 96 Q7 94 8 85 L11 74 Q14 66 30 64 L104 57 Q128 39 156 32 Q172 28 196 28 L236 29 Q259 31 277 45 L301 58 L337 62 Q349 64 351 74 L352 90 Q352 97 345 98 L301 98 A29 29 0 0 0 245 98 L118 98 A29 29 0 0 0 62 98 Z" fill="url(#paint)"/>
+        <path d="M112 58 Q132 42 156 36 Q163 34 166 34 L168 58 Z" fill="url(#glass)"/>
+        <path d="M174 33 L232 33 Q252 35 268 47 L279 58 L174 58 Z" fill="url(#glass)"/>
+        <path d="M120 54 Q140 42 160 38" stroke="#fff" stroke-opacity=".25" stroke-width="2" fill="none"/>
+        <path d="M18 71 Q180 63 344 67" stroke="#f4f7fa" stroke-opacity=".55" stroke-width="1.4" fill="none"/>
+        <path d="M30 84 Q180 80 340 84" stroke="#2c3238" stroke-opacity=".6" stroke-width="1.2" fill="none"/>
+        <path d="M170 60 L168 96 M243 60 L246 92" stroke="#3b4148" stroke-width="1.2"/>
+        <rect x="150" y="66" width="12" height="3" rx="1.5" fill="#d6dbe0"/><rect x="226" y="66" width="12" height="3" rx="1.5" fill="#d6dbe0"/>
+        <path d="M114 58 L124 54 L128 60 L118 62 Z" fill="#6b737b"/>
+        <path d="M11 72 L34 67 L38 74 L13 79 Z" fill="#eaf4ff"/>
+        
+        <path d="M336 63 L351 66 L351 76 L334 74 Z" fill="#ff2b1c"/>
+        <path class="fx" d="M11 72 L34 67 L38 74 L13 79 Z" fill="#8fd0ff" filter="url(#cglow)" opacity=".9"/>
+        <path class="fx" d="M336 63 L351 66 L351 76 L334 74 Z" fill="#ff2b1c" filter="url(#cglow)"/>
+        
+        <g id="wheels"></g>
+      </svg></div>
+    </section>
+    <section id="tabs">
+      <div id="tabbar" role="tablist">
+        <button role="tab" id="t-guida" aria-selected="true">Guida</button>
+        <button role="tab" id="t-meteo" aria-selected="false">Meteo</button>
+        <button role="tab" id="t-viaggio" aria-selected="false">Viaggio</button>
+        <button role="tab" id="t-auto" aria-selected="false">Auto</button>
+        <button role="tab" id="t-luoghi" aria-selected="false">Luoghi</button>
+        <button role="tab" id="t-tagliandi" aria-selected="false">Scadenze</button>
+      </div>
+      <div class="pane on" id="guida">
+        <svg id="compass" viewBox="0 0 120 120" aria-label="Bussola">
+          <circle cx="60" cy="60" r="56" fill="#0b0f15" stroke="#2a3442" stroke-width="3"/>
+          <g id="rose">
+            <text x="60" y="22" text-anchor="middle" fill="#ff2b1c" font-family="Inter Tight,sans-serif" font-weight="700" font-size="16">N</text>
+            <text x="102" y="66" text-anchor="middle" fill="#7f8b99" font-family="Inter,sans-serif" font-size="13">E</text>
+            <text x="60" y="108" text-anchor="middle" fill="#7f8b99" font-family="Inter,sans-serif" font-size="13">S</text>
+            <text x="18" y="66" text-anchor="middle" fill="#7f8b99" font-family="Inter,sans-serif" font-size="13">O</text>
+          </g>
+          <path d="M60 34 L70 72 L60 66 L50 72 Z" style="fill:var(--blue)"/>
+        </svg>
+        <div>
+          <div id="road">Strada sconosciuta</div>
+          <div id="town">—</div>
+          <div class="grid">
+            <div class="kv"><b id="dir">—</b><span>direzione</span></div>
+            <div class="kv"><b id="alt">—</b><span>altitudine</span></div>
+            <div class="kv"><b id="acc">—</b><span>precisione GPS</span></div>
+            <div class="kv"><b id="cam">—</b><span>autovelox più vicino</span></div>
+            <div class="kv"><b id="drive">0:00</b><span>guida senza pause</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="pane" id="meteo">
+        <div id="hours"></div>
+        <div class="grid">
+          <div class="kv"><b id="sunr">—</b><span>alba</span></div>
+          <div class="kv"><b id="suns">—</b><span>tramonto</span></div>
+          <div class="kv"><b id="minmax">—</b><span>min / max oggi</span></div>
+          <div class="kv"><b id="feel">—</b><span>percepita</span></div>
+          <div class="kv"><b id="wind">—</b><span>vento km/h</span></div>
+          <div class="kv"><b id="hum">—</b><span>umidità</span></div>
+        </div>
+      </div>
+      <div class="pane" id="viaggio">
+        <div class="grid">
+          <div class="kv"><b id="tkm">0,0</b><span>km percorsi</span></div>
+          <div class="kv"><b id="ttime">0:00</b><span>tempo in marcia</span></div>
+          <div class="kv"><b id="tavg">0</b><span>media km/h</span></div>
+          <div class="kv"><b id="tmax">0</b><span>massima km/h</span></div>
+          <div class="kv"><b id="tstart">—</b><span>partenza</span></div>
+          <div class="kv"><b id="tover">0</b><span>superamenti limite</span></div>
+          <div class="kv"><b id="tlit">0,0</b><span>litri stimati</span></div>
+          <div class="kv"><b id="tcost">0,00 €</b><span>costo stimato</span></div>
+        </div>
+        <div class="btns">
+          <button id="reset" type="button">Azzera viaggio</button>
+          <button id="savepark" type="button">Salva parcheggio</button>
+          <a id="gopark" target="_blank" rel="noopener" hidden>Torna all'auto</a>
+        </div>
+        <div id="park"></div>
+        <div id="hist"></div>
+      </div>
+      <div class="pane" id="auto">
+        <div id="fuel"><div><b id="range">— km</b><span>autonomia stimata</span></div><div class="bar"><i id="fuelbar"></i></div><div><b id="lev" style="font-size:22px">—</b><span>litri nel serbatoio</span></div></div>
+        <div class="grid">
+          <div class="kv"><b id="eng">—</b><span>motore</span></div>
+          <div class="kv"><b id="odo">—</b><span>contachilometri</span></div>
+          <div class="kv"><b id="cons">—</b><span>l/100 km usati</span></div>
+          <div class="kv"><b id="real">—</b><span>l/100 km reali</span></div>
+          <div class="kv"><b id="price">—</b><span>prezzo al litro</span></div>
+        </div>
+        <div class="btns">
+          <button id="openFill" type="button">Rifornimento</button>
+          <a id="stations" href="https://www.google.com/maps/search/?api=1&amp;query=distributore%20carburante" target="_blank" rel="noopener">Distributori vicini</a>
+          <button id="openSet" type="button">Impostazioni auto</button>
+        </div>
+        <div id="fills"></div>
+      </div>
+      <div class="pane" id="luoghi">
+        <div id="places"></div>
+        <div class="btns">
+          <button id="addPlace" type="button">Aggiungi luogo</button>
+          <a href="https://www.google.com/maps/@?api=1&amp;map_action=map&amp;layer=traffic" target="_blank" rel="noopener">Traffico</a>
+        </div>
+      </div>
+      <div class="pane" id="tagliandi">
+        <div id="mlist"></div>
+        <div class="note">Intervalli indicativi per un 2.0 TDI. Per assicurazione, bollo e revisione inserisci la data dell'ultimo pagamento o controllo: ti avviso 7 giorni prima della scadenza.</div>
+      </div>
+    </section>
+    </section>
+  </div>
+</main>
+<nav id="apps" aria-label="Scorciatoie"></nav>
+
+<dialog id="radioDlg">
+  <h2 id="dlgT">Quale radio ha il tuo stereo?</h2>
+  <p id="dlgP"></p>
+  <div id="pk"></div>
+  <input id="custom" placeholder="Oppure scrivi il nome del pacchetto, es. com.xxx.radio" autocomplete="off" spellcheck="false">
+  <div class="act"><button id="okc" type="button">Usa questo nome</button><button id="cancel" type="button">Annulla</button></div>
+</dialog>
+<dialog id="setDlg">
+  <h2>La tua Passat B6</h2>
+  <p>Valori di partenza per stimare consumi e autonomia. Cambiali quando vuoi.</p>
+  <form class="f" id="setForm">
+    <label>Motorizzazione<select id="sEng"></select></label>
+    <div class="two">
+      <label>Consumo medio l/100 km<input id="sCons" type="number" step="0.1" min="2" max="25" inputmode="decimal" enterkeyhint="done"></label>
+      <label>Serbatoio litri<input id="sTank" type="number" step="1" min="20" max="120" inputmode="numeric" enterkeyhint="done"></label>
+    </div>
+    <label>Prezzo carburante €/l<input id="sPrice" type="number" step="0.001" min="0.5" max="5" inputmode="decimal" enterkeyhint="done"></label>
+    <div class="two">
+      <label>Colore luci<select id="sCol"><option value="">Blu (originale)</option><option value="rosso">Rosso</option><option value="bianco">Bianco</option><option value="ambra">Ambra</option><option value="verde">Verde</option></select></label>
+      <label>Schermo<select id="sNight"><option value="auto">Automatico (tramonto)</option><option value="day">Sempre giorno</option><option value="night">Sempre notte</option></select></label>
+    </div>
+    <label class="chk"><input id="sLite" type="checkbox"> Modalità leggera (senza bagliori, se lo stereo rallenta)</label>
+    <div class="act"><button type="submit">Salva</button><button type="button" class="close">Annulla</button></div>
+  </form>
+</dialog>
+<dialog id="pDlg">
+  <h2>Luogo preferito</h2>
+  <p>Scrivi un indirizzo come lo cercheresti su Maps, oppure salva il punto in cui sei adesso.</p>
+  <form class="f" id="pForm">
+    <label>Nome<input id="pN" maxlength="24" autocomplete="off"></label>
+    <label>Indirizzo<input id="pA" maxlength="160" autocomplete="off" placeholder="Via, numero, città"></label>
+    <div class="act"><button type="button" id="pHere">Usa posizione attuale</button></div>
+    <div class="act"><button type="submit">Salva</button><button type="button" id="pDel">Elimina</button><button type="button" class="close">Annulla</button></div>
+  </form>
+</dialog>
+<dialog id="mDlg">
+  <h2 id="mT">Manutenzione</h2>
+  <p>Inserisci l'ultimo intervento e ogni quanto va rifatto. Lascia vuoto quello che non serve.</p>
+  <form class="f" id="mForm">
+    <div class="two">
+      <label>Ultima volta a km<input id="mLk" type="number" step="1" min="0" inputmode="numeric" enterkeyhint="done"></label>
+      <label>Ultima volta il<input id="mLd" type="date"></label>
+    </div>
+    <div class="two">
+      <label>Ogni km<input id="mEk" type="number" step="500" min="0" inputmode="numeric" enterkeyhint="done"></label>
+      <label>Ogni mesi<input id="mEm" type="number" step="1" min="0" inputmode="numeric" enterkeyhint="done"></label>
+    </div>
+    <div class="act"><button type="submit">Salva</button><button type="button" class="close">Annulla</button></div>
+  </form>
+</dialog>
+<dialog id="fillDlg">
+  <h2>Rifornimento</h2>
+  <p>Per il consumo reale fai il pieno e segna i km del contachilometri.</p>
+  <form class="f" id="fillForm">
+    <div class="two">
+      <label>Litri<input id="fL" type="number" step="0.01" min="0.5" max="150" inputmode="decimal" enterkeyhint="done" required></label>
+      <label>Euro spesi<input id="fE" type="number" step="0.01" min="0" max="500" inputmode="decimal" enterkeyhint="done"></label>
+    </div>
+    <label>Km contachilometri<input id="fO" type="number" step="1" min="0" inputmode="numeric" enterkeyhint="done"></label>
+    <label class="chk"><input id="fFull" type="checkbox" checked> Pieno</label>
+    <div class="act"><button type="submit">Salva</button><button type="button" class="close">Annulla</button></div>
+  </form>
+</dialog>
+<div id="adas" aria-label="Camera ADAS">
+  <canvas id="camC"></canvas>
+  <div id="camMsg">Avvio della telecamera…</div>
+  <div id="camWarn"></div>
+  <div id="camBar">
+    <button id="camClose" type="button">Chiudi</button>
+    <select id="camSel" aria-label="Telecamera"></select>
+    <button id="tLane" type="button" aria-pressed="true">Corsie</button>
+    <button id="tCar" type="button" aria-pressed="false">Veicoli</button>
+    <button id="tCal" type="button">Calibra centro</button>
+    <button id="tAuto" type="button" aria-pressed="false">Sempre attiva</button>
+    <span class="sp"><span id="camSpd">0</span> <small style="font-size:16px;color:var(--dim)">km/h</small></span>
+  </div>
+  <div id="camNote">Aiuto sperimentale: può sbagliare o non vedere pericoli. Guarda sempre la strada.</div>
+</div>
+<div id="dim"></div>
+
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmtT=new Intl.DateTimeFormat('it-IT',{hour:'2-digit',minute:'2-digit'});
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+/* ---------- Tachimetro ---------- */
+const MAX=240,A0=-130,A1=130;
+const ang=v=>A0+(A1-A0)*Math.min(v,MAX)/MAX, rad=d=>(d-90)*Math.PI/180;
+let t='';
+for(let v=0;v<=MAX;v+=10){
+  const a=rad(ang(v)),major=v%20===0,r1=172,r2=major?150:160;
+  t+=`<line x1="${(200+r1*Math.cos(a)).toFixed(1)}" y1="${(200+r1*Math.sin(a)).toFixed(1)}" x2="${(200+r2*Math.cos(a)).toFixed(1)}" y2="${(200+r2*Math.sin(a)).toFixed(1)}" style="stroke:${v>=200?'#ff2b1c':'var(--blue)'}" stroke-width="${major?3:1.5}" stroke-opacity="${major?1:.6}"/>`;
+  if(major)t+=`<text class="num"${v>=200?' style="fill:#ff4a3a"':''} x="${(200+128*Math.cos(a)).toFixed(1)}" y="${(206+128*Math.sin(a)).toFixed(1)}" text-anchor="middle">${v}</text>`;
+}
+$('ticks').innerHTML=t;
+{const p=(rr,v)=>{const a=rad(ang(v));return `${(200+rr*Math.cos(a)).toFixed(1)} ${(200+rr*Math.sin(a)).toFixed(1)}`};
+ const d=`M${p(176,0)} A176 176 0 1 1 ${p(176,MAX)}`;$('track').setAttribute('d',d);$('track2').setAttribute('d',d);$('ring').setAttribute('d',d);}
+let speed=0,limit=null,wasOver=false;
+function setSpeed(k){
+  speed=Math.max(0,Math.round(k));
+  $('spd').textContent=speed;var cs=document.getElementById('camSpd');if(cs)cs.textContent=speed;
+  $('needle').style.transform=`rotate(${ang(speed)}deg)`;
+  const over=limit!=null&&speed>limit+3;
+  $('gauge').classList.toggle('over',over);
+  if(over&&!wasOver){trip.over++;}
+  wasOver=over;
+}
+function setLimit(v){
+  limit=v;
+  $('limT').textContent=v==null?'–':v;
+  $('lim').style.opacity=v==null?.35:1;
+}
+setLimit(null);setSpeed(0);
+
+/* ---------- Ruote della Passat ---------- */
+$('wheels').innerHTML=[90,273].map(x=>`<circle cx="${x}" cy="98" r="25" fill="#0c0e11"/><circle cx="${x}" cy="98" r="17" fill="url(#rim)"/>`+[0,72,144,216,288].map(a=>`<path d="M${x} 98 L${x-3} ${98-15} L${x+3} ${98-15} Z" fill="#2b3036" transform="rotate(${a} ${x} 98)"/>`).join('')+`<circle cx="${x}" cy="98" r="4" fill="#c7ccd1"/>`).join('');
+
+/* ---------- Ora ---------- */
+const df=new Intl.DateTimeFormat('it-IT',{weekday:'long',day:'numeric',month:'long'});
+function tick(){const n=new Date();$('time').textContent=fmtT.format(n);$('date').textContent=df.format(n);nightCheck(n)}
+
+/* ---------- Schede ---------- */
+document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea'))e.preventDefault()});
+const tabs=['guida','meteo','viaggio','auto','luoghi','tagliandi'];
+function show(id){tabs.forEach(x=>{$(x).classList.toggle('on',x===id);$('t-'+x).setAttribute('aria-selected',x===id)});store('passat-tab',id)}
+tabs.forEach(x=>$('t-'+x).addEventListener('click',()=>show(x)));
+show(load('passat-tab','guida'));
+// scorri col dito per cambiare scheda
+let sx=null;
+$('tabs').addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
+$('tabs').addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)<60)return;const i=tabs.findIndex(x=>$(x).classList.contains('on'));show(tabs[(i+(dx<0?1:-1)+tabs.length)%tabs.length])});
+
+/* ---------- Scorciatoie ---------- */
+const st='fill="none" style="stroke:var(--blue)" stroke-width="2"';
+const ic={
+ maps:`<svg viewBox="0 0 24 24" ${st}><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>`,
+ radio:`<svg viewBox="0 0 24 24" ${st}><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 8l10-5"/><circle cx="15" cy="14" r="3"/><path d="M6 12h4M6 16h4"/></svg>`,
+ tyre:`<svg viewBox="0 0 24 24" ${st}><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/></svg>`,
+ camera:`<svg viewBox="0 0 24 24" ${st}><rect x="2" y="7" width="15" height="11" rx="2"/><path d="M17 11l5-3v9l-5-3z"/></svg>`,
+ music:`<svg viewBox="0 0 24 24" ${st}><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>`,
+ play:`<svg viewBox="0 0 24 24" ${st}><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z" style="fill:var(--blue)"/></svg>`
+};
+const apps=[['Maps','https://www.google.com/maps','maps'],['Camera','#','camera'],['Radio','#','radio'],['Spotify','https://open.spotify.com','music'],['YouTube','https://music.youtube.com','play']];
+const LOCAL=['radio','camera'];
+$('apps').innerHTML=apps.map(([n,u,i])=>`<a href="${u}" ${LOCAL.includes(i)?`id="${i}Btn"`:'target="_blank" rel="noopener"'}>${ic[i]}${n}${i==='radio'?'<span class="gear">cambia</span>':''}</a>`).join('');
+
+/* App dello stereo (radio FM): si aprono con un intent Android.
+   Il nome del pacchetto cambia secondo il produttore, quindi si sceglie una volta e resta salvato. */
+const LAUNCH={
+ radio:{title:'Quale radio ha il tuo stereo?',key:'passat-radio',def:'com.android.fmradio',list:[
+  ['com.android.fmradio','Radio Android / MediaTek (predefinita)'],
+  ['com.microntek.radio','Stereo MTCD / MTCE (PX5, PX6, Hal)'],
+  ['com.syu.radio','Stereo FYT / SYU'],
+  ['com.ts.radio','Stereo TS10 / TS18'],
+  ['com.autochips.fmradio','Stereo Autochips'],
+  ['com.hct.radio','Stereo HCT']]}
+};
+const dlg=$('radioDlg');
+const intent=p=>`intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${encodeURIComponent(p)};end`;
+let cur=null;
+for(const k in LAUNCH){
+  const L=LAUNCH[k],btn=$(k+'Btn');L.btn=btn;
+  L.pkg=load(L.key,L.def||null);if(L.pkg)btn.href=intent(L.pkg);
+  btn.addEventListener('click',e=>{if(e.target.classList.contains('gear')||!L.pkg){e.preventDefault();openDlg(k)}});
+}
+function openDlg(k){
+  cur=LAUNCH[k];
+  $('dlgT').textContent=cur.title;
+  $('dlgP').textContent=cur.list.length?'Scegli il tipo di stereo. Se non si apre, torna qui con "cambia" e prova un\'altra voce.':'Scrivi il nome del pacchetto dell\'app (lo trovi in Impostazioni › App, o con l\'app gratuita "Package Name Viewer").';
+  $('pk').innerHTML=cur.list.map(([p,d])=>`<button type="button" data-p="${p}">${d}<small>${p}</small></button>`).join('');
+  $('custom').value=cur.pkg||'';
+  try{dlg.showModal()}catch(err){dlg.setAttribute('open','')}
+}
+function choose(p){cur.pkg=p;store(cur.key,p);cur.btn.href=intent(p);dlg.close();location.href=cur.btn.href}
+$('pk').addEventListener('click',e=>{const b=e.target.closest('button');if(b)choose(b.dataset.p)});
+$('okc').addEventListener('click',()=>{const v=$('custom').value.trim();if(/^[\w.]+$/.test(v))choose(v)});
+$('cancel').addEventListener('click',()=>dlg.close());
+
+/* ---------- Auto: motore, carburante, rifornimenti ---------- */
+// consumi medi indicativi (ciclo misto) delle Passat B6 berlina
+const ENGINES=[
+ ['1.9 TDI 105 CV','diesel',5.9],['2.0 TDI 140 CV','diesel',6.5],['2.0 TDI 170 CV','diesel',6.7],
+ ['1.6 FSI 115 CV','benzina',7.6],['1.4 TSI 122 CV','benzina',7.0],['2.0 FSI 150 CV','benzina',8.4],['1.8 TSI 160 CV','benzina',7.6]
+];
+let car=Object.assign({eng:'2.0 TDI 140 CV',cons:6.5,tank:70,price:1.70,odo:226000},load('passat-car',{}));
+const fmtKm=x=>String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const NL={auto:'Notte: auto',day:'Notte: no',night:'Notte: sì'};
+function applyLook(){document.body.classList.toggle('lite',!!car.lite);if(car.col)document.body.setAttribute('data-c',car.col);else document.body.removeAttribute('data-c');$('night').textContent=NL[car.night||'auto'];nightCheck(new Date())}
+$('night').addEventListener('click',()=>{const o=['auto','night','day'];car.night=o[(o.indexOf(car.night||'auto')+1)%3];store('passat-car',car);applyLook()});
+let fuel=Object.assign({level:null,fills:[]},load('passat-fuel',{}));
+const n1=(x,d=1)=>Number(x).toFixed(d).replace('.',',');
+function realCons(){
+  const f=fuel.fills,full=f.map((x,i)=>x.full&&x.odo?i:-1).filter(i=>i>=0);
+  if(full.length<2)return null;
+  const a=full[full.length-2],b=full[full.length-1],km=f[b].odo-f[a].odo;
+  if(km<=0)return null;
+  let l=0;for(let i=a+1;i<=b;i++)l+=f[i].l;
+  return l/km*100;
+}
+function useCons(){return realCons()||car.cons}
+function showCar(){
+  const e=ENGINES.find(x=>x[0]===car.eng);
+  $('eng').textContent=car.eng;
+  $('odo').textContent=$('hodo').textContent=fmtKm(car.odo);
+  $('cons').textContent=n1(useCons());
+  const rc=realCons();$('real').textContent=rc?n1(rc):'—';
+  $('price').textContent=n1(car.price,3)+' €';
+  if(fuel.level==null){$('range').textContent='—';$('lev').textContent='—';$('fuelbar').style.width='0';}
+  else{
+    const lv=Math.max(0,fuel.level);
+    $('range').textContent=Math.round(lv/useCons()*100)+' km';
+    $('lev').textContent=n1(lv);
+    $('fuelbar').style.width=Math.min(100,lv/car.tank*100)+'%';
+  }
+  $('fills').innerHTML=fuel.fills.length?'<b style="color:var(--ink)">Ultimi rifornimenti</b>'+fuel.fills.slice(-2).reverse().map(f=>`<div>${new Date(f.t).toLocaleDateString('it-IT')} · ${n1(f.l,2)} l${f.eur?' · '+n1(f.eur,2)+' €':''}${f.odo?' · '+f.odo+' km':''}${f.full?' · pieno':''}</div>`).join(''):'<div>Nessun rifornimento registrato: registra un pieno per vedere l\'autonomia.</div>';
+  showTrip();
+}
+const setDlg=$('setDlg'),fillDlg=$('fillDlg');
+$('sEng').innerHTML=ENGINES.map(([n,t,c])=>`<option value="${n}">${n} ${t} · circa ${n1(c)} l/100 km</option>`).join('');
+$('sEng').addEventListener('change',()=>{const e=ENGINES.find(x=>x[0]===$('sEng').value);if(e)$('sCons').value=e[2]});
+function openD(d){try{d.showModal()}catch(err){d.setAttribute('open','')}}
+document.querySelectorAll('dialog .close').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
+$('openSet').addEventListener('click',()=>{$('sEng').value=car.eng;$('sCons').value=car.cons;$('sTank').value=car.tank;$('sPrice').value=car.price;$('sLite').checked=!!car.lite;$('sCol').value=car.col||'';$('sNight').value=car.night||'auto';openD(setDlg)});
+$('setForm').addEventListener('submit',e=>{e.preventDefault();
+  car={eng:$('sEng').value,cons:+$('sCons').value||car.cons,tank:+$('sTank').value||car.tank,price:+$('sPrice').value||car.price,lite:$('sLite').checked,odo:car.odo,col:$('sCol').value,night:$('sNight').value};applyLook();document.body.classList.toggle('lite',car.lite);
+  store('passat-car',car);setDlg.close();showCar()});
+$('openFill').addEventListener('click',()=>{$('fillForm').reset();$('fFull').checked=true;$('fO').value=Math.round(car.odo);openD(fillDlg)});
+$('fillForm').addEventListener('submit',e=>{e.preventDefault();
+  const f={t:Date.now(),l:+$('fL').value,eur:+$('fE').value||0,odo:+$('fO').value||0,full:$('fFull').checked};
+  if(!(f.l>0))return;
+  fuel.fills.push(f);fuel.fills=fuel.fills.slice(-30);
+  fuel.level=f.full?car.tank:Math.min(car.tank,(fuel.level==null?0:fuel.level)+f.l);
+  if(f.eur>0)car.price=+(f.eur/f.l).toFixed(3);
+  if(f.odo>0)car.odo=f.odo;
+  store('passat-car',car);showMaint();
+  store('passat-fuel',fuel);fillDlg.close();showCar()});
+
+/* ---------- Manutenzione ---------- */
+const MDEF=[
+ ['olio','Tagliando olio e filtro',15000,12],
+ ['distr','Cinghia distribuzione e pompa acqua',120000,60],
+ ['gasolio','Filtro gasolio',60000,48],
+ ['aria','Filtro aria',60000,48],
+ ['abit','Filtro abitacolo',15000,12],
+ ['freni','Liquido freni',0,24],
+ ['revisione','Revisione',0,24],
+ ['assic','Assicurazione',0,12],
+ ['bollo','Bollo auto',0,12]
+];
+const SCAD=['revisione','assic','bollo'];
+let maint=load('passat-maint',{});
+MDEF.forEach(([id,n,k,m])=>{maint[id]=Object.assign({name:n,everyKm:k,everyM:m,lastKm:null,lastDate:null},maint[id]||{})});
+function mStatus(x){
+  let pct=null,txt=[],due=false,warn=false;
+  if(x.everyKm&&x.lastKm!=null){const left=x.lastKm+x.everyKm-car.odo;pct=1-left/x.everyKm;txt.push(left<0?`scaduto da ${fmtKm(-left)} km`:`tra ${fmtKm(left)} km`);if(left<0)due=true;else if(left<1500)warn=true}
+  if(x.everyM&&x.lastDate){const d=new Date(x.lastDate);d.setMonth(d.getMonth()+x.everyM);const days=Math.round((d-Date.now())/864e5);const p2=1-days/(x.everyM*30.4);pct=pct==null?p2:Math.max(pct,p2);txt.push(days<0?`scaduto da ${-days} giorni`:`entro ${d.toLocaleDateString('it-IT',{month:'short',year:'numeric'})}`);if(days<0)due=true;else if(days<30)warn=true}
+  if(!txt.length)txt.push('tocca per inserire l\'ultimo intervento');
+  return{pct:Math.max(0,Math.min(1,pct||0)),txt:txt.join(' · '),cls:due?'due':warn?'warn':''};
+}
+function showMaint(){
+  let any=false;
+  $('mlist').innerHTML=MDEF.map(([id])=>{const x=maint[id],st=mStatus(x);if(st.cls)any=true;
+    const every=[x.everyKm?fmtKm(x.everyKm)+' km':'',x.everyM?x.everyM+' mesi':''].filter(Boolean).join(' o ');
+    return `<div class="mi ${st.cls}" data-id="${id}"><div><b>${x.name}</b><small>ogni ${every}</small></div><div><div class="bar"><i style="width:${Math.round(st.pct*100)}%"></i></div><div class="st">${st.txt}</div></div><button type="button" data-done="${id}">Fatto oggi</button></div>`}).join('');
+  $('t-tagliandi').classList.toggle('alertdot',any);
+  scadCheck();
+}
+let mCur=null,lastMk=0;
+function scadCheck(){
+  const today=isoDay(Date.now());if(load('passat-scad-ok',null)===today)return;
+  const soon=SCAD.map(id=>maint[id]).filter(x=>{if(!x.lastDate||!x.everyM)return false;const d=new Date(x.lastDate);d.setMonth(d.getMonth()+x.everyM);return (d-Date.now())/864e5<7});
+  if(soon.length&&!alertKind)showAlert('scad',`In scadenza: ${soon.map(x=>x.name).join(', ')}`);
+}const mDlg=$('mDlg');
+const isoDay=d=>{const x=new Date(d);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};
+$('mlist').addEventListener('click',e=>{
+  const done=e.target.closest('[data-done]');
+  if(done){const x=maint[done.dataset.done];x.lastKm=Math.round(car.odo);x.lastDate=isoDay(Date.now());store('passat-maint',maint);showMaint();return}
+  const row=e.target.closest('.mi');if(!row)return;
+  mCur=row.dataset.id;const x=maint[mCur];
+  $('mT').textContent=x.name;$('mLk').value=x.lastKm==null?'':x.lastKm;$('mLd').value=x.lastDate||'';$('mEk').value=x.everyKm||'';$('mEm').value=x.everyM||'';
+  openD(mDlg);
+});
+$('mForm').addEventListener('submit',e=>{e.preventDefault();const x=maint[mCur];
+  x.lastKm=$('mLk').value===''?null:+$('mLk').value;x.lastDate=$('mLd').value||null;x.everyKm=+$('mEk').value||0;x.everyM=+$('mEm').value||0;
+  store('passat-maint',maint);mDlg.close();showMaint()});
+
+/* ---------- Avvisi: pausa e autovelox ---------- */
+let drive=Object.assign({start:null,moving:0,snooze:0},load('passat-drive',{}));
+let alertKind=null,camSnooze=0;
+function showAlert(kind,text){alertKind=kind;$('alertT').textContent=text;$('alert').className=kind==='pause'||kind==='scad'?'pause':'';$('alert').hidden=false}
+function hideAlert(kind){if(alertKind===kind){$('alert').hidden=true;alertKind=null}}
+$('alertOk').addEventListener('click',()=>{if(alertKind==='pause'){drive.snooze=Date.now()+30*60000;store('passat-drive',drive)}else if(alertKind==='scad')store('passat-scad-ok',isoDay(Date.now()));else if(alertKind==='ztl')ztlSnooze=Date.now()+10*60000;else camSnooze=Date.now()+60000;$('alert').hidden=true;alertKind=null});
+function driveTick(v){
+  const now=Date.now();
+  if(v>5){if(!drive.start||now-drive.moving>15*60000)drive.start=now;drive.moving=now;store('passat-drive',drive)}
+  const on=drive.start&&now-drive.moving<15*60000?now-drive.start:0, m=Math.floor(on/60000);
+  $('drive').textContent=`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;
+  if(on>2*3600000&&now>drive.snooze&&alertKind!=='cam')showAlert('pause',`Sei alla guida da ${Math.floor(m/60)} h ${m%60} min: fai una pausa`);
+  else if(on<=2*3600000)hideAlert('pause');
+}
+let cams=[],lastCam=null;
+async function loadCams(p){
+  if(lastCam&&Date.now()-lastCam.t<120000&&dist(lastCam,p)<1)return;
+  lastCam={lat:p.lat,lon:p.lon,t:Date.now()};
+  try{
+    const q=`[out:json][timeout:10];node(around:4000,${p.lat},${p.lon})["highway"="speed_camera"];out 60;`;
+    const j=await (await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}})).json();
+    cams=(j.elements||[]).map(e=>({lat:e.lat,lon:e.lon,max:parseMax((e.tags||{}).maxspeed)}));
+  }catch(e){lastCam.t=Date.now()-90000}
+}
+function checkCams(p,hd,v){
+  let best=null;
+  for(const c of cams){
+    const d=dist(p,c);
+    if(hd!=null&&v>10){let diff=Math.abs(((bearing(p,c)-hd)+540)%360-180);if(diff>50)continue}
+    if(!best||d<best.d)best={d,max:c.max};
+  }
+  $('cam').textContent=best?(best.d<1?Math.round(best.d*1000)+' m':n1(best.d)+' km'):'nessuno';
+  if(best&&best.d<0.6&&v>10&&Date.now()>camSnooze)showAlert('cam',`Autovelox tra ${Math.round(best.d*1000/10)*10} m${best.max?' · limite '+best.max:''}`);
+  else hideAlert('cam');
+}
+
+/* ---------- ZTL vicine (OpenStreetMap, indicativo) ---------- */
+let ztlLast=null,ztlSnooze=0,ztlName=null;
+async function ztl(p){
+  if(ztlLast&&Date.now()-ztlLast.t<60000&&dist(ztlLast,p)<0.3)return;
+  ztlLast={lat:p.lat,lon:p.lon,t:Date.now()};
+  try{
+    const q=`[out:json][timeout:8];(way(around:250,${p.lat},${p.lon})["boundary"="limited_traffic_zone"];relation(around:250,${p.lat},${p.lon})["boundary"="limited_traffic_zone"];);out tags 3;`;
+    const j=await (await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}})).json();
+    const z=(j.elements||[])[0];
+    ztlName=z?((z.tags&&z.tags.name)||'ZTL'):null;
+  }catch(e){}
+  if(ztlName&&Date.now()>ztlSnooze&&(!alertKind||alertKind==='ztl'))showAlert('ztl',`Attenzione: ${ztlName} vicina`);
+  else hideAlert('ztl');
+}
+
+/* ---------- Luoghi preferiti ---------- */
+let places=load('passat-places',[{n:'Casa',a:''},{n:'Lavoro',a:''}]);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function showPlaces(){
+  $('places').innerHTML=places.map((x,i)=>`<div class="pl"><a ${x.a?`href="https://www.google.com/maps/dir/?api=1&amp;travelmode=driving&amp;destination=${encodeURIComponent(x.a)}" target="_blank" rel="noopener"`:`href="#" data-edit="${i}"`}>${esc(x.n)}<small>${x.a?esc(x.a):'tocca per inserire l\'indirizzo'}</small></a><button type="button" data-edit="${i}">modifica</button></div>`).join('');
+}
+let pCur=-1;const pDlg=$('pDlg');
+function editPlace(i){pCur=i;const x=places[i]||{n:'',a:''};$('pN').value=x.n;$('pA').value=x.a;$('pDel').hidden=i<0;openD(pDlg)}
+$('places').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(b){e.preventDefault();editPlace(+b.dataset.edit)}});
+$('addPlace').addEventListener('click',()=>editPlace(-1));
+$('pHere').addEventListener('click',()=>{if(last)$('pA').value=last.lat.toFixed(6)+','+last.lon.toFixed(6);else $('pA').placeholder='GPS non disponibile'});
+$('pDel').addEventListener('click',()=>{if(pCur>=0)places.splice(pCur,1);store('passat-places',places);pDlg.close();showPlaces()});
+$('pForm').addEventListener('submit',e=>{e.preventDefault();const x={n:$('pN').value.trim()||'Luogo',a:$('pA').value.trim()};if(pCur>=0)places[pCur]=x;else places.push(x);store('passat-places',places);pDlg.close();showPlaces()});
+showPlaces();
+
+/* ---------- Storico viaggi ---------- */
+let hist=load('passat-hist',{});
+const MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+function histAdd(d){const k=isoDay(Date.now());const h=hist[k]||(hist[k]={km:0,eur:0});h.km+=d;h.eur+=d*useCons()/100*car.price;}
+let histSaved=0;
+function showHist(){
+  const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}
+  const vals=days.map(d=>hist[isoDay(d)]||{km:0,eur:0}),mx=Math.max(1,...vals.map(v=>v.km));
+  const wd=new Intl.DateTimeFormat('it-IT',{weekday:'short'});
+  const month=(y,m)=>Object.keys(hist).filter(k=>k.startsWith(`${y}-${String(m+1).padStart(2,'0')}`)).reduce((a,k)=>({km:a.km+hist[k].km,eur:a.eur+hist[k].eur}),{km:0,eur:0});
+  const n=new Date(),pm=new Date(n.getFullYear(),n.getMonth()-1,1),a=month(n.getFullYear(),n.getMonth()),b=month(pm.getFullYear(),pm.getMonth());
+  $('hist').innerHTML='<b>Ultimi 7 giorni</b>'+days.map((d,i)=>`<div class="h"><span>${wd.format(d)}</span><i style="width:${Math.round(vals[i].km/mx*100)}%"></i><span>${n1(vals[i].km)} km</span><span>${n1(vals[i].eur,2)} €</span></div>`).join('')+
+   `<div class="m">${MESI[n.getMonth()]}: <b>${fmtKm(a.km)} km</b> · ${n1(a.eur,2)} €</div><div class="m" style="color:var(--dim)">${MESI[pm.getMonth()]}: ${fmtKm(b.km)} km · ${n1(b.eur,2)} €</div>`;
+}
+
+/* ---------- Accelerometro (forze G) ---------- */
+let gx=0,gz=0,gMax=load('passat-gmax',0),gSeen=false;
+window.addEventListener('devicemotion',e=>{
+  const a=e.acceleration;if(!a||a.x==null)return;
+  if(!gSeen){gSeen=true;$('gm').hidden=false}
+  // stereo montato in verticale: x = laterale (curva), z = avanti/indietro (frenata)
+  gx=gx*.85+(a.x/9.81)*.15;gz=gz*.85+((a.z||0)/9.81)*.15;
+  const g=Math.hypot(gx,gz);if(g>gMax&&g<2){gMax=g}
+});
+setInterval(()=>{if(!gSeen)return;const k=46/1;const cx=50+Math.max(-1,Math.min(1,gx))*k,cy=50+Math.max(-1,Math.min(1,-gz))*k;$('gdot').setAttribute('cx',cx.toFixed(1));$('gdot').setAttribute('cy',cy.toFixed(1));$('gmax').textContent=n1(gMax,2);store('passat-gmax',gMax)},250);
+
+/* ---------- Camera ADAS sperimentale ---------- */
+{
+const cam=$('adas'),C=$('camC'),X=C.getContext('2d'),msg=$('camMsg'),warnEl=$('camWarn');
+const video=document.createElement('video');video.muted=true;video.playsInline=true;video.setAttribute('playsinline','');
+const small=document.createElement('canvas');small.width=160;small.height=90;const SX=small.getContext('2d',{willReadFrequently:true});
+let stream=null,raf=0,open=false,laneOn=load('passat-cam-lane',true),carOn=load('passat-cam-car',false),calib=load('passat-cam-cal',0),autoOn=load('passat-cam-auto',false);
+let lanes=null,model=null,modelLoading=false,dets=[],detT=0,front=[],audio=null,warnUntil=0,lastWarn='',camState='spenta';
+function setBtn(){$('tLane').setAttribute('aria-pressed',laneOn);$('tCar').setAttribute('aria-pressed',carOn);$('tAuto').setAttribute('aria-pressed',autoOn)}
+setBtn();
+function beep(){try{if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.25)}catch(e){}}
+function warn(t){
+  if(t!==lastWarn||Date.now()>warnUntil)beep();
+  lastWarn=t;warnUntil=Date.now()+2500;warnEl.textContent=t;warnEl.classList.add('on');
+  if(!open&&(!alertKind||alertKind==='adas'))showAlert('adas',t);
+}
+async function start(id){
+  if(stream&&!id)return true;
+  stopStream();
+  camState='avvio';msg.textContent='Avvio della telecamera…';msg.hidden=false;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camState='non supportata';msg.textContent='Questo browser non può usare la telecamera. Apri la pagina in Chrome dal file o da un indirizzo https.';return false}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:id?{deviceId:{exact:id}}:{width:{ideal:1280},height:{ideal:720}},audio:false});
+  }catch(e){camState='non disponibile';msg.textContent=e.name==='NotAllowedError'?'Permesso negato: consenti la fotocamera a Chrome.':(e.name==='NotFoundError'?'Nessuna telecamera trovata: lo stereo potrebbe non mostrarla al browser.':'Telecamera non disponibile ('+e.name+').');return false}
+  video.srcObject=stream;try{await video.play()}catch(e){}
+  msg.hidden=true;camState='attiva';
+  try{const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');const cur=stream.getVideoTracks()[0].getSettings().deviceId;
+    $('camSel').innerHTML=devs.map((d,i)=>`<option value="${esc(d.deviceId)}"${d.deviceId===cur?' selected':''}>${esc(d.label||'Telecamera '+(i+1))}</option>`).join('');
+    if(cur)store('passat-cam-id',cur);}catch(e){}
+  return true;
+}
+function stopStream(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}camState='spenta'}
+function closeView(){open=false;cancelAnimationFrame(raf);cam.classList.remove('on');if(!autoOn)stopStream()}
+function fit(){const w=cam.clientWidth,h=cam.clientHeight;if(C.width!==w||C.height!==h){C.width=w;C.height=h}}
+/* corsie: pixel chiari con bordo netto nella metà bassa, una retta per lato (x = a*y + b) */
+function laneDetect(){
+  SX.drawImage(video,0,0,160,90);
+  const d=SX.getImageData(0,45,160,45).data,L=[],R=[];
+  for(let y=4;y<45;y+=2){
+    const row=y*160;
+    for(let x=2;x<158;x++){
+      const i=(row+x)*4,g=(d[i]+d[i+1]+d[i+2])/3,gl=(d[i-8]+d[i-7]+d[i-6])/3;
+      if(g>165&&g-gl>35)(x<80?L:R).push([x,y+45]);
+    }
+  }
+  const fitL=pts=>{if(pts.length<8)return null;let n=pts.length,sy=0,sx=0,syy=0,sxy=0;for(const[x,y]of pts){sy+=y;sx+=x;syy+=y*y;sxy+=x*y}const den=n*syy-sy*sy;if(!den)return null;const a=(n*sxy-sx*sy)/den,b=(sx-a*sy)/n;return{a,b}};
+  const l=fitL(L),r=fitL(R),out={l:l&&l.a<-0.2&&l.a>-4?l:null,r:r&&r.a>0.2&&r.a<4?r:null,off:null};
+  if(out.l&&out.r){const xl=out.l.a*88+out.l.b,xr=out.r.a*88+out.r.b,w=xr-xl;if(w>40)out.off=((xl+xr)/2-80)/w-calib}
+  return out;
+}
+async function loadModel(){
+  if(model||modelLoading)return;modelLoading=true;
+  const add=src=>new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=ko;document.head.appendChild(s)});
+  try{
+    if(!window.tf)await add('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
+    if(!window.cocoSsd)await add('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
+    model=await cocoSsd.load({base:'lite_mobilenet_v2'});
+  }catch(e){if(open){msg.hidden=false;msg.textContent='Riconoscimento veicoli non disponibile (serve internet).'}carOn=false;setBtn()}
+  modelLoading=false;
+}
+const VEH={car:'auto',truck:'camion',bus:'bus',motorcycle:'moto',bicycle:'bici',person:'pedone'};
+let busy=false;
+async function detect(){
+  const every=car.lite?1000:(open?350:600);
+  if(!model||busy||detT>Date.now())return;detT=Date.now()+every;busy=true;
+  try{dets=(await model.detect(video,8,.45)).filter(d=>VEH[d.class])}catch(e){dets=[]}
+  busy=false;
+  const vw=video.videoWidth,vh=video.videoHeight,f=dets.filter(d=>d.class!=='person'&&Math.abs(d.bbox[0]+d.bbox[2]/2-vw/2)<vw*.18).sort((a,b)=>b.bbox[2]*b.bbox[3]-a.bbox[2]*a.bbox[3])[0];
+  const now=Date.now();front.push({t:now,a:f?f.bbox[2]*f.bbox[3]/(vw*vh):0});front=front.filter(x=>now-x.t<2500);
+  if(front.length>3){
+    const a0=front[0].a,a1=front[front.length-1].a;
+    if(speed<3&&a0>.04&&a1<a0*.7)warn('Il veicolo davanti è ripartito');
+    if(speed>25&&a1>.12&&a1>a0*1.35)warn('Attenzione: veicolo davanti vicino');
+  }
+}
+/* motore: gira sempre quando la camera è accesa, anche a schermata chiusa */
+let laneT=0;
+setInterval(()=>{
+  if(!stream||video.readyState<2)return;
+  const now=Date.now();
+  if(laneOn&&now>laneT){laneT=now+(car.lite?250:120);lanes=laneDetect();
+    if(lanes.off!=null&&Math.abs(lanes.off)>.22&&speed>50)warn(lanes.off>0?'Stai uscendo a sinistra':'Stai uscendo a destra');}
+  if(!laneOn)lanes=null;
+  if(carOn){if(!model)loadModel();else detect()}else dets=[];
+  if(now>warnUntil){warnEl.classList.remove('on');hideAlert('adas')}
+},100);
+/* schermata Camera a tutto schermo */
+function draw(){
+  raf=requestAnimationFrame(draw);
+  if(!stream||video.readyState<2)return;
+  fit();
+  const vw=video.videoWidth,vh=video.videoHeight,sc=Math.min(C.width/vw,C.height/vh),dw=vw*sc,dh=vh*sc,ox=(C.width-dw)/2,oy=(C.height-dh)/2;
+  X.drawImage(video,ox,oy,dw,dh);
+  if(lanes){
+    const blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff',bad=lanes.off!=null&&Math.abs(lanes.off)>.22&&speed>50;
+    const kx=dw/160,ky=dh/90,line=(f,col)=>{if(!f)return;X.strokeStyle=col;X.lineWidth=6;X.beginPath();X.moveTo(ox+(f.a*50+f.b)*kx,oy+50*ky);X.lineTo(ox+(f.a*90+f.b)*kx,oy+dh);X.stroke()};
+    line(lanes.l,bad&&lanes.off>0?'#ff2b1c':blue);line(lanes.r,bad&&lanes.off<0?'#ff2b1c':blue);
+  }
+  for(const d of dets){const[x,y,w,h]=d.bbox;X.strokeStyle=d.class==='person'?'#ffb020':'#3ddc84';X.lineWidth=3;X.strokeRect(ox+x*sc,oy+y*sc,w*sc,h*sc);X.fillStyle='rgba(0,0,0,.6)';X.fillRect(ox+x*sc,oy+y*sc-22,90,22);X.fillStyle='#fff';X.font='600 15px Inter,sans-serif';X.fillText(VEH[d.class],ox+x*sc+6,oy+y*sc-6)}
+}
+/* vista principale: la Passat vista da dietro sulla corsia */
+const lerp=(a,b,t)=>a+(b-a)*t, H0=22, H1=150;
+const half=y=>lerp(18,150,(y-H0)/(H1-H0));
+function carRear(x,y,s,col,stroke){ // veicolo generico visto da dietro
+  const w=44*s,h=30*s;
+  return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><rect x="${-w/2}" y="${-h}" width="${w}" height="${h}" rx="${6*s}" fill="${col}" stroke="${stroke}" stroke-width="${1.5}"/><rect x="${-w*.36}" y="${-h*.92}" width="${w*.72}" height="${h*.34}" rx="${3*s}" fill="#0d141c"/><rect x="${-w*.47}" y="${-h*.45}" width="${w*.18}" height="${h*.12}" rx="1" fill="#ff2b1c"/><rect x="${w*.29}" y="${-h*.45}" width="${w*.18}" height="${h*.12}" rx="1" fill="#ff2b1c"/></g>`;
+}
+const ME=`<g transform="translate(180 144) scale(.68)">
+  <defs>
+    <linearGradient id="bp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4e8ec"/><stop offset=".18" stop-color="#b9c0c7"/><stop offset=".5" stop-color="#848c94"/><stop offset=".8" stop-color="#656d75"/><stop offset="1" stop-color="#4a5158"/></linearGradient>
+    <linearGradient id="bs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset=".18" stop-color="#000" stop-opacity="0"/><stop offset=".82" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient>
+    <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3a4a"/><stop offset=".55" stop-color="#121a24"/><stop offset="1" stop-color="#070b10"/></linearGradient>
+    <linearGradient id="tl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a3c"/><stop offset=".5" stop-color="#d0160c"/><stop offset="1" stop-color="#7a0905"/></linearGradient>
+    <linearGradient id="cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#aeb6be"/><stop offset=".55" stop-color="#5d656d"/><stop offset="1" stop-color="#e7ebee"/></linearGradient>
+    <radialGradient id="ring" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd2c4"/><stop offset=".35" stop-color="#ff4a2c"/><stop offset=".7" stop-color="#b8120a"/><stop offset="1" stop-color="#ff6a4a"/></radialGradient>
+    <filter id="lg" x="-60%" y="-120%" width="220%" height="340%"><feGaussianBlur stdDeviation="5"/></filter>
+  </defs>
+  <ellipse cx="0" cy="2" rx="112" ry="9" fill="#000" opacity=".75"/>
+  <!-- gomme -->
+  <rect x="-92" y="-22" width="26" height="24" rx="5" fill="#0a0c0f"/><rect x="66" y="-22" width="26" height="24" rx="5" fill="#0a0c0f"/>
+  <!-- specchietti -->
+  <path d="M-96 -92 Q-104 -92 -104 -84 L-102 -78 Q-100 -74 -92 -76 L-84 -80 Z" fill="url(#bp)"/><path d="M96 -92 Q104 -92 104 -84 L102 -78 Q100 -74 92 -76 L84 -80 Z" fill="url(#bp)"/>
+  <!-- abitacolo: montanti e tetto -->
+  <path d="M-80 -86 Q-74 -122 -54 -132 Q-40 -137 0 -137 Q40 -137 54 -132 Q74 -122 80 -86 Z" fill="url(#bp)"/>
+  <!-- lunotto -->
+  <path d="M-66 -88 Q-60 -116 -46 -124 Q-34 -128 0 -128 Q34 -128 46 -124 Q60 -116 66 -88 Q0 -84 -66 -88 Z" fill="url(#gl)"/>
+  <path d="M-52 -96 Q-44 -116 -30 -121 L-14 -121 Q-36 -110 -40 -94 Z" fill="#fff" opacity=".08"/>
+  <rect x="-20" y="-126" width="40" height="3" rx="1.5" fill="#ff2b1c" opacity=".9"/>
+  <!-- carrozzeria: spalle, terzo volume e paraurti -->
+  <path d="M-104 -60 Q-106 -80 -96 -86 Q-60 -92 0 -92 Q60 -92 96 -86 Q106 -80 104 -60 L102 -26 Q101 -14 90 -12 L-90 -12 Q-101 -14 -102 -26 Z" fill="url(#bp)"/>
+  <path d="M-104 -60 Q-106 -80 -96 -86 Q-60 -92 0 -92 Q60 -92 96 -86 Q106 -80 104 -60 L102 -26 Q101 -14 90 -12 L-90 -12 Q-101 -14 -102 -26 Z" fill="url(#bs)"/>
+  <!-- spoiler del baule e linee del cofano -->
+  <path d="M-62 -86 Q0 -90 62 -86" stroke="#f2f5f8" stroke-opacity=".7" stroke-width="1.6" fill="none"/>
+  <path d="M-64 -84 L-62 -48 Q-61 -42 -54 -42 L54 -42 Q61 -42 62 -48 L64 -84" stroke="#3a4148" stroke-width="1.3" fill="none"/>
+  <!-- fanali B6: elemento esterno sulla fiancata + interno sul baule, due anelli per lato -->
+  <g id="tlL">
+    <path d="M-102 -74 Q-100 -82 -92 -82 L-64 -80 L-64 -60 L-98 -58 Q-103 -60 -102 -66 Z" fill="url(#tl)" stroke="#3b0805" stroke-width="1"/>
+    <path d="M-63 -80 L-40 -79 Q-36 -79 -36 -75 L-36 -64 Q-36 -61 -40 -61 L-63 -60 Z" fill="url(#tl)" stroke="#3b0805" stroke-width="1"/>
+    <circle cx="-91" cy="-70" r="7" fill="#7a0905" stroke="#ff9a80" stroke-width="2.2"/><circle cx="-91" cy="-70" r="2.6" fill="#ffd6c8"/>
+    <circle cx="-74" cy="-70" r="7" fill="#7a0905" stroke="#ff9a80" stroke-width="2.2"/><circle cx="-74" cy="-70" r="2.6" fill="#ffd6c8"/>
+    <circle cx="-50" cy="-70" r="6.5" fill="#5a0704" stroke="#ff9a80" stroke-width="2"/><circle cx="-50" cy="-70" r="3" fill="#f2f4f6"/>
+    <path d="M-100 -79 L-66 -78" stroke="#fff" stroke-opacity=".35" stroke-width="1.2"/>
+  </g>
+  <use href="#tlL" transform="scale(-1 1)"/>
+  <ellipse class="fx" cx="-74" cy="-70" rx="34" ry="11" fill="#ff2b1c" opacity=".55" filter="url(#lg)"/>
+  <ellipse class="fx" cx="74" cy="-70" rx="34" ry="11" fill="#ff2b1c" opacity=".55" filter="url(#lg)"/>
+  <!-- cromatura sul portellone -->
+  <rect x="-35" y="-68" width="70" height="5" rx="2.5" fill="url(#cr)" stroke="#2f353b" stroke-width=".8"/>
+  <!-- vano targa, targa vuota -->
+  <path d="M-30 -64 L30 -64 L28 -44 L-28 -44 Z" fill="#5c646c" opacity=".55"/>
+  <rect x="-24" y="-60" width="48" height="12" rx="1.5" fill="#f1f3f5"/><rect x="-24" y="-60" width="5" height="12" rx="1" fill="#1f4fa8"/>
+  <!-- paraurti: linea, catarifrangenti e fascia bassa -->
+  <path d="M-100 -40 Q0 -36 100 -40" stroke="#f2f5f8" stroke-opacity=".45" stroke-width="1.2" fill="none"/>
+  <rect x="-96" y="-34" width="14" height="4" rx="2" fill="#a00d07"/><rect x="82" y="-34" width="14" height="4" rx="2" fill="#a00d07"/>
+  <path d="M-92 -24 Q0 -20 92 -24 L90 -14 Q0 -11 -90 -14 Z" fill="#1b1f24"/>
+  <ellipse cx="-62" cy="-15" rx="7" ry="3" fill="#0a0c0f" stroke="#6b737b" stroke-width="1"/>
+</g>`;
+$('me').innerHTML=ME;
+/* strada in prospettiva su canvas, allineata alla Passat (viewBox 360x150, ancorata in basso al centro) */
+const RC=$('roadC'),RX=RC.getContext('2d');
+let phase=0,lastF=0,sceneBad=false;
+function roadFrame(ts){
+  requestAnimationFrame(roadFrame);
+  const minDt=car.lite?100:33;if(ts-lastF<minDt)return;const dt=Math.min(.2,(ts-lastF)/1000);lastF=ts;
+  const W=RC.clientWidth,H=RC.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1);
+  if(!W||!H)return;
+  if(RC.width!==Math.round(W*dpr)||RC.height!==Math.round(H*dpr)){RC.width=Math.round(W*dpr);RC.height=Math.round(H*dpr)}
+  const sc=Math.min(W/360,H/150),ox=(W-360*sc)/2,oy=H-150*sc;
+  const X=RX;X.setTransform(dpr,0,0,dpr,0,0);
+  // cielo e orizzonte
+  const HZ=oy+16*sc;
+  let g=X.createLinearGradient(0,0,0,H);g.addColorStop(0,'#03060a');g.addColorStop(HZ/H,'#0c1622');g.addColorStop(1,'#05080c');X.fillStyle=g;X.fillRect(0,0,W,H);
+  const blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';
+  g=X.createRadialGradient(W/2,HZ,0,W/2,HZ,W*.5);g.addColorStop(0,blue+'33');g.addColorStop(1,'transparent');X.fillStyle=g;X.fillRect(0,0,W,H);
+  X.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy);
+  const H0=16,H1=150,HW=150,y=t=>H0+(H1-H0)*t,xw=(lx,t)=>180+lx*HW*t;
+  // asfalto
+  X.beginPath();X.moveTo(xw(-3.4,0.001),y(0.001));X.lineTo(xw(3.4,0.001),y(0.001));X.lineTo(xw(3.4,1.15),y(1.15));X.lineTo(xw(-3.4,1.15),y(1.15));X.closePath();
+  g=X.createLinearGradient(0,H0,0,H1);g.addColorStop(0,'#0b1017');g.addColorStop(1,'#1a222c');X.fillStyle=g;X.fill();
+  const off=lanes&&lanes.off!=null?Math.max(-.6,Math.min(.6,lanes.off)):0;
+  phase=(phase+Math.max(speed,0)/3.6*dt*.9)%14;
+  const K=6;
+  function dashes(lx,col,w,solid){
+    X.fillStyle=col;
+    if(solid){X.beginPath();X.moveTo(xw(lx-w,0.02),y(0.02));X.lineTo(xw(lx+w,0.02),y(0.02));X.lineTo(xw(lx+w,1.15),y(1.15));X.lineTo(xw(lx-w,1.15),y(1.15));X.fill();return}
+    for(let D=K-phase;D<220;D+=14){const t1=K/Math.max(D,1),t2=K/(D+6);if(t1>1.2)continue;
+      X.beginPath();X.moveTo(xw(lx-w,t2),y(t2));X.lineTo(xw(lx+w,t2),y(t2));X.lineTo(xw(lx+w,t1),y(t1));X.lineTo(xw(lx-w,t1),y(t1));X.fill();}
+  }
+  const seenL=lanes&&lanes.l,seenR=lanes&&lanes.r,red='#ff2b1c',dim='rgba(140,160,180,.35)';
+  dashes(-3+off*2,'rgba(200,210,220,.35)',.05,true);dashes(3+off*2,'rgba(200,210,220,.35)',.05,true);
+  const cl=sceneBad&&off>0?red:(seenL?blue:dim),cr=sceneBad&&off<0?red:(seenR?blue:dim);
+  // alone della corsia
+  if(seenL&&seenR&&!sceneBad){X.beginPath();X.moveTo(xw(-1+off*2,.05),y(.05));X.lineTo(xw(1+off*2,.05),y(.05));X.lineTo(xw(1+off*2,1.15),y(1.15));X.lineTo(xw(-1+off*2,1.15),y(1.15));g=X.createLinearGradient(0,H0,0,H1);g.addColorStop(0,'transparent');g.addColorStop(1,blue+'2a');X.fillStyle=g;X.fill()}
+  dashes(-1+off*2,cl,.07,false);dashes(1+off*2,cr,.07,false);
+  // veicoli rilevati, dal più lontano
+  if(stream&&video.videoWidth){
+    const vw=video.videoWidth,vh=video.videoHeight;
+    dets.slice().sort((a,b)=>(a.bbox[1]+a.bbox[3])-(b.bbox[1]+b.bbox[3])).forEach(d=>{
+      const yb=(d.bbox[1]+d.bbox[3])/vh,t=lerp(.12,.62,Math.max(0,Math.min(1,(yb-.5)/.5))),cx=((d.bbox[0]+d.bbox[2]/2)/vw-.5)*3.2,x=xw(cx,t),yy=y(t);
+      if(d.class==='person'){X.fillStyle='#ffb020';X.beginPath();X.arc(x,yy-26*t*1.6,5*t*1.6,0,7);X.fill();X.fillRect(x-4*t*1.6,yy-20*t*1.6,8*t*1.6,20*t*1.6);return}
+      const big=d.class==='truck'||d.class==='bus',w=(big?1.25:1)*HW*.62*t,h=w*(big?.9:.62);
+      X.fillStyle='rgba(0,0,0,.55)';X.beginPath();X.ellipse(x,yy,w*.62,w*.06,0,0,7);X.fill();
+      g=X.createLinearGradient(0,yy-h,0,yy);g.addColorStop(0,'#8d98a4');g.addColorStop(1,'#3c444d');X.fillStyle=g;
+      X.beginPath();X.moveTo(x-w/2,yy-h*.12);X.quadraticCurveTo(x-w/2,yy-h*.62,x-w*.36,yy-h*.7);X.lineTo(x-w*.28,yy-h);X.lineTo(x+w*.28,yy-h);X.lineTo(x+w*.36,yy-h*.7);X.quadraticCurveTo(x+w/2,yy-h*.62,x+w/2,yy-h*.12);X.closePath();X.fill();
+      X.fillStyle='#0d141c';X.fillRect(x-w*.26,yy-h*.95,w*.52,h*.24);
+      X.fillStyle='#ff2b1c';X.fillRect(x-w*.47,yy-h*.55,w*.18,h*.1);X.fillRect(x+w*.29,yy-h*.55,w*.18,h*.1);
+      X.strokeStyle='#3ddc84';X.lineWidth=1.2;X.strokeRect(x-w*.55,yy-h*1.08,w*1.1,h*1.12);
+    });
+  }
+}
+requestAnimationFrame(roadFrame);
+function scene(){
+  sceneBad=!!(lanes&&lanes.off!=null&&Math.abs(lanes.off)>.22&&speed>50);
+  $('hero').classList.toggle('bad',sceneBad);
+  $('sceneT').textContent=!autoOn&&camState!=='attiva'?'ADAS spento · tocca per attivare':(camState!=='attiva'?'Camera '+camState:(sceneBad?'Fuori corsia':(lanes&&lanes.off!=null?'Corsia ok':(laneOn?'Cerco le linee…':'ADAS attivo'))));
+}
+setInterval(scene,300);
+$('cameraBtn').addEventListener('click',async e=>{e.preventDefault();open=true;cam.classList.add('on');try{audio=audio||new (window.AudioContext||window.webkitAudioContext)()}catch(err){}if(await start(load('passat-cam-id',null)))draw()});
+$('camClose').addEventListener('click',closeView);
+$('camSel').addEventListener('change',()=>start($('camSel').value));
+$('tLane').addEventListener('click',()=>{laneOn=!laneOn;store('passat-cam-lane',laneOn);setBtn()});
+$('tCar').addEventListener('click',()=>{carOn=!carOn;store('passat-cam-car',carOn);setBtn();if(!carOn)dets=[]});
+$('tAuto').addEventListener('click',()=>{autoOn=!autoOn;store('passat-cam-auto',autoOn);setBtn();scene()});
+$('tCal').addEventListener('click',()=>{if(lanes&&lanes.off!=null){calib+=lanes.off;store('passat-cam-cal',calib);msg.hidden=false;msg.textContent='Centro corsia calibrato';setTimeout(()=>msg.hidden=true,1500)}else{msg.hidden=false;msg.textContent='Calibra quando vedi entrambe le linee della corsia';setTimeout(()=>msg.hidden=true,2000)}});
+// tocco sulla vista ADAS: apre la camera
+$('scene').addEventListener('click',()=>$('cameraBtn').click());
+// avvio automatico in sottofondo
+if(autoOn)setTimeout(()=>start(load('passat-cam-id',null)),800);
+}
+
+/* ---------- Viaggio ---------- */
+let trip=Object.assign({km:0,sec:0,max:0,over:0,start:null},load('passat-trip',{}));
+function showTrip(){
+  $('tkm').textContent=$('hkm').textContent=trip.km.toFixed(1).replace('.',',');
+  const m=Math.floor(trip.sec/60);$('ttime').textContent=`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;
+  $('tavg').textContent=trip.sec>60?Math.round(trip.km/(trip.sec/3600)):0;
+  $('tmax').textContent=Math.round(trip.max);
+  $('tover').textContent=trip.over;
+  const L=trip.km*car.cons/100;$('tlit').textContent=L.toFixed(1).replace('.',',');$('tcost').textContent=(L*car.price).toFixed(2).replace('.',',')+' €';
+  $('tstart').textContent=trip.start?fmtT.format(new Date(trip.start)):'—';
+}
+$('reset').addEventListener('click',()=>{gMax=0;trip={km:0,sec:0,max:0,over:0,start:null};store('passat-trip',trip);showTrip()});
+let park=load('passat-park',null);
+function showPark(){
+  if(!park){$('park').textContent='Nessun parcheggio salvato.';$('gopark').hidden=true;return}
+  $('park').textContent=`Parcheggio salvato alle ${fmtT.format(new Date(park.t))}${park.place?' · '+park.place:''}`;
+  $('gopark').href=`https://www.google.com/maps/dir/?api=1&destination=${park.lat},${park.lon}&travelmode=walking`;
+  $('gopark').hidden=false;
+}
+$('savepark').addEventListener('click',()=>{
+  if(!last){$('park').textContent='Serve il GPS per salvare il parcheggio.';return}
+  park={lat:last.lat.toFixed(6),lon:last.lon.toFixed(6),t:Date.now(),place:$('road').textContent!=='Strada sconosciuta'?$('road').textContent:''};
+  store('passat-park',park);showPark();
+});
+showCar();showPark();showMaint();showHist();applyLook();
+
+/* ---------- Meteo (Open-Meteo, gratis, senza chiave) ---------- */
+const WMO={0:'Sereno',1:'Quasi sereno',2:'Parz. nuvoloso',3:'Coperto',45:'Nebbia',48:'Nebbia gelata',51:'Pioviggine',53:'Pioviggine',55:'Pioviggine forte',56:'Pioviggine gelata',57:'Pioviggine gelata',61:'Pioggia debole',63:'Pioggia',65:'Pioggia forte',66:'Pioggia gelata',67:'Pioggia gelata',71:'Neve debole',73:'Neve',75:'Neve forte',77:'Nevischio',80:'Rovesci',81:'Rovesci',82:'Rovesci forti',85:'Rovesci di neve',86:'Rovesci di neve',95:'Temporale',96:'Temporale e grandine',99:'Temporale e grandine'};
+const SHORT={0:'Sole',1:'Sole',2:'Nuvole',3:'Coperto',45:'Nebbia',48:'Nebbia',51:'Pioggia',53:'Pioggia',55:'Pioggia',61:'Pioggia',63:'Pioggia',65:'Pioggia',66:'Gelo',67:'Gelo',71:'Neve',73:'Neve',75:'Neve',77:'Neve',80:'Rovesci',81:'Rovesci',82:'Rovesci',85:'Neve',86:'Neve',95:'Temporale',96:'Temporale',99:'Temporale'};
+var lastWx=0,sun=null,wxElev=null;
+async function weather(lat,lon){
+  if(Date.now()-lastWx<10*60*1000)return;
+  lastWx=Date.now();
+  try{
+    const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m,precipitation_probability,weather_code&daily=sunrise,sunset,temperature_2m_min,temperature_2m_max&forecast_days=2&timezone=auto`;
+    const j=await (await fetch(u)).json(), c=j.current, h=j.hourly, d=j.daily;
+    wxElev=j.elevation;
+    $('temp').textContent=Math.round(c.temperature_2m)+'°';
+    $('wxd').textContent=WMO[c.weather_code]||'—';
+    $('ice').classList.toggle('on',c.temperature_2m<=3);
+    $('feel').textContent=Math.round(c.apparent_temperature)+'°';
+    $('wind').textContent=Math.round(c.wind_speed_10m);
+    $('hum').textContent=Math.round(c.relative_humidity_2m)+'%';
+    $('minmax').textContent=`${Math.round(d.temperature_2m_min[0])}° / ${Math.round(d.temperature_2m_max[0])}°`;
+    // ore locali del luogo: le stringhe non hanno fuso, si confrontano come testo
+    const nowStr=c.time.slice(0,13);
+    let i=h.time.findIndex(x=>x.slice(0,13)>nowStr); if(i<0)i=0;
+    $('hours').innerHTML=h.time.slice(i,i+6).map((x,k)=>`<div><span>${x.slice(11,16)}</span><b>${Math.round(h.temperature_2m[i+k])}°</b><i>${h.precipitation_probability[i+k]==null?0:h.precipitation_probability[i+k]}% pioggia</i><span>${SHORT[h.weather_code[i+k]]||''}</span></div>`).join('');
+    $('sunr').textContent=d.sunrise[0].slice(11,16);
+    $('suns').textContent=d.sunset[0].slice(11,16);
+    sun={rise:d.sunrise[0].slice(11,16),set:d.sunset[0].slice(11,16)};
+    nightCheck(new Date());
+    if(last&&last.alt==null)$('alt').textContent=Math.round(wxElev)+' m';
+  }catch(e){lastWx=Date.now()-9*60*1000;$('wxd').textContent='Meteo non disponibile'}
+}
+// Attenua lo schermo dopo il tramonto
+function nightCheck(n){
+  const m=car.night||'auto';
+  if(m!=='auto'){document.body.classList.toggle('night',m==='night');return}
+  if(!sun)return;
+  const hm=n.toTimeString().slice(0,5);
+  document.body.classList.toggle('night',hm<sun.rise||hm>sun.set);
+}
+
+/* ---------- Strada, limite e città (OpenStreetMap) ---------- */
+const IMPLIED={'it:urban':50,'it:rural':90,'it:trunk':110,'it:motorway':130,'it:living_street':10};
+function parseMax(s){
+  if(!s)return null;
+  s=String(s).toLowerCase().trim();
+  if(IMPLIED[s])return IMPLIED[s];
+  const m=s.match(/^(\d+)(\s*mph)?/);if(!m)return null;
+  return m[2]?Math.round(+m[1]*1.609):+m[1];
+}
+let lastRoad=null,roadBusy=false;
+async function road(p){
+  if(roadBusy)return;
+  if(lastRoad&&Date.now()-lastRoad.t<12000&&dist(lastRoad,p)<0.08)return;
+  roadBusy=true;lastRoad={lat:p.lat,lon:p.lon,t:Date.now()};
+  try{
+    const q=`[out:json][timeout:8];way(around:25,${p.lat},${p.lon})[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|living_street|service)$"];out tags 5;`;
+    const j=await (await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}})).json();
+    const w=(j.elements||[]).map(e=>e.tags||{}).sort((a,b)=>(b.maxspeed?1:0)-(a.maxspeed?1:0))[0];
+    if(w){
+      const name=[w.ref,w.name].filter(Boolean).join(' · ');
+      $('road').textContent=name||'Strada senza nome';
+      setLimit(parseMax(w.maxspeed));
+    }else{setLimit(null)}
+  }catch(e){}
+  roadBusy=false;
+}
+let lastTown=null;
+async function town(p){
+  if(lastTown&&(Date.now()-lastTown.t<120000||dist(lastTown,p)<0.5))return;
+  lastTown={lat:p.lat,lon:p.lon,t:Date.now()};
+  try{
+    const j=await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=it&lat=${p.lat}&lon=${p.lon}`)).json();
+    const a=j.address||{};
+    $('htown').hidden=false;$('town').textContent=$('htown').textContent=[a.city||a.town||a.village||a.hamlet||a.suburb,a.county].filter(Boolean).join(', ')||'—';
+  }catch(e){}
+}
+
+/* ---------- GPS ---------- */
+function dist(a,b){const R=6371,k=Math.PI/180,dLa=(b.lat-a.lat)*k,dLo=(b.lon-a.lon)*k;const h=Math.sin(dLa/2)**2+Math.cos(a.lat*k)*Math.cos(b.lat*k)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function bearing(a,b){const k=Math.PI/180,y=Math.sin((b.lon-a.lon)*k)*Math.cos(b.lat*k),x=Math.cos(a.lat*k)*Math.sin(b.lat*k)-Math.sin(a.lat*k)*Math.cos(b.lat*k)*Math.cos((b.lon-a.lon)*k);return(Math.atan2(y,x)/k+360)%360}
+const DIRS=['Nord','Nord-est','Est','Sud-est','Sud','Sud-ovest','Ovest','Nord-ovest'];
+let prev=null,last=null,rose=0;
+function onPos(p){
+  const c=p.coords,cur={lat:c.latitude,lon:c.longitude,t:p.timestamp,alt:c.altitude};
+  let v=c.speed!=null&&!isNaN(c.speed)?c.speed*3.6:null, hd=c.heading!=null&&!isNaN(c.heading)?c.heading:null;
+  if(prev){
+    const dt=(cur.t-prev.t)/1000,d=dist(prev,cur);
+    if(v==null&&dt>0)v=d/dt*3600;
+    if(hd==null&&d>0.01)hd=bearing(prev,cur);
+    if(c.accuracy<50&&v>3&&dt<30){trip.km+=d;trip.sec+=dt;if(!trip.start)trip.start=Date.now();if(fuel.level!=null){fuel.level-=d*useCons()/100;store('passat-fuel',fuel)}car.odo+=d;store('passat-car',car);histAdd(d);if(Date.now()-histSaved>15000){histSaved=Date.now();store('passat-hist',hist);showHist()}}
+  }
+  v=v||0;
+  if(c.accuracy<50&&v<300)trip.max=Math.max(trip.max,v);
+  prev=cur;last=cur;
+  setSpeed(v);showTrip();store('passat-trip',trip);
+  if(hd!=null&&v>3){
+    // la rosa gira al contrario: la freccia indica sempre la direzione di marcia
+    let target=-hd;while(target-rose>180)target-=360;while(target-rose<-180)target+=360;rose=target;
+    $('rose').style.transform=`rotate(${rose}deg)`;
+    $('dir').textContent=DIRS[Math.round(hd/45)%8];
+  }
+  $('alt').textContent=c.altitude!=null?Math.round(c.altitude)+' m':(wxElev!=null?Math.round(wxElev)+' m':'—');
+  $('acc').textContent=Math.round(c.accuracy)+' m';
+  $('gpsmsg').textContent='GPS attivo';
+  weather(cur.lat,cur.lon);road(cur);town(cur);loadCams(cur);checkCams(cur,hd,v);ztl(cur);driveTick(v);showCar();if(Math.floor(car.odo)!==lastMk){lastMk=Math.floor(car.odo);showMaint()}
+}
+function onErr(e){
+  $('gpsmsg').textContent=e.code===1?'Posizione negata: consenti la posizione al browser':'GPS non disponibile qui';
+  $('wxd').textContent='Meteo: serve il GPS';
+}
+if('geolocation' in navigator){try{navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:1000,timeout:20000})}catch(e){onErr({code:0})}}else onErr({code:0});
+
+tick();setInterval(tick,1000);
+
+/* ---------- Schermo acceso e schermo intero ---------- */
+let lock=null;
+async function keepAwake(){try{if('wakeLock' in navigator&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}}catch(e){}}
+keepAwake();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake()});
+const fs=$('fs');
+fs.addEventListener('click',async()=>{
+  try{if(document.fullscreenElement)await document.exitFullscreen();else{await document.documentElement.requestFullscreen();try{await screen.orientation.lock('landscape')}catch(e){}}}
+  catch(e){fs.textContent='Schermo intero non disponibile'}
+  keepAwake();
+});
+document.addEventListener('fullscreenchange',()=>{fs.textContent=document.fullscreenElement?'Esci':'Schermo intero'});
+}
+</script>
+</body>
+</html>

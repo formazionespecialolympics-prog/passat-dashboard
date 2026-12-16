@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
     static final String URL = "https://formazionespecialolympics-prog.github.io/passat-dashboard/";
     static final String HOST = "formazionespecialolympics-prog.github.io";
     WebView web;
+    Mcu mcu;
     PermissionRequest pendingCam;
     GeolocationPermissions.Callback pendingGeo;
     String pendingGeoOrigin;
@@ -50,6 +51,8 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        mcu = new Mcu(this);
+        mcu.start();
         web.addJavascriptInterface(new Bridge(), "PassatApp");
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -144,7 +147,9 @@ public class MainActivity extends Activity {
             if (!ok[0]) { Intent q = new Intent(Intent.ACTION_MAIN); q.setPackage(pkg); ok[0] = !getPackageManager().queryIntentActivities(q, 0).isEmpty(); }
             return ok[0];
         }
-        @JavascriptInterface public String version() { return "2"; }
+        @JavascriptInterface public String version() { return "3"; }
+        @JavascriptInterface public String mcuScan() { return mcu.scan(); }
+        @JavascriptInterface public String mcuEvents(int since) { return mcu.since(since); }
     }
 
     boolean has(String p) { return Build.VERSION.SDK_INT < 23 || checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
@@ -167,6 +172,7 @@ public class MainActivity extends Activity {
             | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
     }
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) { try { mcu.key(e); } catch (Exception x) { } return super.dispatchKeyEvent(e); }
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) hideBars(); }
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
     @Override protected void onResume() { super.onResume(); web.onResume(); }

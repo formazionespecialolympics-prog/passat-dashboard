@@ -6,6 +6,11 @@
 <meta name="theme-color" content="#07090d">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Dashboard Passat B6</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#05080c">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="claude:search" content="Cruscotto scuro a schermo intero per lo stereo Android di una berlina grigia. Tachimetro digitale grande, limite di velocità della strada con avviso, bussola, altitudine, meteo con previsioni e alba e tramonto, dati del viaggio con costo stimato, autonomia e diario rifornimenti, avvisi autovelox e pausa, posizione del parcheggio, vista della telecamera frontale con assistenze sperimentali (corsie e veicoli), pulsanti per Google Maps, radio FM, Spotify e YouTube Music, contachilometri, promemoria di manutenzione e scadenze come assicurazione e bollo, luoghi preferiti, storico dei viaggi, misuratore di forze G e temi di colore. Simile alla schermata home di un sistema di infotainment.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
@@ -148,6 +153,11 @@ form.f .chk input{width:24px;min-height:24px}
 #camBar button,#camBar select{min-height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(16,20,27,.85);color:var(--ink);font:500 15px Inter,sans-serif;padding:0 12px}
 #camBar button[aria-pressed=true]{border-color:var(--blue);color:var(--blue)}
 #camBar .sp{margin-left:auto;font:700 34px "Inter Tight",sans-serif;color:var(--ink);padding:0 10px;text-shadow:0 2px 6px #000}
+#diag{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(860px,94vw);max-height:84vh;overflow:auto;background:rgba(10,14,20,.97);border:1px solid var(--blue);border-radius:18px;padding:16px 18px;display:none;z-index:5}#diag.on{display:block}
+#diag h3{margin:0 0 6px;font:700 20px "Inter Tight",sans-serif}#diag p{margin:0 0 10px;color:var(--dim);font-size:14px}
+#diagDev{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}#diag button{min-height:50px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#141b24;color:var(--ink);font:500 15px Inter,sans-serif;padding:0 14px;touch-action:manipulation}
+#diagTxt{white-space:pre-wrap;font:12px/1.4 ui-monospace,monospace;color:#b9c6d4;background:#05080c;border-radius:10px;padding:10px;margin:0 0 10px;max-height:38vh;overflow:auto}
+#diag .act{display:flex;gap:8px}
 #camMsg{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);text-align:center;font:600 22px "Inter Tight",sans-serif;max-width:80%;color:var(--ink)}
 #camWarn{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:rgba(58,12,8,.9);border:2px solid var(--red);border-radius:16px;padding:12px 22px;font:700 26px "Inter Tight",sans-serif;display:none}
 #camWarn.on{display:block}
@@ -295,6 +305,7 @@ body.braking #me rect[y="-126"]{fill:#ff5a3c}
 #viewBtn{min-height:48px;border-radius:999px;border:1px solid var(--blue);background:rgba(5,8,12,.8);color:var(--ink);font:600 14px Inter,sans-serif;padding:0 16px;margin-top:-6px}
 #hero .hud.tr{align-items:flex-start}
 #hero.ar #scene{display:none}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -482,6 +493,8 @@ body.braking #me rect[y="-126"]{fill:#ff5a3c}
           <a id="stations" href="https://www.google.com/maps/search/?api=1&amp;query=distributore%20carburante" target="_blank" rel="noopener">Distributori vicini</a>
           <button id="openSet" type="button">Impostazioni auto</button>
           <button id="demoBtn" type="button">Simulazione ADAS</button>
+          <button id="instBtn" type="button" hidden>Installa come app</button>
+          <a id="apkLink" href="https://github.com/formazionespecialolympics-prog/passat-dashboard/releases/download/app/passat-dashboard.apk">Scarica app per lo stereo</a>
         </div>
         <div id="fills"></div>
       </div>
@@ -595,8 +608,10 @@ body.braking #me rect[y="-126"]{fill:#ff5a3c}
     <button id="tCar" type="button" aria-pressed="false">Veicoli</button>
     <button id="tCal" type="button">Calibra centro</button>
     <button id="tAuto" type="button" aria-pressed="false">Sempre attiva</button>
+    <button id="tDiag" type="button">Diagnosi</button>
     <span class="sp"><span id="camSpd">0</span> <small style="font-size:16px;color:var(--dim)">km/h</small></span>
   </div>
+  <div id="diag"><h3>Diagnosi telecamera</h3><p>Se non vedi immagini: chiudi l'app DVR dello stereo, poi tocca una telecamera qui sotto. Fai una foto a questa schermata e mandala.</p><div id="diagDev"></div><pre id="diagTxt"></pre><div class="act"><button type="button" id="diagRetry">Riprova</button><button type="button" id="diagClose">Chiudi diagnosi</button></div></div>
   <div id="camNote">Aiuto sperimentale: può sbagliare o non vedere pericoli. Guarda sempre la strada.</div>
 </div>
 <div id="dim"></div>
@@ -604,6 +619,9 @@ body.braking #me rect[y="-126"]{fill:#ff5a3c}
 
 <script>
 {
+if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
+let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
+document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -994,20 +1012,65 @@ function warn(t){
   lastWarn=t;warnUntil=Date.now()+2500;warnEl.textContent=t;warnEl.classList.add('on');
   if(!open&&(!alertKind||alertKind==='adas'))showAlert('adas',t);
 }
-async function start(id){
+/* avvio telecamera robusto: prova più risoluzioni e più telecamere, controlla che arrivino davvero immagini */
+let camLog=[];
+function clog(t){camLog.push(new Date().toLocaleTimeString('it-IT')+'  '+t);if(camLog.length>60)camLog.shift();if($('diag').classList.contains('on'))showDiag()}
+function framesArrive(ms){return new Promise(res=>{const t0=performance.now(),ct=video.currentTime;
+  const chk=()=>{if(video.videoWidth>0&&(video.currentTime!==ct||video.readyState>=3)&&performance.now()-t0>250)return res(true);if(performance.now()-t0>ms)return res(false);setTimeout(chk,150)};chk()})}
+async function tryOne(c,label){
+  let st;
+  try{st=await navigator.mediaDevices.getUserMedia({video:c,audio:false})}
+  catch(e){clog('✗ '+label+': '+e.name+(e.message?' – '+e.message:''));return {err:e}}
+  video.srcObject=st;try{await video.play()}catch(e){clog('  play(): '+e.name)}
+  const ok=await framesArrive(4500);
+  const tr=st.getVideoTracks()[0],se=tr&&tr.getSettings?tr.getSettings():{};
+  if(ok){clog('✓ '+label+': immagini '+video.videoWidth+'×'+video.videoHeight+(se.frameRate?' a '+Math.round(se.frameRate)+' fps':''));return {st}}
+  clog('✗ '+label+': collegata ma senza immagini (videoWidth '+video.videoWidth+', stato '+video.readyState+(tr?', traccia '+tr.readyState+(tr.muted?' muta':''):'')+')');
+  st.getTracks().forEach(t=>t.stop());video.srcObject=null;return {noFrames:true}
+}
+async function listCams(){try{return (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput')}catch(e){clog('elenco telecamere: '+e.name);return[]}}
+let starting=null;
+function start(id){if(starting)return starting;starting=startReal(id).then(v=>{starting=null;return v});return starting}
+async function startReal(id){
   if(stream&&!id)return true;
   stopStream();
   camState='avvio';msg.textContent='Avvio della telecamera…';msg.hidden=false;
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camState='non supportata';msg.textContent='Questo browser non può usare la telecamera. Apri la pagina in Chrome dal file o da un indirizzo https.';return false}
-  try{
-    stream=await navigator.mediaDevices.getUserMedia({video:id?{deviceId:{exact:id}}:{width:{ideal:1280},height:{ideal:720}},audio:false});
-  }catch(e){camState='non disponibile';msg.textContent=e.name==='NotAllowedError'?'Permesso negato: consenti la fotocamera a Chrome.':(e.name==='NotFoundError'?'Nessuna telecamera trovata: lo stereo potrebbe non mostrarla al browser.':'Telecamera non disponibile ('+e.name+').');return false}
-  video.srcObject=stream;try{await video.play()}catch(e){}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camState='non supportata';msg.textContent='Questo browser non può usare la telecamera. Apri la pagina in Chrome dall\'indirizzo https.';clog('getUserMedia non presente in questo browser');return false}
+  clog('Avvio'+(id?' telecamera scelta':'')+' · '+(navigator.userAgent.match(/(Chrome|Firefox)\/[\d.]+/)||['browser sconosciuto'])[0]);
+  let devs=await listCams();
+  const plan=[],sizes=[[{width:{ideal:1280},height:{ideal:720}},'1280×720'],[{width:{ideal:640},height:{ideal:480}},'640×480'],[{},'formato libero'],[{width:{ideal:320},height:{ideal:240}},'320×240']];
+  const ids=[];if(id)ids.push(id);devs.forEach(d=>{if(d.deviceId&&ids.indexOf(d.deviceId)<0)ids.push(d.deviceId)});
+  if(!ids.length)sizes.forEach(([c,n])=>plan.push([Object.assign({},c),'predefinita '+n]));
+  ids.forEach((d,k)=>{const dv=devs.find(x=>x.deviceId===d),nm=(dv&&dv.label)||('telecamera '+(k+1));(k===0?sizes:sizes.slice(1,3)).forEach(([c,n])=>plan.push([Object.assign({deviceId:{exact:d}},c),nm+' '+n]))});
+  let lastErr=null,sawNoFrames=false;
+  for(const [c,label] of plan){
+    if(!open&&!autoOn&&!arMode&&!demoOn&&camState!=='avvio')break;
+    msg.textContent='Avvio della telecamera… ('+label+')';
+    const res=await tryOne(c,label);
+    if(res.st){stream=res.st;break}
+    if(res.noFrames)sawNoFrames=true;else lastErr=res.err;
+    if(res.err&&res.err.name==='NotAllowedError')break;
+  }
+  if(!stream){camState='non disponibile';
+    msg.textContent=lastErr&&lastErr.name==='NotAllowedError'?'Permesso negato: consenti la fotocamera al browser (lucchetto accanto all\'indirizzo).':
+      sawNoFrames?'La telecamera è collegata ma non manda immagini. Probabilmente la sta usando l\'app DVR dello stereo: chiudila (o "Arresto forzato") e tocca Riprova. Tocca "Diagnosi" per i dettagli.':
+      lastErr&&lastErr.name==='NotFoundError'?'Nessuna telecamera visibile al browser. Tocca "Diagnosi" per i dettagli.':
+      lastErr&&(lastErr.name==='NotReadableError'||lastErr.name==='TrackStartError')?'La telecamera è occupata da un\'altra app (forse il DVR): chiudila e tocca Riprova.':
+      'Telecamera non disponibile'+(lastErr?' ('+lastErr.name+')':'')+'. Tocca "Diagnosi" per i dettagli.';
+    return false}
   msg.hidden=true;camState='attiva';
-  try{const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');const cur=stream.getVideoTracks()[0].getSettings().deviceId;
-    $('camSel').innerHTML=devs.map((d,i)=>`<option value="${esc(d.deviceId)}"${d.deviceId===cur?' selected':''}>${esc(d.label||'Telecamera '+(i+1))}</option>`).join('');
-    if(cur)store('passat-cam-id',cur);}catch(e){}
+  devs=await listCams();const cur=stream.getVideoTracks()[0].getSettings().deviceId;
+  $('camSel').innerHTML=devs.map((d,i)=>`<option value="${esc(d.deviceId)}"${d.deviceId===cur?' selected':''}>${esc(d.label||'Telecamera '+(i+1))}</option>`).join('');
+  if(cur)store('passat-cam-id',cur);
+  stream.getVideoTracks()[0].addEventListener('ended',()=>{clog('la telecamera si è scollegata o è stata presa da un\'altra app');stream=null;camState='spenta'});
   return true;
+}
+async function showDiag(){
+  const devs=await listCams();
+  $('diagDev').innerHTML=devs.length?devs.map((d,i)=>`<button type="button" data-id="${esc(d.deviceId)}">Prova: ${esc(d.label||'Telecamera '+(i+1)+' (nome nascosto)')}</button>`).join(''):'<p>Nessuna telecamera elencata dal browser.</p>';
+  $('diagDev').querySelectorAll('button').forEach(b=>b.onclick=()=>{start(b.dataset.id)});
+  const tr=stream&&stream.getVideoTracks()[0];
+  $('diagTxt').textContent=['Browser: '+navigator.userAgent,'Indirizzo: '+location.protocol+'//'+location.host+location.pathname,'Stato: '+camState+(tr?' · '+tr.label+' '+video.videoWidth+'×'+video.videoHeight:''),'Telecamere trovate: '+devs.length,'',...camLog].join('\n');
 }
 function stopStream(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}camState='spenta'}
 function closeView(){open=false;cancelAnimationFrame(raf);cam.classList.remove('on');if(!autoOn)stopStream()}
@@ -1249,7 +1312,7 @@ function fakeFrame(X,ox,oy,dw,dh){ // immagine di prova per la simulazione, nell
 function drawAR(ts,W,H,dpr){
   const X=RX;X.setTransform(dpr,0,0,dpr,0,0);X.fillStyle='#000';X.fillRect(0,0,W,H);
   const live=stream&&video.readyState>=2&&video.videoWidth;
-  if(!live&&!demoOn){X.fillStyle='#7f8b99';X.font='500 15px Inter,sans-serif';X.textAlign='center';X.fillText(camState==='attiva'?'Avvio della telecamera…':'Telecamera spenta: tocca qui per accenderla',W/2,H/2);X.textAlign='start';return}
+  if(!live&&!demoOn){X.fillStyle='#7f8b99';X.font='500 15px Inter,sans-serif';X.textAlign='center';X.fillText(camState==='avvio'||camState==='attiva'?'Avvio della telecamera…':camState==='non disponibile'?'Telecamera senza immagini: tocca Camera, poi Diagnosi':'Telecamera spenta: tocca qui per accenderla',W/2,H/2);X.textAlign='start';return}
   const vw=live?video.videoWidth:1280,vh=live?video.videoHeight:720,sc=Math.max(W/vw,H/vh),dw=vw*sc,dh=vh*sc,ox=(W-dw)/2,oy=(H-dh)/2;
   if(live)X.drawImage(video,ox,oy,dw,dh);else fakeFrame(X,ox,oy,dw,dh);
   // leggera vignettatura per far risaltare i disegni
@@ -1296,6 +1359,7 @@ setInterval(scene,300);
 $('cameraBtn').addEventListener('click',async e=>{e.preventDefault();open=true;cam.classList.add('on');try{audio=audio||new (window.AudioContext||window.webkitAudioContext)()}catch(err){}if(await start(load('passat-cam-id',null)))draw()});
 $('camClose').addEventListener('click',closeView);
 $('camSel').addEventListener('change',()=>start($('camSel').value));
+$('tDiag').addEventListener('click',()=>{$('diag').classList.add('on');showDiag()});$('diagClose').addEventListener('click',()=>$('diag').classList.remove('on'));$('diagRetry').addEventListener('click',()=>start(load('passat-cam-id',null)||undefined).then(showDiag));
 $('tLane').addEventListener('click',()=>{laneOn=!laneOn;store('passat-cam-lane',laneOn);setBtn()});
 $('tCar').addEventListener('click',()=>{carOn=!carOn;store('passat-cam-car',carOn);setBtn();if(!carOn)dets=[]});
 $('tAuto').addEventListener('click',()=>{autoOn=!autoOn;store('passat-cam-auto',autoOn);setBtn();scene()});

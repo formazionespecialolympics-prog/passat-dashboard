@@ -1,0 +1,26 @@
+name: App Android (APK)
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Compila APK
+        working-directory: android
+        run: gradle --no-daemon assembleDebug
+      - name: Pubblica nella release "app"
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk passat-dashboard.apk
+          gh release view app >/dev/null 2>&1 || gh release create app --title "App per lo stereo" --notes "APK che apre la dashboard a schermo intero."
+          gh release upload app passat-dashboard.apk --clobber

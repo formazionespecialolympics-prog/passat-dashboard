@@ -512,7 +512,7 @@ body.sun #ecoTag{color:#0b6b37!important}body.sun #eco em{color:#3c4a5c;border-c
 body.sun #dlim{color:#333}
 body.sun .pl{background:#fff;border-color:#bfcad6}body.sun #fuel .bar,body.sun .mi .bar{background:#d3dbe3}body.sun #fuel{background:transparent}body.sun #custom,body.sun #mcuEv,body.sun #mcuScan,body.sun pre{background:#f3f6f9;color:#0a1017;border-color:#bfcad6}
 #gpsmsg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-#pbrake{position:absolute;right:0;top:0;z-index:2;width:36px;height:36px;border-radius:50%;border:3px solid #ff2b1c;color:#ff2b1c;font:800 13px/30px Inter,sans-serif;text-align:center;background:rgba(255,43,28,.12);box-shadow:0 0 12px rgba(255,43,28,.5)}#pbrake[hidden]{display:none}
+#pbrake{position:absolute;right:0;top:0;z-index:2;width:36px;height:36px;border-radius:50%;border:3px solid #ff2b1c;color:#ff2b1c;font:800 13px/30px Inter,sans-serif;text-align:center;background:rgba(255,43,28,.12);box-shadow:0 0 12px rgba(255,43,28,.5)}#pbrake[hidden]{display:none}#fs[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -2345,9 +2345,8 @@ keepAwake();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake()});
 const fs=$('fs');
 /* nell'app per lo stereo il browser non può andare a schermo intero da solo: lo fa l'app nascondendo le barre di Android */
-const appFs=!!(window.PassatApp&&PassatApp.fullscreen);if(appFs){try{fs.textContent=PassatApp.isFullscreen()?'Mostra barre':'Schermo intero'}catch(e){}}
+const appFs=!!window.PassatApp;if(appFs)fs.hidden=true; /* l'app parte già a schermo intero: il tasto serve solo nel browser */
 fs.addEventListener('click',async()=>{
-  if(appFs){try{const on=!PassatApp.isFullscreen();PassatApp.fullscreen(on);fs.textContent=on?'Mostra barre':'Schermo intero'}catch(e){}return}
   try{if(document.fullscreenElement)await document.exitFullscreen();else{await document.documentElement.requestFullscreen();try{await screen.orientation.lock('landscape')}catch(e){}}}
   catch(e){fs.textContent='Schermo intero non disponibile'}
   keepAwake();

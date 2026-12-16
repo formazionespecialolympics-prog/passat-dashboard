@@ -152,9 +152,7 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   ov = await js(OV); ok('modalità Sole attiva e senza sovrapposizioni', await js("return document.body.classList.contains('sun')") && !ov.length, (await text('#night')) + ' ' + ov.join('; '));
   await click('#t-meteo'); await sleep(900); shot('12b-sole-meteo'); await click('#tabClose'); await sleep(500);
   for (let i = 0; i < 4 && !/auto/.test(await text('#night')); i++) { await click('#night'); await sleep(300); }
-  const fsA = await text('#fs'); await click('#fs'); await sleep(1200); const fsB = await text('#fs');
-  await click('#fs'); await sleep(1200); const fsC = await text('#fs');
-  ok('tasto schermo intero: nell\'app mostra/nasconde le barre di Android', fsA.trim() === 'Mostra barre' && fsB.trim() === 'Schermo intero' && fsC.trim() === 'Mostra barre', fsA + ' → ' + fsB + ' → ' + fsC);
+  ok('tasto schermo intero tolto nell\'app (parte già a schermo intero)', await js("return document.getElementById('fs').hidden&&!document.getElementById('fs').offsetWidth"), '');
   ok('versione mostrata', /v\d/.test(await text('#ver')), await text('#ver'));
   await js("window.sendReport();return 1"); await sleep(4000); shot('10-invia-rapporto');
   const top = sh('adb shell dumpsys activity activities | grep -iE "mResumedActivity|ResumedActivity" || true');

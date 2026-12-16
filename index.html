@@ -172,7 +172,7 @@ dialog p{color:var(--dim);font-size:15px;margin:0 0 14px}
 #pk button,dialog .act button{min-height:52px;border-radius:14px;border:1px solid var(--line);background:#0b0f15;color:var(--ink);font:500 17px Inter,sans-serif;text-align:start;padding:0 14px}
 #pk button small{color:var(--dim);font-size:13px;margin-left:8px}
 #custom{width:100%;min-height:48px;font:16px Inter,sans-serif;background:#0b0f15;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-top:10px}
-dialog .act{display:flex;gap:8px;margin-top:12px}dialog .act button{flex:1;text-align:center}
+dialog .act{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}dialog .act button{flex:1;text-align:center}
 @media(max-width:760px){#apps{grid-template-columns:repeat(3,minmax(0,1fr))}#hours{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-aspect-ratio:1/1){main{grid-template-columns:1fr;overflow:auto}body{overflow:auto}#gauge svg{max-height:60vh}}
 @media(prefers-reduced-motion:reduce){#needle,#rose{transition:none}.over #ring,.over #limC{animation:none}}
@@ -341,7 +341,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </head>
 <body>
 <header id="bar">
-  <div class="brand"><b>Passat B6</b><span><b id="hodo">226.000</b> km</span><small id="ver">v2.6</small></div>
+  <div class="brand"><b>Passat B6</b><span><b id="hodo">226.000</b> km</span><small id="ver">v2.7</small></div>
   <div class="clock"><span class="big" id="time">--:--</span><span id="date"></span></div>
   <div class="right">
     <div id="wxnow"><span class="big" id="temp">--°</span><span><span id="wxd">Meteo…</span><span id="ice">Possibile ghiaccio</span></span><span id="hdrOut" hidden></span></div>
@@ -626,7 +626,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <pre id="mcuEv" class="mpre"></pre>
   <h3 style="margin:12px 0 6px;font-size:16px">Cosa c'è nello stereo</h3>
   <pre id="mcuScan" class="mpre"></pre>
-  <div class="act"><button type="button" id="mcuSend">Invia rapporto</button><button type="button" id="mcuRescan">Cerca di nuovo</button><button type="button" class="close">Chiudi</button></div>
+  <div class="act"><button type="button" id="mcuSend">Invia rapporto</button><button type="button" id="mcuRescan">Cerca di nuovo</button><button type="button" id="mcuDeep" aria-pressed="false">Ricerca MCU Topway</button><button type="button" class="close">Chiudi</button></div>
 </dialog>
 <dialog id="fillDlg">
   <h2>Rifornimento</h2>
@@ -668,7 +668,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='2.6';
+var PAGE_VER='2.7';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -1100,7 +1100,6 @@ async function tryOne(c,label){
   video.srcObject=st;try{await video.play()}catch(e){clog('  play(): '+e.name)}
   const ok=await framesArrive(4500);
   const tr=st.getVideoTracks()[0],se=tr&&tr.getSettings?tr.getSettings():{};
-  if(ok&&await isBlack())clog('! '+label+': le immagini sembrano nere (o lo stereo non permette di leggerle): se a schermo vedi nero prova un\'altra telecamera');
   if(ok){clog('✓ '+label+': immagini '+video.videoWidth+'×'+video.videoHeight+(se.frameRate?' a '+Math.round(se.frameRate)+' fps':''));return {st}}
   clog('✗ '+label+': collegata ma senza immagini (videoWidth '+video.videoWidth+', stato '+video.readyState+(tr?', traccia '+tr.readyState+(tr.muted?' muta':''):'')+')');
   st.getTracks().forEach(t=>t.stop());video.srcObject=null;return {noFrames:true}
@@ -1110,43 +1109,59 @@ async function isBlack(){const c=document.createElement('canvas');c.width=32;c.h
   return true}
 async function listCams(){try{return (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput')}catch(e){clog('elenco telecamere: '+e.name);return[]}}
 let starting=null,retryT=0,retryN=0;
-function start(id){if(starting)return starting;starting=startReal(id).then(v=>{starting=null;return v});return starting}
-async function startReal(id){
+function start(id,pick){if(starting)return starting;starting=startReal(id,pick).then(v=>{starting=null;return v});return starting}
+async function startReal(id,pick){
   if(stream&&!id)return true;
   stopStream();
   camState='avvio';msg.textContent='Avvio della telecamera…';msg.hidden=false;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camState='non supportata';msg.textContent='Questo browser non può usare la telecamera. Apri la pagina in Chrome dall\'indirizzo https.';clog('getUserMedia non presente in questo browser');return false}
-  clog('Avvio'+(id?' telecamera scelta':'')+' · '+(navigator.userAgent.match(/(Chrome|Firefox)\/[\d.]+/)||['browser sconosciuto'])[0]);
+  clog('Avvio'+(pick?' telecamera scelta':'')+' · '+(navigator.userAgent.match(/(Chrome|Firefox)\/[\d.]+/)||['browser sconosciuto'])[0]);
   let devs=await listCams();
+  if(devs.length&&devs.every(d=>!d.deviceId||!d.label)){ // senza permesso il browser nasconde gli id: un'apertura breve li sblocca
+    try{const s0=await navigator.mediaDevices.getUserMedia({video:true,audio:false});s0.getTracks().forEach(t=>t.stop());devs=await listCams()}catch(e){clog('prima apertura: '+e.name)}}
   const plan=[],sizes=[[{width:{ideal:1280},height:{ideal:720}},'1280×720'],[{width:{ideal:640},height:{ideal:480}},'640×480'],[{},'formato libero'],[{width:{ideal:320},height:{ideal:240}},'320×240']];
   const ids=[];if(id)ids.push(id);
   const ext=d=>/unknown|extern|usb|uvc/i.test(d.label||'');
-  devs.filter(ext).concat(devs.filter(d=>!ext(d))).forEach(d=>{if(d.deviceId&&ids.indexOf(d.deviceId)<0)ids.push(d.deviceId)});
-  if(!ids.length)sizes.forEach(([c,n])=>plan.push([Object.assign({},c),'predefinita '+n]));
-  ids.forEach((d,k)=>{const dv=devs.find(x=>x.deviceId===d),nm=(dv&&dv.label)||('telecamera '+(k+1));(k===0?sizes:sizes.slice(1,3)).forEach(([c,n])=>plan.push([Object.assign({deviceId:{exact:d}},c),nm+' '+n]))});
-  let lastErr=null,sawNoFrames=false,busy=false;
-  for(const [c,label] of plan){
+  if(!pick)devs.filter(ext).concat(devs.filter(d=>!ext(d))).forEach(d=>{if(d.deviceId&&ids.indexOf(d.deviceId)<0)ids.push(d.deviceId)});
+  if(!ids.length)sizes.forEach(([c,n])=>plan.push([Object.assign({},c),'predefinita '+n,'']));
+  ids.forEach((d,k)=>{const dv=devs.find(x=>x.deviceId===d),nm=(dv&&dv.label)||('telecamera '+(k+1));(k===0?sizes:sizes.slice(1,3)).forEach(([c,n])=>plan.push([Object.assign({deviceId:{exact:d}},c),nm+' '+n,d]))});
+  let lastErr=null,sawNoFrames=false,busy=false,black=null;const skip={},freed={};
+  for(let pi=0;pi<plan.length;pi++){const [c,label,dev]=plan[pi];
     if(!open&&!autoOn&&!arMode&&!demoOn&&camState!=='avvio')break;
+    if(dev&&skip[dev])continue;
     msg.textContent='Avvio della telecamera… ('+label+')';
-    const res=await tryOne(c,label);
-    if(res.st){stream=res.st;break}
+    let res=await tryOne(c,label);
+    if(res.err&&res.err.name==='NotReadableError'&&window.PassatApp&&PassatApp.freeCamera&&!freed[dev]){
+      freed[dev]=1;let r='';try{r=PassatApp.freeCamera()}catch(e){r=String(e)}
+      clog('  occupata: chiudo le app che la tengono (DVR) → '+(r||'nessuna trovata'));await new Promise(r=>setTimeout(r,2500));
+      res=await tryOne(c,label+' (dopo aver chiuso il DVR)')}
+    if(res.st){
+      const w=video.videoWidth,h=video.videoHeight;
+      if(w<64||h<64){clog('  '+label+': immagini di '+w+'×'+h+', non è una vera telecamera');res.st.getTracks().forEach(t=>t.stop());video.srcObject=null;if(dev)skip[dev]=1;continue}
+      if(!pick&&await isBlack()){clog('  '+label+': solo nero, provo le altre telecamere');if(!black)black=[c,label,dev];res.st.getTracks().forEach(t=>t.stop());video.srcObject=null;if(dev)skip[dev]=1;continue}
+      if(pick&&await isBlack())clog('! '+label+': manda solo immagini nere (di solito è l\'ingresso video dello stereo, non la webcam)');
+      stream=res.st;black=null;break}
     if(res.noFrames)sawNoFrames=true;else{lastErr=res.err;if(res.err&&res.err.name==='NotReadableError')busy=true}
     if(res.err&&res.err.name==='NotAllowedError')break;
+    if(res.err&&dev&&/NotReadable|NotFound|Overconstrained/.test(res.err.name)&&label.indexOf('1280')<0)skip[dev]=1;
   }
-  if(!stream&&busy&&!retryT){retryT=setTimeout(()=>{retryT=0;if(!stream&&(open||autoOn||arMode)&&retryN++<30){clog('nuovo tentativo: la telecamera USB era occupata');start(load('passat-cam-id',null)||undefined)}},6000)}
-  if(stream)retryN=0;
+  let onlyBlack=false;
+  if(!stream&&black){const r=await tryOne(black[0],black[1]);if(r.st){stream=r.st;onlyBlack=true;clog('! tutte le telecamere che rispondono danno solo nero: mostro '+black[1])}}
+  if((!stream||onlyBlack)&&busy&&!retryT){retryT=setTimeout(()=>{retryT=0;if((!stream||camState==='attiva ma nera')&&(open||autoOn||arMode)&&retryN++<20){clog('nuovo tentativo: la telecamera USB era occupata');stopStream();start(load('passat-cam-id2',null)||undefined)}},12000)}
+  if(stream&&!onlyBlack)retryN=0;
   if(!stream){camState='non disponibile';
     msg.textContent=lastErr&&lastErr.name==='NotAllowedError'?'Permesso negato: consenti la fotocamera al browser (lucchetto accanto all\'indirizzo).':
       sawNoFrames?'La telecamera è collegata ma non manda immagini. Probabilmente la sta usando l\'app DVR dello stereo: chiudila (o "Arresto forzato") e tocca Riprova. Tocca "Diagnosi" per i dettagli.':
-      busy?'La webcam USB è occupata da un\'altra app (di solito il DVR). Chiudi il DVR: riprovo da solo ogni 6 secondi.':
+      busy?'La webcam USB è occupata da un\'altra app (di solito il DVR). Chiudi il DVR: riprovo da solo ogni 12 secondi.':
       lastErr&&lastErr.name==='NotFoundError'?'Nessuna telecamera visibile al browser. Tocca "Diagnosi" per i dettagli.':
       lastErr&&(lastErr.name==='NotReadableError'||lastErr.name==='TrackStartError')?'La telecamera è occupata da un\'altra app (forse il DVR): chiudila e tocca Riprova.':
       'Telecamera non disponibile'+(lastErr?' ('+lastErr.name+')':'')+'. Tocca "Diagnosi" per i dettagli.';
     return false}
-  msg.hidden=true;camState='attiva';
+  msg.hidden=!onlyBlack;camState=onlyBlack?'attiva ma nera':'attiva';
+  if(onlyBlack)msg.textContent='La telecamera che risponde manda solo immagini nere: di solito è l\'ingresso video dello stereo, non la webcam. La webcam USB '+(busy?'è occupata dal DVR: chiudilo (Impostazioni › App › DVR › Arresto forzato), riprovo da solo.':'non è stata trovata: scollegala e ricollegala, poi tocca Riprova.')+' Tocca "Diagnosi" per i dettagli.';
   devs=await listCams();const cur=stream.getVideoTracks()[0].getSettings().deviceId;
   $('camSel').innerHTML=devs.map((d,i)=>`<option value="${esc(d.deviceId)}"${d.deviceId===cur?' selected':''}>${esc(d.label||'Telecamera '+(i+1))}</option>`).join('');
-  if(cur)store('passat-cam-id',cur);
+  if(cur&&!onlyBlack)store('passat-cam-id2',cur);
   stream.getVideoTracks()[0].addEventListener('ended',()=>{clog('la telecamera si è scollegata o è stata presa da un\'altra app');stream=null;camState='spenta'});
   return true;
 }
@@ -1170,7 +1185,7 @@ window.sendReport=sendReport;
 async function showDiag(){
   const devs=await listCams();
   $('diagDev').innerHTML=devs.length?devs.map((d,i)=>`<button type="button" data-id="${esc(d.deviceId)}">Prova: ${esc(d.label||'Telecamera '+(i+1)+' (nome nascosto)')}</button>`).join(''):'<p>Nessuna telecamera elencata dal browser.</p>';
-  $('diagDev').querySelectorAll('button').forEach(b=>b.onclick=()=>{start(b.dataset.id)});
+  $('diagDev').querySelectorAll('button').forEach(b=>b.onclick=()=>{start(b.dataset.id,true)});
   const tr=stream&&stream.getVideoTracks()[0];
   $('diagTxt').textContent=['Browser: '+navigator.userAgent,'Indirizzo: '+location.protocol+'//'+location.host+location.pathname,'Stato: '+camState+(tr?' · '+tr.label+' '+video.videoWidth+'×'+video.videoHeight:''),'Telecamere trovate: '+devs.length,'',...camLog].join('\n');
 }
@@ -1396,7 +1411,7 @@ function roadFrame(ts){
 requestAnimationFrame(roadFrame);
 /* ---------- Vista reale: video della telecamera con la realtà aumentata sopra ---------- */
 function setView(){$('hero').classList.toggle('ar',arMode);if(!arMode&&!open)placeVideo(null);$('viewBtn').textContent=arMode?'Vista: reale':'Vista: virtuale'}
-$('viewBtn').addEventListener('click',e=>{e.stopPropagation();arMode=!arMode;store('passat-ar',arMode);setView();if(arMode&&!stream&&!demoOn)start(load('passat-cam-id',null))});
+$('viewBtn').addEventListener('click',e=>{e.stopPropagation();arMode=!arMode;store('passat-ar',arMode);setView();if(arMode&&!stream&&!demoOn)start(load('passat-cam-id2',null))});
 setView();
 function demoLanes(off){const sh=-off*90;return{l:{a:-1.05,b:122+sh},r:{a:1.05,b:38+sh},off}}
 function fakeFrame(X,ox,oy,dw,dh){ // immagine di prova per la simulazione, nelle coordinate della telecamera
@@ -1459,19 +1474,19 @@ function scene(){
   $('sceneT').textContent=demoOn?(sceneBad?'Fuori corsia':'Simulazione ADAS'):!autoOn&&camState!=='attiva'?'ADAS spento · tocca per attivare':(camState!=='attiva'?'Camera '+camState:(sceneBad?'Fuori corsia':(lanes&&lanes.off!=null?'Corsia ok':(laneOn?'Cerco le linee…':'ADAS attivo'))));
 }
 setInterval(scene,300);
-$('cameraBtn').addEventListener('click',async e=>{e.preventDefault();open=true;cam.classList.add('on');try{audio=audio||new (window.AudioContext||window.webkitAudioContext)()}catch(err){}if(await start(load('passat-cam-id',null)))draw()});
+$('cameraBtn').addEventListener('click',async e=>{e.preventDefault();open=true;cam.classList.add('on');try{audio=audio||new (window.AudioContext||window.webkitAudioContext)()}catch(err){}if(await start(load('passat-cam-id2',null)))draw()});
 $('camClose').addEventListener('click',closeView);
-$('camSel').addEventListener('change',()=>start($('camSel').value));
+$('camSel').addEventListener('change',()=>start($('camSel').value,true));
 $('diagSend').addEventListener('click',()=>window.sendReport());{const lbl=()=>{$('tRot').textContent='Ruota: '+(camRot==null?'auto':camRot+'°')};lbl();
  $('tRot').addEventListener('click',()=>{const o=[null,90,180,270,0];camRot=o[(o.indexOf(camRot)+1)%o.length];store('passat-cam-rot',camRot);lbl();clog('rotazione '+(camRot==null?'automatica':camRot+'°'))})}
-$('tDiag').addEventListener('click',()=>{$('diag').classList.add('on');showDiag()});$('diagClose').addEventListener('click',()=>$('diag').classList.remove('on'));$('diagRetry').addEventListener('click',()=>start(load('passat-cam-id',null)||undefined).then(showDiag));
+$('tDiag').addEventListener('click',()=>{$('diag').classList.add('on');showDiag()});$('diagClose').addEventListener('click',()=>$('diag').classList.remove('on'));$('diagRetry').addEventListener('click',()=>start(load('passat-cam-id2',null)||undefined).then(showDiag));
 $('tLane').addEventListener('click',()=>{laneOn=!laneOn;store('passat-cam-lane',laneOn);setBtn()});
 $('tCar').addEventListener('click',()=>{carOn=!carOn;store('passat-cam-car',carOn);setBtn();if(!carOn)dets=[]});
 $('tAuto').addEventListener('click',()=>{autoOn=!autoOn;store('passat-cam-auto',autoOn);setBtn();scene()});
 $('tCal').addEventListener('click',()=>{if(lanes&&lanes.off!=null){calib+=lanes.off;store('passat-cam-cal',calib);msg.hidden=false;msg.textContent='Centro corsia calibrato';setTimeout(()=>msg.hidden=true,1500)}else{msg.hidden=false;msg.textContent='Calibra quando vedi entrambe le linee della corsia';setTimeout(()=>msg.hidden=true,2000)}});
 // tocco sulla vista ADAS: apre la camera
 $('scene').addEventListener('click',()=>{if(!demoOn)$('cameraBtn').click()});
-$('roadC').addEventListener('click',()=>{if(demoOn)return;if(arMode&&!stream)start(load('passat-cam-id',null));else if(!arMode)$('cameraBtn').click()});
+$('roadC').addEventListener('click',()=>{if(demoOn)return;if(arMode&&!stream)start(load('passat-cam-id2',null));else if(!arMode)$('cameraBtn').click()});
 /* ---------- Simulazione ADAS (demo) ---------- */
 let demoT0=0,demoTimer=0,demoSaved=null;
 const DEMO=[ // [secondi, didascalia]
@@ -1517,7 +1532,7 @@ if(location.hash==='#demo')setTimeout(startDemo,1200);
 if(/prova/.test(location.search)){setTimeout(startDemo,1200);$('demoStop').addEventListener('click',()=>{window.__provaStop=true});setInterval(()=>{if(!demoOn&&!window.__provaStop)startDemo()},3000)}
 
 // avvio automatico in sottofondo
-if(autoOn)setTimeout(()=>start(load('passat-cam-id',null)),800);
+if(autoOn)setTimeout(()=>start(load('passat-cam-id2',null)),800);
 }
 
 /* ---------- Viaggio ---------- */
@@ -1674,7 +1689,9 @@ function mcuNum(v){if(typeof v==='boolean')return v?1:0;if(v==null)return NaN;co
 function mcuSet(k,v,src){mcuVals[k]={v,src,t:Date.now()}}
 function mcuIngest(list){list.forEach(e=>{mcuSeq=Math.max(mcuSeq,e.i);
   if(e.s==='bc'&&e.v&&typeof e.v==='object'){const ks=Object.keys(e.v);if(!ks.length)mcuSet(e.k,1,'bc');ks.forEach(x=>mcuSet(e.k+' › '+x,e.v[x],'bc'))}
-  else if(e.s==='set'||e.s==='sensor')mcuSet(e.k,e.v,e.s);
+  else if(e.s==='set'||e.s==='sensor'||(e.s==='aidl'&&!/: /.test(e.k)))mcuSet(e.k,e.v,e.s);
+  else if((e.s==='cb'&&Array.isArray(e.v))){if(e.v.length===1)mcuSet(e.k,e.v[0],'cb');else e.v.forEach((x,i)=>mcuSet(e.k+' #'+(i+1),x,'cb'))}
+  else if(e.s==='tw'&&e.v&&typeof e.v==='object'){mcuSet('MCU '+e.k+' a1',e.v.a1,'tw');mcuSet('MCU '+e.k+' a2',e.v.a2,'tw');if(e.v.obj!=null)mcuSet('MCU '+e.k+' dati',e.v.obj,'tw')}
   mcuEvLog.push(new Date(e.t).toLocaleTimeString('it-IT')+'  '+e.s+'  '+e.k+'  '+(typeof e.v==='object'?JSON.stringify(e.v):e.v));if(mcuEvLog.length>80)mcuEvLog.shift()});
   if(list.length)mcuApply()}
 function mcuApply(){
@@ -1707,6 +1724,8 @@ $('mcuBtn').addEventListener('click',()=>{if(!hasMcu()){$('mcuP').textContent='Q
 $('mcuSend').addEventListener('click',()=>window.sendReport());$('repBtn').addEventListener('click',()=>window.sendReport());
 $('mcuRescan').addEventListener('click',()=>{if(hasMcu()){mcuScan();mcuShow()}});
 if(window.PassatApp&&PassatApp.usbAttached)setInterval(()=>{try{if(PassatApp.usbAttached()){clog('webcam collegata');stopStream();start(undefined)}}catch(e){}},2000);
+if(hasMcu()&&PassatApp.mcuDeep){const db=$('mcuDeep');let deepOn=false;const setDeep=on=>{deepOn=on;db.setAttribute('aria-pressed',on);db.textContent=on?'Ferma ricerca MCU':'Ricerca MCU Topway';let r='';try{r=PassatApp.mcuDeep(on)}catch(e){r=String(e)}mcuEvLog.push(new Date().toLocaleTimeString('it-IT')+'  ricerca MCU Topway: '+r)};
+  db.addEventListener('click',()=>setDeep(!deepOn));$('mcuDlg').addEventListener('close',()=>{if(deepOn)setDeep(false)})}else if($('mcuDeep'))$('mcuDeep').hidden=true;
 if(hasMcu()){setTimeout(mcuScan,1500);setInterval(()=>{try{mcuIngest(JSON.parse(PassatApp.mcuEvents(mcuSeq)))}catch(e){}},700)}
 try{$('ver').textContent='v'+PAGE_VER+(window.PassatApp&&PassatApp.version?' · app '+PassatApp.version():'')}catch(e){}
 tick();setInterval(tick,1000);

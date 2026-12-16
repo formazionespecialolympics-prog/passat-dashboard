@@ -39,6 +39,17 @@ import java.util.List;
 import java.util.regex.Pattern;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import android.os.Binder;
+import android.os.HandlerThread;
+import android.os.Message;
+import android.os.Parcel;
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.lang.reflect.Proxy;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Ricerca automatica dei dati che la MCU / box CANBUS dello stereo rende disponibili.
@@ -128,6 +139,7 @@ public class Mcu {
         try {
             PackageInfo pi = ctx.getPackageManager().getPackageInfo(pkg, PackageManager.GET_SERVICES);
             if (pi.services == null) return;
+            final String pkgF = pkg;
             for (final ServiceInfo si : pi.services) {
                 if (!si.exported) continue;
                 final Intent i = new Intent(); i.setComponent(new ComponentName(pkg, si.name));
@@ -138,7 +150,8 @@ public class Mcu {
                                 String d; try { d = b.getInterfaceDescriptor(); } catch (Exception e) { d = "?" + e; }
                                 try { services.put(si.name, d); } catch (Exception e) { }
                                 push("svc", si.name, d);
-                                try { ctx.unbindService(this); } catch (Exception e) { }
+                                final String dd = d; final IBinder bb = b;
+                                if (d != null && !d.startsWith("?") && d.length() > 0) work.post(new Runnable() { public void run() { reflect(pkgF, si.name, bb, dd); }});
                             }
                             public void onServiceDisconnected(ComponentName c) { }
                         }, Context.BIND_AUTO_CREATE);
@@ -291,8 +304,213 @@ public class Mcu {
             JSONArray mm = new JSONArray(); synchronized (mined) { for (String a : mined) mm.put(a); }
             o.put("messaggi_trovati", mm);
             o.put("servizi_canbus", services);
+            o.put("interfacce_canbus", aidl);
+            o.put("topway", topwayInfo());
         } catch (Exception e) { }
         return o.toString();
+    }
+
+
+    // ---------- lettura delle interfacce dei servizi CANBUS (AIDL) con il codice dell'app stessa ----------
+    final HandlerThread wt = new HandlerThread("mcu"); { wt.start(); }
+    final Handler work = new Handler(wt.getLooper());
+    final JSONObject aidl = new JSONObject();
+    final Map<String, String> lastVal = new HashMap<String, String>();
+    final List<Object> keep = new ArrayList<Object>();
+
+    static String sig(Method m) {
+        StringBuilder b = new StringBuilder(m.getReturnType().getSimpleName()).append(' ').append(m.getName()).append('(');
+        Class<?>[] p = m.getParameterTypes();
+        for (int i = 0; i < p.length; i++) { if (i > 0) b.append(", "); b.append(p[i].getName()); }
+        return b.append(')').toString();
+    }
+
+    static Object js(Object v) {
+        if (v == null) return JSONObject.NULL;
+        if (v instanceof Number || v instanceof Boolean || v instanceof String) return v;
+        if (v instanceof byte[]) return hex((byte[]) v);
+        if (v instanceof int[]) return java.util.Arrays.toString((int[]) v);
+        if (v instanceof float[]) return java.util.Arrays.toString((float[]) v);
+        if (v instanceof String[]) return java.util.Arrays.toString((String[]) v);
+        if (v instanceof Bundle) { JSONObject o = new JSONObject(); Bundle b = (Bundle) v; for (String k : b.keySet()) { try { o.put(k, js(b.get(k))); } catch (Exception e) { } } return o; }
+        return String.valueOf(v);
+    }
+
+    void reflect(String pkg, String svc, IBinder b, String desc) {
+        String sh = svc.substring(svc.lastIndexOf('.') + 1);
+        try {
+            Context pc = ctx.createPackageContext(pkg, Context.CONTEXT_INCLUDE_CODE | Context.CONTEXT_IGNORE_SECURITY);
+            ClassLoader cl = pc.getClassLoader();
+            Class<?> itf = cl.loadClass(desc);
+            Object px = cl.loadClass(desc + "$Stub").getMethod("asInterface", IBinder.class).invoke(null, b);
+            JSONArray ms = new JSONArray();
+            final List<Method> getters = new ArrayList<Method>();
+            for (Method m : itf.getMethods()) {
+                ms.put(sig(m));
+                String n = m.getName().toLowerCase();
+                Class<?>[] pt = m.getParameterTypes();
+                if (pt.length == 0 && m.getReturnType() != void.class && n.matches("^(get|is|has|read|query|fetch).*")) getters.add(m);
+                if (pt.length == 1 && pt[0].isInterface() && android.os.IInterface.class.isAssignableFrom(pt[0])
+                        && n.matches(".*(register|add|set|listen|callback|observer|bind).*") && !n.matches(".*(unregister|remove|unbind|clear).*")) {
+                    try { Object cb = callback(cl, pt[0]); keep.add(cb); m.invoke(px, cb); push("aidl", sh + ": in ascolto con " + m.getName(), pt[0].getSimpleName()); }
+                    catch (Throwable t) { push("err", sh + "." + m.getName(), String.valueOf(t.getCause() != null ? t.getCause() : t)); }
+                }
+            }
+            synchronized (aidl) { aidl.put(sh + " (" + desc + ")", ms); }
+            push("aidl", sh + ": metodi letti", ms.length());
+            keep.add(px);
+            poll(sh, px, getters, 0);
+        } catch (Throwable t) { push("err", "interfaccia " + sh, String.valueOf(t)); try { synchronized (aidl) { aidl.put(sh, "non leggibile: " + t); } } catch (Exception e) { } }
+    }
+
+    void poll(final String sh, final Object px, final List<Method> getters, final int round) {
+        for (Method m : getters) {
+            try {
+                Object v = js(m.invoke(px));
+                String k = sh + "." + m.getName(), sv = String.valueOf(v);
+                if (!sv.equals(lastVal.get(k))) { lastVal.put(k, sv); push("aidl", k, v); }
+            } catch (Throwable t) { if (round == 0) push("err", sh + "." + m.getName(), String.valueOf(t.getCause() != null ? t.getCause() : t)); }
+        }
+        if (!getters.isEmpty() && round < 100000) work.postDelayed(new Runnable() { public void run() { poll(sh, px, getters, round + 1); }}, 2000);
+    }
+
+    /** Crea un "ascoltatore" per l'interfaccia di callback dell'app CANBUS: ogni chiamata ricevuta viene decodificata e passata alla pagina. */
+    Object callback(ClassLoader cl, final Class<?> cbItf) throws Exception {
+        String d0 = cbItf.getName();
+        final Map<Integer, Method> byCode = new HashMap<Integer, Method>();
+        try {
+            Class<?> st = cl.loadClass(cbItf.getName() + "$Stub");
+            for (Field f : st.getDeclaredFields()) {
+                f.setAccessible(true);
+                if (f.getName().equals("DESCRIPTOR") && Modifier.isStatic(f.getModifiers())) d0 = String.valueOf(f.get(null));
+                if (f.getName().startsWith("TRANSACTION_") && f.getType() == int.class) {
+                    String mn = f.getName().substring(12);
+                    for (Method m : cbItf.getMethods()) if (m.getName().equals(mn)) byCode.put(f.getInt(null), m);
+                }
+            }
+        } catch (Throwable t) { }
+        final String d = d0;
+        final String sh = cbItf.getSimpleName();
+        final Binder bnd = new Binder() {
+            @Override protected boolean onTransact(int code, Parcel data, Parcel reply, int flags) {
+                if (code == INTERFACE_TRANSACTION) { if (reply != null) reply.writeString(d); return true; }
+                try { data.enforceInterface(d); } catch (Throwable t) { }
+                Method m = byCode.get(code);
+                JSONArray args = new JSONArray();
+                try {
+                    if (m != null) for (Class<?> t : m.getParameterTypes()) args.put(readArg(data, t));
+                    else args.put("codice " + code + ", " + data.dataAvail() + " byte");
+                } catch (Throwable t) { args.put("…" + t.getClass().getSimpleName()); }
+                push("cb", sh + "." + (m == null ? "codice" + code : m.getName()), args);
+                if (reply != null) try { reply.writeNoException(); } catch (Throwable t) { }
+                return true;
+            }
+        };
+        return Proxy.newProxyInstance(cl, new Class<?>[]{cbItf}, new InvocationHandler() {
+            public Object invoke(Object p, Method m, Object[] a) {
+                String n = m.getName();
+                if (n.equals("asBinder")) return bnd;
+                if (n.equals("hashCode")) return System.identityHashCode(p);
+                if (n.equals("equals")) return a != null && a[0] == p;
+                if (n.equals("toString")) return "PassatCallback";
+                Class<?> r = m.getReturnType();
+                if (r == boolean.class) return false; if (r == int.class) return 0; if (r == long.class) return 0L; if (r == float.class) return 0f; if (r == double.class) return 0d;
+                return null;
+            }
+        });
+    }
+
+    static Object readArg(Parcel p, Class<?> t) {
+        if (t == int.class) return p.readInt();
+        if (t == long.class) return p.readLong();
+        if (t == boolean.class) return p.readInt() != 0;
+        if (t == float.class) return (double) p.readFloat();
+        if (t == double.class) return p.readDouble();
+        if (t == byte.class) return (int) p.readByte();
+        if (t == String.class) return p.readString();
+        if (t == byte[].class) { byte[] b = p.createByteArray(); return b == null ? JSONObject.NULL : hex(b); }
+        if (t == int[].class) return java.util.Arrays.toString(p.createIntArray());
+        if (t == float[].class) return java.util.Arrays.toString(p.createFloatArray());
+        if (t == String[].class) return java.util.Arrays.toString(p.createStringArray());
+        if (t == Bundle.class) return p.readInt() != 0 ? js(Bundle.CREATOR.createFromParcel(p)) : JSONObject.NULL;
+        int n = p.dataAvail(); byte[] raw = new byte[Math.min(n, 64)];
+        try { int pos = p.dataPosition(); byte[] all = p.marshall(); System.arraycopy(all, pos, raw, 0, raw.length); } catch (Throwable e) { }
+        return t.getSimpleName() + ": " + hex(raw);
+    }
+
+    // ---------- MCU Topway (classe TWUtil del firmware), ricerca solo su richiesta ----------
+    Class<?> twClass; String twWhere = ""; Object tw; Handler twH;
+
+    Class<?> findTw() {
+        if (twClass != null) return twClass;
+        String[] names = {"android.tw.john.TWUtil", "com.tw.john.TWUtil", "android.tw.TWUtil", "com.tw.TWUtil"};
+        for (String n : names) { try { twClass = Class.forName(n); twWhere = "framework: " + n; return twClass; } catch (Throwable t) { } }
+        try {
+            java.io.File[] js = new java.io.File("/system/framework").listFiles();
+            if (js != null) for (java.io.File f : js) {
+                if (!f.getName().endsWith(".jar")) continue;
+                ZipFile z = null;
+                try {
+                    z = new ZipFile(f);
+                    ZipEntry e = z.getEntry("classes.dex"); if (e == null) continue;
+                    InputStream in = z.getInputStream(e); ByteArrayOutputStream bo = new ByteArrayOutputStream(); byte[] buf = new byte[65536]; int k;
+                    while ((k = in.read(buf)) > 0) bo.write(buf, 0, k); in.close();
+                    Matcher m = Pattern.compile("L([a-zA-Z0-9_/]*TWUtil);").matcher(new String(bo.toByteArray(), "ISO-8859-1"));
+                    if (m.find()) {
+                        String cn = m.group(1).replace('/', '.');
+                        twClass = new dalvik.system.PathClassLoader(f.getAbsolutePath(), ctx.getClassLoader()).loadClass(cn);
+                        twWhere = f.getName() + ": " + cn; return twClass;
+                    }
+                } catch (Throwable t) { twWhere = "errore " + f.getName() + ": " + t; } finally { try { if (z != null) z.close(); } catch (Exception x) { } }
+            }
+        } catch (Throwable t) { }
+        return null;
+    }
+
+    JSONObject topwayInfo() {
+        JSONObject o = new JSONObject();
+        try {
+            Class<?> c = findTw();
+            o.put("trovata", c != null); o.put("dove", twWhere);
+            if (c != null) { JSONArray a = new JSONArray(); for (Method m : c.getDeclaredMethods()) a.put(sig(m)); o.put("metodi", a); }
+            o.put("ricerca_attiva", tw != null);
+        } catch (Throwable t) { try { o.put("errore", String.valueOf(t)); } catch (Exception e) { } }
+        return o;
+    }
+
+    static Method find(Class<?> c, String name, Class<?>... p) { try { return c.getMethod(name, p); } catch (Throwable t) { return null; } }
+
+    String deep(final boolean on) {
+        try {
+            if (!on) {
+                if (tw != null) { Method cl = find(twClass, "stop"); if (cl != null) cl.invoke(tw); cl = find(twClass, "close"); if (cl != null) cl.invoke(tw); }
+                tw = null; push("tw", "ricerca Topway fermata", 0); return "fermata";
+            }
+            Class<?> c = findTw();
+            if (c == null) { push("tw", "classe Topway non trovata", twWhere); return "classe non trovata"; }
+            if (tw != null) return "già attiva";
+            Object o = c.newInstance();
+            Method open = find(c, "open", short[].class);
+            if (open == null) { push("tw", "metodo open non trovato", topwayInfo()); return "open non trovato"; }
+            short[] ids = new short[255 * 64]; int n = 0;
+            for (int hi = 1; hi <= 0xff; hi++) for (int lo = 0; lo < 64; lo++) ids[n++] = (short) ((hi << 8) | lo);
+            Object r = open.invoke(o, (Object) ids);
+            push("tw", "open " + n + " codici", String.valueOf(r));
+            if (twH == null) twH = new Handler(wt.getLooper()) {
+                @Override public void handleMessage(Message m) {
+                    JSONObject v = new JSONObject();
+                    try { v.put("a1", m.arg1); v.put("a2", m.arg2); if (m.obj != null) v.put("obj", js(m.obj)); } catch (Exception e) { }
+                    String k = "0x" + Integer.toHexString(m.what), sv = v.toString();
+                    if (!sv.equals(lastVal.get("tw" + k))) { lastVal.put("tw" + k, sv); push("tw", k, v); }
+                }
+            };
+            Method st = find(c, "start"); if (st != null) st.invoke(o);
+            Method ah = find(c, "addHandler", String.class, Handler.class);
+            if (ah != null) ah.invoke(o, "passat", twH);
+            else { push("tw", "addHandler non trovato", topwayInfo()); }
+            tw = o;
+            return "attiva (" + r + ")";
+        } catch (Throwable t) { push("err", "Topway", String.valueOf(t.getCause() != null ? t.getCause() : t)); return "errore " + t; }
     }
 
     JSONArray sample(String auth) {

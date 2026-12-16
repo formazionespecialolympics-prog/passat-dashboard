@@ -70,6 +70,16 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   }
   await click('#mcuBtn'); await sleep(3000); shot('04-dati-mcu');
   ok('schermata Dati MCU', await js("return document.getElementById('mcuDlg').open&&document.getElementById('mcuScan').textContent.length>50"));
+  await sleep(4000);
+  const mv = await text('#mcuVals'), chips = await text('#canChips');
+  ok('CANBUS: valori letti dal servizio (finto CANBUS di prova)', /getOutsideTemp/.test(mv) && /Esterna 7/.test(chips) && /Carburante 41/.test(chips) && /Freno a mano tirato/.test(chips), chips);
+  ok('CANBUS: messaggi ricevuti con la callback', /onCarData/.test(mv) && /acqua 8\d/.test(mv), (mv.match(/ICarCallback[^\n]{0,60}/g) || []).slice(0, 3).join(' | ') || mv.slice(0, 150));
+  shot('04b-dati-mcu-canbus');
+  await click('#mcuDeep'); await sleep(3000);
+  const ev = await text('#mcuEv');
+  ok('ricerca MCU Topway senza blocchi', await js("return document.getElementById('mcuDlg').open") && /Topway/.test(ev), (ev.match(/[^\n]*Topway[^\n]*/g) || []).slice(0, 2).join(' | '));
+  await click('#mcuDeep'); await sleep(500);
+  ok('chiusura app DVR disponibile', typeof (await js("return PassatApp.freeCamera()")) === 'string', await js("return PassatApp.freeCamera()"));
   await click('#mcuDlg .close'); await sleep(500); await click('#tabClose'); await sleep(600);
   await click('.gear'); await sleep(1500); shot('05-scelta-radio');
   const napps = await js("return document.querySelectorAll('#pk button').length");

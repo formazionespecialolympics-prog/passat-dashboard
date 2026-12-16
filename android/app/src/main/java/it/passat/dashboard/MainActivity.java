@@ -87,6 +87,25 @@ public class MainActivity extends Activity {
         WebView.setWebContentsDebuggingEnabled(true); // serve per le prove automatiche sull'emulatore // lo stereo ingrandisce i caratteri: la pagina ha già le sue misure
         mcu = new Mcu(this);
         mcu.start();
+        try {
+            ((android.hardware.camera2.CameraManager) getSystemService(CAMERA_SERVICE)).registerAvailabilityCallback(new android.hardware.camera2.CameraManager.AvailabilityCallback() {
+                @Override public void onCameraAvailable(String id) { unavailable.remove(id); mcu.push("cam", "camera " + id + " libera", 1); }
+                @Override public void onCameraUnavailable(String id) { unavailable.add(id); mcu.push("cam", "camera " + id + " occupata", 0); }
+            }, null);
+        } catch (Exception e) { }
+        try {
+            android.content.IntentFilter uf = new android.content.IntentFilter();
+            uf.addAction("android.hardware.usb.action.USB_DEVICE_ATTACHED"); uf.addAction("android.hardware.usb.action.USB_DEVICE_DETACHED");
+            registerReceiver(new android.content.BroadcastReceiver() {
+                @Override public void onReceive(android.content.Context c, Intent i) {
+                    android.hardware.usb.UsbDevice d = i.getParcelableExtra("device");
+                    String t = (i.getAction().endsWith("ATTACHED") ? "collegato " : "scollegato ") + (d == null ? "?" : d.getProductName() + " vid " + Integer.toHexString(d.getVendorId()) + " pid " + Integer.toHexString(d.getProductId()) + " · " + usbIfs(d));
+                    synchronized (usbLog) { usbLog.put(new java.text.SimpleDateFormat("HH:mm:ss").format(new java.util.Date()) + " " + t); }
+                    mcu.push("usb", t, 1);
+                    if (i.getAction().endsWith("ATTACHED")) usbAttached = true;
+                }
+            }, uf);
+        } catch (Exception e) { }
         web.addJavascriptInterface(new Bridge(), "PassatApp");
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -158,6 +177,84 @@ public class MainActivity extends Activity {
         } catch (Exception e) { return false; }
     }
 
+
+    final JSONArray usbLog = new JSONArray();
+    final java.util.Set<String> unavailable = new java.util.HashSet<String>();
+
+    static String usbIfs(android.hardware.usb.UsbDevice d) {
+        StringBuilder b = new StringBuilder("produttore " + d.getManufacturerName() + " · interfacce:");
+        for (int i = 0; i < d.getInterfaceCount(); i++) {
+            android.hardware.usb.UsbInterface f = d.getInterface(i);
+            b.append(" [").append(f.getInterfaceClass()).append('/').append(f.getInterfaceSubclass()).append('/').append(f.getInterfaceProtocol()).append(" ep ").append(f.getEndpointCount()).append(']');
+        }
+        return b.toString();
+    }
+
+    JSONArray camDetail(android.hardware.camera2.CameraManager cm) {
+        JSONArray a = new JSONArray();
+        try {
+            for (String id : cm.getCameraIdList()) {
+                JSONObject o = new JSONObject();
+                android.hardware.camera2.CameraCharacteristics c = cm.getCameraCharacteristics(id);
+                o.put("id", id);
+                o.put("facing", String.valueOf(c.get(android.hardware.camera2.CameraCharacteristics.LENS_FACING)));
+                o.put("livello", String.valueOf(c.get(android.hardware.camera2.CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL)));
+                o.put("orientamento", String.valueOf(c.get(android.hardware.camera2.CameraCharacteristics.SENSOR_ORIENTATION)));
+                o.put("occupata", unavailable.contains(id));
+                try {
+                    android.hardware.camera2.params.StreamConfigurationMap m = c.get(android.hardware.camera2.CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
+                    JSONArray sz = new JSONArray(); int k = 0;
+                    if (m != null) for (android.util.Size z : m.getOutputSizes(android.graphics.ImageFormat.YUV_420_888)) { if (k++ < 6) sz.put(z.getWidth() + "x" + z.getHeight()); }
+                    o.put("formati", sz);
+                } catch (Exception e) { }
+                a.put(o);
+            }
+        } catch (Exception e) { a.put("errore " + e); }
+        return a;
+    }
+
+    static final java.util.regex.Pattern DVR = java.util.regex.Pattern.compile("(?i)(dvr|recorder|dashcam|dash cam|行车|记录|usbcam|usb ?camera|uvc|carcam|camera)");
+
+    /** App che possono tenere occupata la webcam (DVR e simili), con le librerie che usano. */
+    JSONArray dvrApps(boolean detail) {
+        JSONArray a = new JSONArray();
+        try {
+            PackageManager pm = getPackageManager();
+            for (android.content.pm.ApplicationInfo ai : pm.getInstalledApplications(0)) {
+                String n = ai.packageName, l = String.valueOf(pm.getApplicationLabel(ai));
+                if (n.equals(getPackageName()) || n.startsWith("com.google") || !DVR.matcher(n + " " + l).find()) continue;
+                if (!detail) { a.put(n); continue; }
+                JSONObject o = new JSONObject();
+                o.put("p", n); o.put("nome", l); o.put("sistema", (ai.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0);
+                JSONArray libs = new JSONArray(); JSONArray hits = new JSONArray();
+                java.util.zip.ZipFile z = null;
+                try {
+                    z = new java.util.zip.ZipFile(ai.sourceDir);
+                    java.util.Enumeration<? extends java.util.zip.ZipEntry> en = z.entries();
+                    java.util.Set<String> hs = new java.util.TreeSet<String>();
+                    java.util.regex.Pattern kw = java.util.regex.Pattern.compile("(?i)(UVCCamera|libuvc|libusb|bulkTransfer|controlTransfer|MassStorage|scsi|getUserMedia|Camera2|android/hardware/Camera;|openCamera|v4l2|/dev/video[0-9]?|UsbDeviceConnection|claimInterface)");
+                    while (en.hasMoreElements()) {
+                        java.util.zip.ZipEntry e = en.nextElement();
+                        String nm = e.getName();
+                        if (nm.endsWith(".so")) libs.put(nm.substring(nm.lastIndexOf('/') + 1));
+                        if (nm.endsWith(".dex") || nm.endsWith(".so")) {
+                            if (e.getSize() > 40000000) continue;
+                            java.io.InputStream in = z.getInputStream(e); java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] buf = new byte[65536]; int k;
+                            while ((k = in.read(buf)) > 0) bo.write(buf, 0, k); in.close();
+                            java.util.regex.Matcher m = kw.matcher(new String(bo.toByteArray(), "ISO-8859-1"));
+                            while (m.find() && hs.size() < 40) hs.add(m.group());
+                        }
+                    }
+                    for (String h : hs) hits.put(h);
+                } catch (Exception e) { libs.put("non leggibile: " + e.getClass().getSimpleName()); } finally { try { if (z != null) z.close(); } catch (Exception x) { } }
+                java.util.Set<String> uniq = new java.util.TreeSet<String>(); for (int i = 0; i < libs.length(); i++) uniq.add(libs.optString(i));
+                o.put("librerie", new JSONArray(uniq)); o.put("indizi", hits);
+                a.put(o);
+            }
+        } catch (Exception e) { a.put("errore " + e); }
+        return a;
+    }
+
     class Bridge {
         @JavascriptInterface public String listApps() {
             JSONArray out = new JSONArray();
@@ -184,11 +281,11 @@ public class MainActivity extends Activity {
             if (!ok[0]) { Intent q = new Intent(Intent.ACTION_MAIN); q.setPackage(pkg); ok[0] = !getPackageManager().queryIntentActivities(q, 0).isEmpty(); }
             return ok[0];
         }
-        @JavascriptInterface public String version() { return "5"; }
+        @JavascriptInterface public String version() { return "6"; }
         @JavascriptInterface public String info() {
             try {
                 JSONObject o = new JSONObject();
-                o.put("app", "5");
+                o.put("app", "6");
                 o.put("scala_testo", getResources().getConfiguration().fontScale);
                 o.put("densita", getResources().getDisplayMetrics().density);
                 o.put("schermo", getResources().getDisplayMetrics().widthPixels + "x" + getResources().getDisplayMetrics().heightPixels);
@@ -199,7 +296,7 @@ public class MainActivity extends Activity {
                 if (um != null) for (android.hardware.usb.UsbDevice d : um.getDeviceList().values()) {
                     String n = d.getProductName() == null ? "" : d.getProductName();
                     usb.put(n + " · vid " + Integer.toHexString(d.getVendorId()) + " pid " + Integer.toHexString(d.getProductId()) + " · classe " + d.getDeviceClass() + " · interfacce " + d.getInterfaceCount()
-                        + (d.getInterfaceCount() > 0 ? " (prima classe " + d.getInterface(0).getInterfaceClass() + ")" : ""));
+                        + (d.getInterfaceCount() > 0 ? " (prima classe " + d.getInterface(0).getInterfaceClass() + ")" : "") + " · " + usbIfs(d));
                 }
                 o.put("usb", usb);
                 android.hardware.camera2.CameraManager cm = (android.hardware.camera2.CameraManager) getSystemService(CAMERA_SERVICE);
@@ -210,6 +307,12 @@ public class MainActivity extends Activity {
                     cams.put("camera " + id + " · " + (f == null ? "?" : f == 0 ? "anteriore" : f == 1 ? "posteriore" : f == 2 ? "esterna (USB)" : String.valueOf(f)));
                 }
                 o.put("telecamere_android", cams);
+                o.put("telecamere_dettaglio", camDetail(cm));
+                JSONArray dv = new JSONArray();
+                try { java.io.File[] fs = new java.io.File("/dev").listFiles(); if (fs != null) for (java.io.File f : fs) if (f.getName().startsWith("video")) dv.put(f.getName()); } catch (Exception e) { dv.put("non leggibile"); }
+                o.put("dev_video", dv);
+                o.put("app_dvr", dvrApps(true));
+                o.put("usb_eventi", usbLog);
                 return o.toString();
             } catch (Exception e) { return "{\"errore\":\"" + e + "\"}"; }
         }
@@ -231,6 +334,16 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public String location() { return lastLoc; }
         @JavascriptInterface public boolean usbAttached() { boolean v = usbAttached; usbAttached = false; return v; }
+        @JavascriptInterface public String freeCamera() {
+            StringBuilder b = new StringBuilder();
+            try {
+                android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+                JSONArray l = dvrApps(false);
+                for (int i = 0; i < l.length(); i++) { String p = l.optString(i); try { am.killBackgroundProcesses(p); if (b.length() > 0) b.append(", "); b.append(p); } catch (Exception e) { } }
+            } catch (Exception e) { b.append("errore ").append(e); }
+            return b.toString();
+        }
+        @JavascriptInterface public String mcuDeep(boolean on) { return mcu.deep(on); }
         @JavascriptInterface public String mcuScan() { return mcu.scan(); }
         @JavascriptInterface public String mcuEvents(int since) { return mcu.since(since); }
     }

@@ -1,0 +1,8 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.test.carinfo'
+    compileSdk 34
+    defaultConfig { applicationId 'com.test.carinfo'; minSdk 21; targetSdk 28; versionCode 1; versionName '1' }
+    buildFeatures { aidl true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+}

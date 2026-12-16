@@ -116,16 +116,14 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView v, String url) { return handle(url); }
             /* immagini della webcam F-Vision servite alla pagina come se venissero dal sito (così l'ADAS può analizzarle) */
             @Override
-            public android.webkit.WebResourceResponse shouldInterceptRequest(WebView v, android.webkit.WebResourceRequest req) {
-                Uri u = req.getUrl();
-                if (u == null || u.getPath() == null || !u.getPath().endsWith("/__dvr.jpg") || !HOST.equals(u.getHost())) return null;
-                byte[] j = dvr.frame();
-                java.util.Map<String, String> hd = new java.util.HashMap<String, String>();
-                hd.put("Cache-Control", "no-store"); hd.put("Access-Control-Allow-Origin", "*");
-                if (j == null) return new android.webkit.WebResourceResponse("text/plain", "utf-8", 404, "Not Found", hd, new java.io.ByteArrayInputStream(new byte[0]));
-                return new android.webkit.WebResourceResponse("image/jpeg", null, 200, "OK", hd, new java.io.ByteArrayInputStream(j));
-            }
+            public android.webkit.WebResourceResponse shouldInterceptRequest(WebView v, android.webkit.WebResourceRequest req) { return dvrResponse(req); }
         });
+        // le richieste che passano dal service worker della pagina arrivano qui
+        if (Build.VERSION.SDK_INT >= 24) try {
+            android.webkit.ServiceWorkerController.getInstance().setServiceWorkerClient(new android.webkit.ServiceWorkerClient() {
+                @Override public android.webkit.WebResourceResponse shouldInterceptRequest(android.webkit.WebResourceRequest req) { return dvrResponse(req); }
+            });
+        } catch (Throwable t) { }
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(final PermissionRequest r) {
@@ -287,6 +285,18 @@ public class MainActivity extends Activity {
             }
             mcu.push("cam", "accesso alla webcam concesso", dvr.docUri != null ? 1 : 0);
         } catch (Exception e) { mcu.push("err", "accesso webcam", String.valueOf(e)); }
+    }
+
+
+    /** Immagine della webcam F-Vision per la pagina (indirizzo finto /__dvr.jpg sullo stesso sito). */
+    android.webkit.WebResourceResponse dvrResponse(android.webkit.WebResourceRequest req) {
+        Uri u = req.getUrl();
+        if (u == null || u.getPath() == null || !u.getPath().endsWith("/__dvr.jpg") || !HOST.equals(u.getHost())) return null;
+        byte[] j = dvr.frame();
+        java.util.Map<String, String> hd = new java.util.HashMap<String, String>();
+        hd.put("Cache-Control", "no-store"); hd.put("Access-Control-Allow-Origin", "*");
+        if (j == null) return new android.webkit.WebResourceResponse("text/plain", "utf-8", 404, "Not Found", hd, new java.io.ByteArrayInputStream(new byte[0]));
+        return new android.webkit.WebResourceResponse("image/jpeg", null, 200, "OK", hd, new java.io.ByteArrayInputStream(j));
     }
 
     class Bridge {

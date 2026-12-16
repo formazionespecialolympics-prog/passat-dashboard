@@ -561,7 +561,7 @@ body.sun #bar .brand>span{background:#fff;border-color:#bfcad6;color:#3c4a5c}
       <div id="dbar" hidden><i id="dbarI"></i><b id="dbarL"></b></div>
       <div class="drow">
         <div class="drng"><small>autonomia</small><b id="ecoR">— km</b><small>con questa guida</small></div>
-        <div class="dfuel"><small>carburante</small><b id="dfuel">—</b><div class="fb"><i id="dfuelI"></i></div></div>
+        <div class="dfuel"><small id="dfuelS">carburante</small><b id="dfuel">—</b><div class="fb"><i id="dfuelI"></i></div></div>
       </div>
       <div id="eco" aria-label="Consumo stimato">
         <svg viewBox="0 0 160 96" aria-hidden="true">
@@ -963,7 +963,7 @@ function ringLim(){const el=$('rLim');if(limit==null){el.style.opacity=0;return}
 function clusterTick(){const ci=canLast&&canLast.info,okc=ci&&Date.now()-ci.at<10000;
   $('drpm').hidden=!okc;if(okc)$('drpm').textContent=' · '+ci.rpm+' giri';
   let lv=okc&&ci.fuelL>0?ci.fuelL:(fuel.level!=null?Math.max(0,fuel.level):(demoOn?car.tank*.6:null));
-  $('dfuel').textContent=lv==null?'—':Math.round(lv)+' l';$('dfuelI').style.width=lv==null?'0':Math.min(100,lv/car.tank*100)+'%';
+  $('dfuel').textContent=lv==null?'—':Math.round(lv)+' l';{const fs=$('dfuelS');if(fs)fs.textContent=okc&&ci.fuelL>0?'carburante · auto':fuel.level!=null?'carburante · stima':'carburante'}$('dfuelI').style.width=lv==null?'0':Math.min(100,lv/car.tank*100)+'%';
   $('dfuelI').parentNode.classList.toggle('low',lv!=null&&lv<car.tank*.12)}
 setInterval(()=>{try{clusterTick()}catch(e){}},1000);
 /* ---------- Consumo stimato: fisica semplice da velocità e accelerazione GPS, tarata sul consumo reale ---------- */

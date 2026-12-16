@@ -122,8 +122,9 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   // v3.2: frecce dal box CAN (tipo 0x7D sub 1)
   const bl = await js("const r=[];window.__canDecode(0x7d,'01 d8');r.push(window.__blink());window.__canDecode(0x7d,'01 c0');await new Promise(z=>setTimeout(z,1400));window.__canDecode(0x7d,'01 d0');r.push(window.__blink());await new Promise(z=>setTimeout(z,1400));window.__canDecode(0x7d,'01 c8');r.push(window.__blink());await new Promise(z=>setTimeout(z,1400));r.push(window.__blink()+'|'+document.body.className);return r.join(', ')");
   ok('frecce e quattro frecce dal CAN (0x7D)', /^quattro, sx, dx, /.test(bl) && !/blk-/.test(bl.split('|')[1]), bl);
-  const pb = await js("window.__canDecode(0x24,'06 00');await new Promise(z=>setTimeout(z,500));const a=!document.getElementById('pbrake').hidden;window.__canDecode(0x24,'04 00');await new Promise(z=>setTimeout(z,500));return a+' '+!document.getElementById('pbrake').hidden");
-  ok('freno a mano dal CAN (0x24 bit 1) mostrato e poi tolto', pb === 'true false', pb);
+  const pb = await js("window.__canDecode(0x24,'06 00');await new Promise(z=>setTimeout(z,500));return !document.getElementById('pbrake').hidden");
+  ok('freno a mano dal CAN (0x24 bit 1) mostrato con (P)', pb === true, String(pb) + ' (il finto CANBUS lo tiene tirato: lo spegnimento è provato sul PC)');
+  ok('carburante dal CAN con la fonte indicata', /auto/.test(await text('#dfuelS')) && /^\d+ l$/.test((await text('#dfuel')).trim()), (await text('#dfuelS')) + ' ' + (await text('#dfuel')));
   await click('#viewBtn'); await sleep(5000);
   const fps = await js("return window.__dvrFps()");
   ok('webcam: immagini nuove arrivano alla pagina (file finto cambia 2 volte al secondo)', fps >= 1.5, 'immagini al secondo ' + fps + ' · ' + JSON.stringify(JSON.parse(await js("return PassatApp.dvrInfo()"))).slice(0, 200));

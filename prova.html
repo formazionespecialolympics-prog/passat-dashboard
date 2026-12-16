@@ -18,11 +18,11 @@ p{margin:0;text-align:center}
 <body>
 <div id="rot">Gira il telefono in orizzontale per vedere la dashboard come sullo stereo.</div>
 <div id="wrap">
-  <p>Prova della dashboard come sullo schermo 1024×600 dello stereo · velocità e ADAS simulati · tocca i menu come in auto</p>
+  <p>Stessa misura dello stereo: 1024×600 (su schermi più piccoli si rimpicciolisce in proporzione) · velocità e ADAS simulati · tocca i menu come in auto</p>
   <div id="holder"><div id="box"><iframe src="index.html?prova" allow="fullscreen" title="Dashboard"></iframe></div></div>
 </div>
 <script>
-function fit(){const m=window.innerHeight<500?16:40,k=Math.min((innerWidth-16)/1024,(innerHeight-m)/600,1.5);
+function fit(){const m=window.innerHeight<500?16:40,k=Math.min((innerWidth-16)/1024,(innerHeight-m)/600,1);
   const b=document.getElementById('box'),h=document.getElementById('holder');b.style.transform='scale('+k+')';h.style.width=1024*k+'px';h.style.height=600*k+'px';
   document.querySelector('p').style.display=innerHeight<500?'none':''}
 addEventListener('resize',fit);fit();

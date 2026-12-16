@@ -307,6 +307,7 @@ body.braking #me rect[y="-126"]{fill:#ff5a3c}
 #hero .hud.tr{align-items:flex-start}
 #hero.ar #scene{display:none}
 [hidden]{display:none!important}
+#camC,#roadC{z-index:1}#hero>.hud,#hero .hud{z-index:2}#adas>*:not(video):not(canvas){z-index:2;position:absolute}
 /* v23: navigazione a un livello */
 .side{grid-template-rows:minmax(0,1fr) auto!important}
 .side:not(.open) #tabs .pane{display:none!important}
@@ -1052,6 +1053,14 @@ let camRot=load('passat-cam-rot',null),rotT=0;const RV=document.createElement('c
 function rotNow(){return camRot!=null?camRot:(video.videoHeight>video.videoWidth?90:0)}
 function fw(){return rotNow()%180?video.videoHeight:video.videoWidth}
 function fh(){return rotNow()%180?video.videoWidth:video.videoHeight}
+/* il video vero è un elemento della pagina sotto i disegni: su alcuni stereo copiarlo su canvas dà schermo nero */
+video.id='camVid';document.body.appendChild(video);let vidHost=null;
+function placeVideo(host,fitMode){
+  if(vidHost!==host){vidHost=host;if(host)host.insertBefore(video,host.firstChild);else document.body.appendChild(video);if(stream)video.play().catch(()=>{})}
+  if(!host){video.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none';return}
+  const r=rotNow(),W=host.clientWidth,H=host.clientHeight,sw=r%180?H:W,sh=r%180?W:H;
+  const css=`position:absolute;left:50%;top:50%;width:${sw}px;height:${sh}px;object-fit:${fitMode};transform:translate(-50%,-50%) rotate(${r}deg);background:#000;pointer-events:none;z-index:0`;
+  if(video.style.cssText!==css)video.style.cssText=css}
 function frame(){const r=rotNow();if(!r)return video;const vw=video.videoWidth,vh=video.videoHeight,sw=fw(),sh=fh();
   if(RV.width!==sw||RV.height!==sh){RV.width=sw;RV.height=sh;rotT=0}
   const n=performance.now();if(n-rotT>30){rotT=n;RVX.setTransform(1,0,0,1,0,0);RVX.translate(sw/2,sh/2);RVX.rotate(r*Math.PI/180);RVX.drawImage(video,-vw/2,-vh/2)}
@@ -1087,7 +1096,7 @@ async function tryOne(c,label){
   video.srcObject=st;try{await video.play()}catch(e){clog('  play(): '+e.name)}
   const ok=await framesArrive(4500);
   const tr=st.getVideoTracks()[0],se=tr&&tr.getSettings?tr.getSettings():{};
-  if(ok&&await isBlack()){clog('✗ '+label+': arrivano solo immagini nere ('+video.videoWidth+'×'+video.videoHeight+')');st.getTracks().forEach(t=>t.stop());video.srcObject=null;return {noFrames:true,black:true}}
+  if(ok&&await isBlack())clog('! '+label+': le immagini sembrano nere (o lo stereo non permette di leggerle): se a schermo vedi nero prova un\'altra telecamera');
   if(ok){clog('✓ '+label+': immagini '+video.videoWidth+'×'+video.videoHeight+(se.frameRate?' a '+Math.round(se.frameRate)+' fps':''));return {st}}
   clog('✗ '+label+': collegata ma senza immagini (videoWidth '+video.videoWidth+', stato '+video.readyState+(tr?', traccia '+tr.readyState+(tr.muted?' muta':''):'')+')');
   st.getTracks().forEach(t=>t.stop());video.srcObject=null;return {noFrames:true}
@@ -1161,7 +1170,7 @@ async function showDiag(){
   $('diagTxt').textContent=['Browser: '+navigator.userAgent,'Indirizzo: '+location.protocol+'//'+location.host+location.pathname,'Stato: '+camState+(tr?' · '+tr.label+' '+video.videoWidth+'×'+video.videoHeight:''),'Telecamere trovate: '+devs.length,'',...camLog].join('\n');
 }
 function stopStream(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}camState='spenta'}
-function closeView(){open=false;cancelAnimationFrame(raf);cam.classList.remove('on');if(!autoOn)stopStream()}
+function closeView(){open=false;placeVideo(null);cancelAnimationFrame(raf);cam.classList.remove('on');if(!autoOn)stopStream()}
 function fit(){const w=cam.clientWidth,h=cam.clientHeight;if(C.width!==w||C.height!==h){C.width=w;C.height=h}}
 /* corsie: pixel chiari con bordo netto nella metà bassa, una retta per lato (x = a*y + b) */
 function laneDetect(){
@@ -1220,9 +1229,9 @@ setInterval(()=>{
 function draw(){
   raf=requestAnimationFrame(draw);
   if(!stream||video.readyState<2)return;
-  fit();
+  fit();placeVideo(cam,'contain');
   const vw=fw(),vh=fh(),sc=Math.min(C.width/vw,C.height/vh),dw=vw*sc,dh=vh*sc,ox=(C.width-dw)/2,oy=(C.height-dh)/2;
-  X.drawImage(frame(),ox,oy,dw,dh);
+  X.clearRect(0,0,C.width,C.height);
   if(lanes){
     const blue=blueC(),bad=lanes.off!=null&&Math.abs(lanes.off)>.22&&speed>50;
     const kx=dw/160,ky=dh/90,line=(f,col)=>{if(!f)return;X.strokeStyle=col;X.lineWidth=6;X.beginPath();X.moveTo(ox+(f.a*50+f.b)*kx,oy+50*ky);X.lineTo(ox+(f.a*90+f.b)*kx,oy+dh);X.stroke()};
@@ -1381,7 +1390,7 @@ function roadFrame(ts){
 }
 requestAnimationFrame(roadFrame);
 /* ---------- Vista reale: video della telecamera con la realtà aumentata sopra ---------- */
-function setView(){$('hero').classList.toggle('ar',arMode);$('viewBtn').textContent=arMode?'Vista: reale':'Vista: virtuale'}
+function setView(){$('hero').classList.toggle('ar',arMode);if(!arMode&&!open)placeVideo(null);$('viewBtn').textContent=arMode?'Vista: reale':'Vista: virtuale'}
 $('viewBtn').addEventListener('click',e=>{e.stopPropagation();arMode=!arMode;store('passat-ar',arMode);setView();if(arMode&&!stream&&!demoOn)start(load('passat-cam-id',null))});
 setView();
 function demoLanes(off){const sh=-off*90;return{l:{a:-1.05,b:122+sh},r:{a:1.05,b:38+sh},off}}
@@ -1398,11 +1407,12 @@ function fakeFrame(X,ox,oy,dw,dh){ // immagine di prova per la simulazione, nell
     X.fillStyle='#c4160c';X.fillRect(ox+(x+w*.04)*s,oy+(y+h*.48)*s,w*.18*s,h*.1*s);X.fillRect(ox+(x+w*.78)*s,oy+(y+h*.48)*s,w*.18*s,h*.1*s);X.fillStyle='#111';X.fillRect(ox+(x+w*.06)*s,oy+(y+h*.85)*s,w*.16*s,h*.15*s);X.fillRect(ox+(x+w*.78)*s,oy+(y+h*.85)*s,w*.16*s,h*.15*s)});
 }
 function drawAR(ts,W,H,dpr){
-  const X=RX;X.setTransform(dpr,0,0,dpr,0,0);X.fillStyle='#000';X.fillRect(0,0,W,H);
+  const X=RX;X.setTransform(dpr,0,0,dpr,0,0);
   const live=stream&&video.readyState>=2&&video.videoWidth;
+  if(live&&!open){placeVideo($('hero'),'cover');X.clearRect(0,0,W,H)}else{if(!open)placeVideo(null);X.fillStyle='#000';X.fillRect(0,0,W,H)}
   if(!live&&!demoOn){X.fillStyle='#7f8b99';X.font='500 15px Inter,sans-serif';X.textAlign='center';X.fillText(camState==='avvio'||camState==='attiva'?'Avvio della telecamera…':camState==='non disponibile'?'Telecamera senza immagini: tocca Camera, poi Diagnosi':'Telecamera spenta: tocca qui per accenderla',W/2,H/2);X.textAlign='start';return}
   const vw=live?fw():1280,vh=live?fh():720,sc=Math.max(W/vw,H/vh),dw=vw*sc,dh=vh*sc,ox=(W-dw)/2,oy=(H-dh)/2;
-  if(live)X.drawImage(frame(),ox,oy,dw,dh);else fakeFrame(X,ox,oy,dw,dh);
+  if(!live)fakeFrame(X,ox,oy,dw,dh);
   // leggera vignettatura per far risaltare i disegni
   let g=X.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(0,0,0,.45)');g.addColorStop(.3,'rgba(0,0,0,0)');g.addColorStop(.8,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.35)');X.fillStyle=g;X.fillRect(0,0,W,H);
   const blue=blueC(),lite=!!(car.lite||perfLite);

@@ -20,7 +20,19 @@ public class TWUtil {
     public void start() { }
     public void stop() { }
     public void close() { }
-    public void addHandler(String tag, Handler h) { hs.put(tag, h); }
+    public void addHandler(final String tag, final Handler h) {
+        hs.put(tag, h);
+        // come il box CAN Raise dello stereo di Alfonso (rapporto 16/12): arriva da solo, di continuo, a chi ha aperto 0x501
+        if (has(0x501)) new Thread(new Runnable() { public void run() {
+            int k = 0;
+            while (hs.get(tag) == h) {
+                k++;
+                h.sendMessage(Message.obtain(h, 0x501, 0x41, 13, new byte[]{2, 3, (byte) (0x3b + k % 4), 0, 0, 5, 0x69, 0, (byte) 0x87, 3, 0x63, (byte) 0x88, 0x37}));
+                if (k % 5 == 0) h.sendMessage(Message.obtain(h, 0x501, 0x24, 1, new byte[]{2}));
+                try { Thread.sleep(250); } catch (InterruptedException e) { return; }
+            }
+        }}).start();
+    }
     public void removeHandler(String tag) { hs.remove(tag); }
     boolean has(int w) { for (short s : codes) if ((s & 0xffff) == w) return true; return false; }
     public int write(int what, int a1, int a2) {
@@ -29,11 +41,6 @@ public class TWUtil {
         for (Handler h : hs.values()) {
             if (what == 0x204) h.sendMessage(Message.obtain(h, 0x204, 1, 0));
             if (what == 0x508) h.sendMessage(Message.obtain(h, 0x508, 125 + (n % 3), 0));
-            // come il box CAN Raise dello stereo di Alfonso (rapporto 16/12): tipo 0x41 sotto-tipo 2 = giri, velocità, tensione, temperatura, km, carburante
-            if (what == 0x508 && has(0x501)) {
-                h.sendMessage(Message.obtain(h, 0x501, 0x41, 13, new byte[]{2, 3, (byte) (0x3b + n % 4), 0, 0, 5, 0x69, 0, (byte) 0x87, 3, 0x63, (byte) 0x88, 0x37}));
-                h.sendMessage(Message.obtain(h, 0x501, 0x24, 1, new byte[]{2}));
-            }
         }
         return 0;
     }

@@ -107,10 +107,28 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   ok('webcam USB: immagini che cambiano (non ferme)', dvi.immagini_lette > 20 && dvi.uguali_di_fila < 10, 'lette ' + dvi.immagini_lette + ', uguali di fila ' + dvi.uguali_di_fila + ', lettura ' + dvi.lettura + (dvi.errore ? ', ' + dvi.errore : ''));
   await click('#diagClose'); await sleep(1500); shot('06b-telecamera-senza-diagnosi'); await click('#camClose'); await sleep(800);
   await click('#viewBtn'); await sleep(8000); shot('08-vista-reale');
-  ok('vista reale con video della telecamera', await js("const v=document.getElementById('camVid');return !!v&&v.parentElement&&v.parentElement.id==='hero'&&v.videoWidth>0"), await js("const v=document.getElementById('camVid');return v?(v.parentElement&&v.parentElement.id)+' '+v.videoWidth+'x'+v.videoHeight:'nessun video'"));
+  const arPix = await js("const c=document.getElementById('roadC'),x=c.getContext('2d'),d=x.getImageData(c.width*.2|0,c.height*.3|0,c.width*.6|0,c.height*.4|0).data;let m=0,m2=0,n=0;for(let i=0;i<d.length;i+=16){const l=(d[i]+d[i+1]+d[i+2])/3;m+=l;m2+=l*l;n++}m/=n;return {media:Math.round(m),var:Math.round(m2/n-m*m),disegnato:Date.now()-window.__arDrawn()}");
+  ok('vista reale: immagine della webcam disegnata nella scena (non nera)', arPix.media > 15 && arPix.var > 40 && arPix.disegnato < 2000, JSON.stringify(arPix));
   await click('#viewBtn'); await sleep(1500); shot('09-vista-virtuale');
   ok('Passat visibile nella vista virtuale', await js("const h=document.getElementById('hero').getBoundingClientRect();const e=document.elementFromPoint(h.left+h.width/2,h.top+h.height*.8);return !!(e&&e.closest('#scene'))"), await js("const h=document.getElementById('hero').getBoundingClientRect();const e=document.elementFromPoint(h.left+h.width/2,h.top+h.height*.8);return e?(e.id||e.tagName):'niente'"));
-  // OBD2: finto ELM327 dentro l'app di prova (l'emulatore non ha il Bluetooth)
+  // v3.2: suoni di avviso suonati dall'app (AudioTrack nativo), uno diverso per ogni avviso
+  const snd0 = await js("return PassatApp.toneState()");
+  await js("window.__beep('coll',true);return 1"); await sleep(1500);
+  const snd1 = await js("return PassatApp.toneState()"), sl = await js("return window.__snd()");
+  ok('suono avviso collisione suonato dall\'app', sl.via === 'app' && snd1 !== snd0 && /suonati [1-9]\d*\//.test(snd1), JSON.stringify(sl) + ' · ' + snd1);
+  await js("window.__beep('lane',true);return 1"); await sleep(1200);
+  const snd2 = await js("return PassatApp.toneState()");
+  ok('suono uscita di corsia diverso e suonato', snd2 !== snd1 && /740:120/.test(snd2), snd2);
+  // v3.2: frecce dal box CAN (tipo 0x7D sub 1)
+  const bl = await js("const r=[];window.__canDecode(0x7d,'01 d8');r.push(window.__blink());window.__canDecode(0x7d,'01 c0');await new Promise(z=>setTimeout(z,1400));window.__canDecode(0x7d,'01 d0');r.push(window.__blink());await new Promise(z=>setTimeout(z,1400));window.__canDecode(0x7d,'01 c8');r.push(window.__blink());await new Promise(z=>setTimeout(z,1400));r.push(window.__blink()+'|'+document.body.className);return r.join(', ')");
+  ok('frecce e quattro frecce dal CAN (0x7D)', /^quattro, sx, dx, /.test(bl) && !/blk-/.test(bl.split('|')[1]), bl);
+  const pb = await js("window.__canDecode(0x24,'06 00');await new Promise(z=>setTimeout(z,500));const a=!document.getElementById('pbrake').hidden;window.__canDecode(0x24,'04 00');await new Promise(z=>setTimeout(z,500));return a+' '+!document.getElementById('pbrake').hidden");
+  ok('freno a mano dal CAN (0x24 bit 1) mostrato e poi tolto', pb === 'true false', pb);
+  await click('#viewBtn'); await sleep(5000);
+  const fps = await js("return window.__dvrFps()");
+  ok('webcam: immagini nuove arrivano alla pagina (file finto cambia 2 volte al secondo)', fps >= 1.5, 'immagini al secondo ' + fps + ' · ' + JSON.stringify(JSON.parse(await js("return PassatApp.dvrInfo()"))).slice(0, 200));
+  await click('#viewBtn'); await sleep(1000);
+ // OBD2: finto ELM327 dentro l'app di prova (l'emulatore non ha il Bluetooth)
   await click('#obdBtn'); await sleep(1500); shot('11a-obd-scelta');
   const devs = await js("return [...document.querySelectorAll('.obdev')].map(b=>b.textContent).join(' | ')");
   ok('OBD: elenco adattatori associati', /OBDII \(finto\)/.test(devs), devs + ' · ' + await text('#obPkTxt'));

@@ -31,6 +31,9 @@ public class DvrCam {
     String mode = "";      // come si riesce a leggere
     String lastErr = "";
     int frames = 0;
+    int readSize = 1 << 20; int jpgSize = 0;   // si legge solo la coda necessaria (circa 3 immagini), non 1 MB ogni volta
+    // produttore in sottofondo: legge di continuo l'ultima immagine mentre la pagina disegna la precedente
+    final Object lock = new Object(); byte[] latest; long seq = 0; volatile long lastAsk = 0; Thread prod; int fps10 = 0;
     long lastHash = 0; int same = 0;
     static boolean fake;   // solo per la prova sull'emulatore
 
@@ -95,7 +98,7 @@ public class DvrCam {
                 int odirect = Build.SUPPORTED_ABIS.length > 0 && Build.SUPPORTED_ABIS[0].startsWith("arm") ? 0x10000 : 0x4000;
                 FileDescriptor fd = Os.open(p, android.system.OsConstants.O_RDONLY | odirect, 0);
                 try {
-                    long len = f.length(); int want = (int) Math.min(Math.max(len, 0), 1 << 20); want = (want + 4095) & ~4095; if (want == 0) want = 1 << 20;
+                    long len = f.length(); int want = (int) Math.min(Math.max(len, 0), readSize); want = (want + 4095) & ~4095; if (want == 0) want = 1 << 20;
                     long start = Math.max(0, len - want) & ~4095L;
                     java.nio.ByteBuffer bb = java.nio.ByteBuffer.allocateDirect(want + 4096);
                     int off = (int) ((4096 - (addr(bb) & 4095)) & 4095);
@@ -130,16 +133,40 @@ public class DvrCam {
             byte[] b = readRaw();
             int end = -1;
             for (int i = b.length - 2; i >= 1; i--) if ((b[i] & 0xff) == 0xFF && (b[i + 1] & 0xff) == 0xD9) { end = i + 2; break; }
-            if (end < 0) { lastErr = "nessuna immagine nel file (" + b.length + " byte)"; return null; }
+            if (end < 0) { if (readSize < (1 << 20)) { readSize = 1 << 20; return frame(); } lastErr = "nessuna immagine nel file (" + b.length + " byte)"; return null; }
             int st = -1;
             for (int i = end - 4; i >= 0; i--) if ((b[i] & 0xff) == 0xFF && (b[i + 1] & 0xff) == 0xD8 && (b[i + 2] & 0xff) == 0xFF) { st = i; break; }
-            if (st < 0) { lastErr = "immagine incompleta"; return null; }
+            if (st < 0) { if (readSize < (1 << 20)) { readSize = 1 << 20; return frame(); } lastErr = "immagine incompleta"; return null; }
             byte[] jpg = java.util.Arrays.copyOfRange(b, st, end);
+            jpgSize = jpg.length; readSize = Math.min(1 << 20, Math.max(256 << 10, ((jpgSize * 3) + 4095) & ~4095));
             long h = java.util.Arrays.hashCode(jpg);
             if (h == lastHash) same++; else { same = 0; lastHash = h; }
             frames++;
             return jpg;
         } catch (Throwable t) { lastErr = String.valueOf(t); return null; }
+    }
+
+    /** Immagine più nuova di quella che la pagina ha già (after), aspettando al massimo waitMs. */
+    byte[] next(long after, long waitMs, long[] outSeq) {
+        lastAsk = System.currentTimeMillis();
+        synchronized (lock) {
+            if (prod == null || !prod.isAlive()) { prod = new Thread(new Runnable() { public void run() { loop(); } }, "dvr"); prod.start(); }
+            long until = System.currentTimeMillis() + waitMs;
+            while (seq <= after || latest == null) { long w = until - System.currentTimeMillis(); if (w <= 0) break; try { lock.wait(w); } catch (InterruptedException e) { break; } }
+            outSeq[0] = seq; return latest;
+        }
+    }
+
+    void loop() {
+        long t0 = System.currentTimeMillis(); int n = 0; long prevHash = 0;
+        while (System.currentTimeMillis() - lastAsk < 3000) {
+            byte[] j = frame();
+            if (j == null) { try { Thread.sleep(150); } catch (InterruptedException e) { break; } continue; }
+            if (lastHash != prevHash) { prevHash = lastHash; synchronized (lock) { latest = j; seq++; lock.notifyAll(); } n++; }
+            else { try { Thread.sleep(8); } catch (InterruptedException e) { break; } }
+            long now = System.currentTimeMillis(); if (now - t0 >= 2000) { fps10 = (int) (n * 10000L / (now - t0)); n = 0; t0 = now; }
+        }
+        synchronized (lock) { prod = null; }
     }
 
     JSONObject info() {
@@ -149,6 +176,9 @@ public class DvrCam {
             o.put("lettura", mode);
             o.put("immagini_lette", frames);
             o.put("uguali_di_fila", same);
+            o.put("immagini_al_secondo", fps10 / 10.0);
+            o.put("lettura_kb", readSize >> 10);
+            o.put("kb_immagine", jpgSize >> 10);
             o.put("errore", lastErr);
             o.put("montaggi", new JSONArray(mounts()));
             JSONArray st = new JSONArray(); File[] fs = new File("/storage").listFiles(); if (fs != null) for (File f : fs) st.put(f.getName() + (f.canRead() ? "" : " (non leggibile)"));

@@ -198,6 +198,7 @@ public class Obd {
                     for (String c : fast) if (has(c)) { String x = q(c, 1200); if (x.contains("TIMEOUT") || x.contains("STOPPED")) miss++; else miss = 0; }
                     String s = slow[n % slow.length];
                     if (has(s)) q(s, 1500);
+                    if (n % 4 == 0) q("ATRV", 1000);
                     n++;
                     if (miss > 8) throw new Exception("nessuna risposta dalla centralina");
                     Thread.sleep(60);
@@ -224,6 +225,7 @@ public class Obd {
             double s = (System.currentTimeMillis() - t0) / 1000.0;
             if (c.equals("ATZ")) return "\r\rELM327 v1.5\r\r";
             if (c.equals("ATDPN")) return "A6\r\r";
+            if (c.equals("ATRV")) return String.format(java.util.Locale.US, "%.1fV\r\r", 14.1 + 0.1 * Math.sin(s / 5));
             if (c.startsWith("AT")) return "OK\r\r";
             switch (c) {
                 case "0100": return "SEARCHING...\r41 00 BE 3F B8 13\r\r";
@@ -238,7 +240,7 @@ public class Obd {
                 case "010F": return "41 0F " + h2(18 + 40) + "\r\r";
                 case "0133": return "41 33 " + h2(100) + "\r\r";
                 case "015E": return "NO DATA\r\r";
-                case "0142": return "41 42 37 14\r\r";
+                case "0142": return "NO DATA\r\r";
                 case "0146": return "41 46 " + h2(13 + 40) + "\r\r";
                 case "012F": return "NO DATA\r\r";
                 case "0101": return cleared ? "41 01 00 07 65 00\r\r" : "41 01 82 07 65 00\r\r";

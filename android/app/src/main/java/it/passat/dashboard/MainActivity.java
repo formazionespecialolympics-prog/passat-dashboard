@@ -295,9 +295,12 @@ public class MainActivity extends Activity {
     android.webkit.WebResourceResponse dvrResponse(android.webkit.WebResourceRequest req) {
         Uri u = req.getUrl();
         if (u == null || u.getPath() == null || !u.getPath().endsWith("/__dvr.jpg") || !HOST.equals(u.getHost())) return null;
-        byte[] j = dvr.frame();
+        long after = -1; try { String a = u.getQueryParameter("a"); if (a != null) after = Long.parseLong(a); } catch (Exception e) { }
+        long[] sq = {0};
+        byte[] j = after >= 0 ? dvr.next(after, 250, sq) : dvr.frame();
         java.util.Map<String, String> hd = new java.util.HashMap<String, String>();
-        hd.put("Cache-Control", "no-store"); hd.put("Access-Control-Allow-Origin", "*");
+        hd.put("Cache-Control", "no-store"); hd.put("Access-Control-Allow-Origin", "*"); hd.put("X-Seq", String.valueOf(sq[0])); hd.put("Access-Control-Expose-Headers", "X-Seq");
+        if (j != null && after >= 0 && sq[0] <= after) return new android.webkit.WebResourceResponse("text/plain", "utf-8", 204, "No Content", hd, new java.io.ByteArrayInputStream(new byte[0]));
         if (j == null) return new android.webkit.WebResourceResponse("text/plain", "utf-8", 404, "Not Found", hd, new java.io.ByteArrayInputStream(new byte[0]));
         return new android.webkit.WebResourceResponse("image/jpeg", null, 200, "OK", hd, new java.io.ByteArrayInputStream(j));
     }
@@ -328,7 +331,9 @@ public class MainActivity extends Activity {
             if (!ok[0]) { Intent q = new Intent(Intent.ACTION_MAIN); q.setPackage(pkg); ok[0] = !getPackageManager().queryIntentActivities(q, 0).isEmpty(); }
             return ok[0];
         }
-        @JavascriptInterface public String version() { return "10"; }
+        @JavascriptInterface public String version() { return "11"; }
+        @JavascriptInterface public void tone(String spec, float vol) { Tone.play(MainActivity.this, spec, vol); }
+        @JavascriptInterface public String toneState() { return Tone.played + "|" + Tone.last; }
         @JavascriptInterface public String obdDevices() { return obd.devices(); }
         @JavascriptInterface public String obdConnect(String addr) { return obd.connect(addr); }
         @JavascriptInterface public void obdDisconnect() { obd.disconnect(); }
@@ -339,7 +344,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String info() {
             try {
                 JSONObject o = new JSONObject();
-                o.put("app", "9");
+                o.put("app", version());
                 o.put("scala_testo", getResources().getConfiguration().fontScale);
                 o.put("densita", getResources().getDisplayMetrics().density);
                 o.put("schermo", getResources().getDisplayMetrics().widthPixels + "x" + getResources().getDisplayMetrics().heightPixels);

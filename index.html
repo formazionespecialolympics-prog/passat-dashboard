@@ -388,6 +388,8 @@ body.sun #tabbar{background:#f3f6f9}body.sun #tabbar button{background:none;colo
 body.sun #eco .eu,body.sun #eco .es{fill:#46566a}body.sun #ecoI{fill:#0a1017}
 body.sun #apps svg{filter:none}body.sun .num{filter:none}
 body.sun #dim{display:none}
+body.sun #alert,body.sun #alert *{color:#fff}body.sun #alert button{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.4)}
+#gm{display:none!important}
 body{transition:background .6s,color .6s}
 section,#gauge,button,#apps a,.kv{transition:background-color .4s,border-color .4s,color .4s,transform .15s}
 
@@ -2287,6 +2289,7 @@ function obdRender(){const st=obdSt,v=obdV,on=obdFresh(),s=st?st.state:'spento';
 function obdPoll(){if(!hasObd())return;try{obdSt=JSON.parse(PassatApp.obdState())}catch(e){return}
   obdV=obdDecode(obdSt);const now=Date.now(),dt=obdLastT?(now-obdLastT)/1000:0;obdLastT=now;
   if(obdFresh()&&dt>0&&dt<5){const sp=obdV.kmh!=null?obdV.kmh:speed;if(obdV.lph!=null){obdTrip.l+=obdV.lph*dt/3600;if(sp<3&&obdV.rpm>0)obdIdle=obdIdle==null?obdV.lph:obdIdle*.9+obdV.lph*.1}obdTrip.km+=sp*dt/3600;if(now-(obdTrip.t||0)>15000){obdTrip.t=now;store('passat-obd-trip',obdTrip)}
+    if(!obdV.mil&&!(obdV.cool>=108))hideAlert('obd');
     const W=obdWarnings(obdV).filter(w=>w[0]==='bad');W.forEach(w=>{const k=w[1].slice(0,12);if(!obdWarned[k]||now-obdWarned[k]>10*60000){obdWarned[k]=now;if(!alertKind){showAlert('obd',w[1]);try{beep('warn')}catch(e){}}}})}
   obdRender()}
 function obdLoop(){clearInterval(obdTimer);obdTimer=setInterval(obdPoll,obdOpen?500:1000)}

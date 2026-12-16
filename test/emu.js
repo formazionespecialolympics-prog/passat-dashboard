@@ -1,78 +1,81 @@
-const { _android } = require('playwright');
+// Prova dell'app su emulatore: comandi alla pagina tramite il protocollo di debug del WebView, screenshot con adb.
 const { execSync } = require('child_process');
 const fs = require('fs');
+const WebSocket = require('ws');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sh = c => execSync(c, { timeout: 60000 }).toString();
 const res = { passi: [] };
-const ok = (nome, esito, dett) => { res.passi.push({ nome, esito: esito ? 'OK' : 'FALLITO', dett }); console.log(esito ? 'OK ' : 'NO ', nome, dett || ''); };
+const ok = (nome, esito, dett) => { res.passi.push({ nome, esito: esito ? 'OK' : 'FALLITO', dett: dett || '' }); console.log(esito ? 'OK ' : 'NO ', nome, '|', dett || ''); };
+const shot = n => { try { fs.writeFileSync(`shots/${n}.png`, execSync('adb exec-out screencap -p', { timeout: 30000 })); } catch (e) { console.log('screenshot', n, e.message); } };
+let ws, id = 0; const wait = {};
+function cdp(method, params) { return new Promise((res, rej) => { const i = ++id; wait[i] = { res, rej }; ws.send(JSON.stringify({ id: i, method, params: params || {} })); setTimeout(() => { if (wait[i]) { delete wait[i]; rej(new Error('timeout ' + method)); } }, 30000); }); }
+async function js(expr) { const r = await cdp('Runtime.evaluate', { expression: `(async()=>{${expr}})()`, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails).slice(0, 300)); return r.result.value; }
+const click = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});if(!e)throw new Error('manca ${sel}');e.click();return true`);
+const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});return e?e.textContent:null`);
 (async () => {
   fs.mkdirSync('shots', { recursive: true });
-  console.log('cerco il dispositivo');
-  const devs = await _android.devices();
-  console.log('dispositivi', devs.length);
-  const dev = devs[0];
-  const shot = async n => { try { await dev.screenshot({ path: `shots/${n}.png` }); } catch (e) { console.log('screenshot', n, e.message); } };
-  await dev.shell('am force-stop it.passat.dashboard');
-  await dev.shell('am start -n it.passat.dashboard/.MainActivity');
-  console.log('app avviata');
-  await sleep(8000);
-  try { await dev.screenshot({ path: 'shots/00-subito.png' }); } catch (e) { console.log('shot0', e.message); }
-  console.log('socket', (await dev.shell('cat /proc/net/unix | grep -a devtools')).toString());
-  const wv = await dev.webView({ pkg: 'it.passat.dashboard' }, { timeout: 90000 });
-  console.log('webview trovata');
-  const pg = await wv.page();
-  console.log('pagina', pg.url());
-  pg.on('pageerror', e => ok('errore JavaScript', false, e.message));
-  await pg.waitForSelector('#dspd', { timeout: 90000 });
-  await sleep(4000);
-  await shot('01-avvio');
-  res.info = await pg.evaluate(() => { try { return JSON.parse(PassatApp.info()); } catch (e) { return String(e); } });
-  ok('app collegata alla pagina (ponte PassatApp)', typeof res.info === 'object', JSON.stringify(res.info));
-  ok('testo non ingrandito (larghezza pagina)', await pg.evaluate(() => innerWidth >= 1000), await pg.evaluate(() => innerWidth + 'x' + innerHeight));
-  // guida simulata: 25 m al secondo verso est, circa 90 km/h
-  let lat = 45.4642, lon = 9.1900, maxV = 0;
+  sh('adb shell am force-stop it.passat.dashboard');
+  sh('adb shell am start -n it.passat.dashboard/.MainActivity');
+  await sleep(10000);
+  shot('00-avvio');
+  const sock = sh("adb shell cat /proc/net/unix").split('\n').map(l => (l.match(/@(webview_devtools_remote_\d+)/) || [])[1]).filter(Boolean)[0];
+  console.log('socket', sock);
+  sh(`adb forward tcp:9333 localabstract:${sock}`);
+  let pages = [];
+  for (let i = 0; i < 20 && !pages.length; i++) { try { pages = JSON.parse(sh('curl -s http://127.0.0.1:9333/json')).filter(p => p.type === 'page'); } catch (e) { } await sleep(1500); }
+  console.log('pagine', pages.map(p => p.url));
+  ws = new WebSocket(pages[0].webSocketDebuggerUrl);
+  await new Promise(r => ws.on('open', r));
+  const errs = [];
+  ws.on('message', m => { const d = JSON.parse(m); if (d.id && wait[d.id]) { wait[d.id].res(d.result || {}); delete wait[d.id]; } if (d.method === 'Runtime.exceptionThrown') errs.push(JSON.stringify(d.params.exceptionDetails).slice(0, 300)); });
+  await cdp('Runtime.enable');
+  for (let i = 0; i < 30; i++) { if (await js("return !!document.getElementById('dspd')")) break; await sleep(1000); }
+  await sleep(3000);
+  res.info = await js("try{return JSON.parse(PassatApp.info())}catch(e){return String(e)}");
+  ok('app collegata alla pagina', typeof res.info === 'object', JSON.stringify(res.info));
+  const size = await js("return innerWidth+'x'+innerHeight");
+  ok('pagina a misura dello schermo', parseInt(size) >= 1000, size);
+  // guida simulata verso est: circa 25 m al secondo (90 km/h)
+  let lat = 45.4642, lon = 9.19, maxV = 0;
   for (let i = 0; i < 25; i++) {
-    lon += 0.000318;
-    execSync(`adb emu geo fix ${lon.toFixed(6)} ${lat.toFixed(6)}`);
-    await sleep(1000);
-    const v = +(await pg.textContent('#dspd')); if (v > maxV) maxV = v;
+    lon += 0.000318; sh(`adb emu geo fix ${lon.toFixed(6)} ${lat.toFixed(6)}`); await sleep(1000);
+    const v = +(await text('#dspd')); if (v > maxV) maxV = v;
+    if (i === 20) shot('02-guida-gps');
   }
-  await shot('02-guida-gps');
-  ok('velocità dal GPS', maxV >= 40, 'massima letta ' + maxV + ' km/h');
-  await sleep(4000);
-  const wx = await pg.evaluate(() => [document.getElementById('temp').textContent, document.getElementById('wxd').textContent]);
-  ok('meteo scaricato', /\d/.test(wx[0]), wx.join(' · '));
-  const overlaps = async () => pg.evaluate(() => {
-    const els = [...document.querySelectorAll('button,a,select,#dspd,.dlim,#eco,.drng,.hud span,#time,#wxnow')].filter(e => { const r = e.getBoundingClientRect(); const st = getComputedStyle(e); return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && !e.closest('dialog:not([open])') && !e.closest('#adas:not(.on)') && !e.closest('[hidden]') && !e.closest('.pane'); });
-    const out = []; for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) { const a = els[i], c = els[j]; if (a.contains(c) || c.contains(a)) continue; const r = a.getBoundingClientRect(), s = c.getBoundingClientRect(); const x = Math.min(r.right, s.right) - Math.max(r.left, s.left), y = Math.min(r.bottom, s.bottom) - Math.max(r.top, s.top); if (x > 2 && y > 2) out.push((a.id || a.textContent.trim().slice(0, 15)) + ' × ' + (c.id || c.textContent.trim().slice(0, 15))); }
-    document.querySelectorAll('button,a').forEach(e => { if (e.offsetParent && e.scrollWidth > e.clientWidth + 2) out.push('testo tagliato: ' + (e.id || e.textContent.trim().slice(0, 20))); });
-    return out; });
-  let ov = await overlaps(); ok('schermata principale senza sovrapposizioni', !ov.length, ov.join('; '));
+  ok('velocità dal GPS', maxV >= 40, 'massima ' + maxV + ' km/h · ' + await text('#gpsmsg'));
+  await sleep(5000);
+  ok('meteo scaricato', /\d/.test(await text('#temp')), (await text('#temp')) + ' ' + (await text('#wxd')));
+  const OV = `const els=[...document.querySelectorAll('button,a,select,#dspd,.dlim,#eco,.drng,.hud span,#time,#wxnow')].filter(e=>{const r=e.getBoundingClientRect(),st=getComputedStyle(e);return r.width>0&&r.height>0&&st.visibility!=='hidden'&&!e.closest('dialog:not([open])')&&!e.closest('#adas:not(.on)')&&!e.closest('[hidden]')&&!e.closest('.pane')});
+    const out=[];for(let i=0;i<els.length;i++)for(let j=i+1;j<els.length;j++){const a=els[i],c=els[j];if(a.contains(c)||c.contains(a))continue;const r=a.getBoundingClientRect(),s=c.getBoundingClientRect();const x=Math.min(r.right,s.right)-Math.max(r.left,s.left),y=Math.min(r.bottom,s.bottom)-Math.max(r.top,s.top);if(x>2&&y>2)out.push((a.id||a.textContent.trim().slice(0,15))+' × '+(c.id||c.textContent.trim().slice(0,15)))}
+    document.querySelectorAll('button,a').forEach(e=>{if(e.offsetParent&&e.scrollWidth>e.clientWidth+2)out.push('testo tagliato: '+(e.id||e.textContent.trim().slice(0,20)))});return out`;
+  let ov = await js(OV); ok('schermata principale senza sovrapposizioni', !ov.length, ov.join('; '));
+  shot('01-principale');
   for (const t of ['guida', 'meteo', 'viaggio', 'auto', 'luoghi', 'tagliandi']) {
-    await pg.click('#t-' + t); await sleep(700);
-    ov = await overlaps(); ok('scheda ' + t + ' senza sovrapposizioni', !ov.length, ov.join('; '));
-    await shot('03-scheda-' + t);
+    await click('#t-' + t); await sleep(900);
+    ov = await js(OV); ok('scheda ' + t + ' senza sovrapposizioni', !ov.length, ov.join('; '));
+    shot('03-scheda-' + t);
   }
-  await pg.click('#mcuBtn'); await sleep(2500); await shot('04-dati-mcu');
-  ok('schermata Dati MCU', await pg.evaluate(() => document.getElementById('mcuDlg').open && document.getElementById('mcuScan').textContent.length > 50));
-  await pg.click('#mcuDlg .close'); await sleep(500);
-  await pg.click('#tabClose'); await sleep(500);
-  await pg.click('.gear'); await sleep(1500); await shot('05-scelta-radio');
-  const napps = await pg.evaluate(() => document.querySelectorAll('#pk button').length);
-  ok('elenco app per la radio', napps > 5, napps + ' app elencate');
-  await pg.click('#cancel'); await sleep(500);
-  await pg.click('#cameraBtn'); await sleep(9000); await shot('06-telecamera');
-  const cam = await pg.evaluate(() => ({ msg: document.getElementById('camMsg').hidden ? '' : document.getElementById('camMsg').textContent }));
-  await pg.click('#tDiag'); await sleep(1500); await shot('07-diagnosi-telecamera');
-  const diag = await pg.textContent('#diagTxt');
-  ok('telecamera accesa con immagini', /✓/.test(diag), (cam.msg ? cam.msg + ' | ' : '') + diag.split('\n').slice(-4).join(' | '));
-  await pg.click('#diagClose'); await pg.click('#camClose'); await sleep(800);
-  await pg.click('#viewBtn'); await sleep(7000); await shot('08-vista-reale');
-  await pg.click('#viewBtn'); await sleep(1500); await shot('09-vista-virtuale');
-  await pg.evaluate(() => window.sendReport()); await sleep(3500); await shot('10-invia-rapporto');
-  const top = (await dev.shell('dumpsys window windows | grep -E "mCurrentFocus|mFocusedApp"')).toString();
-  ok('finestra di condivisione del rapporto', /chooser|Resolver|ChooserActivity/i.test(top), top.trim().split('\n')[0]);
-  await dev.shell('input keyevent 4'); await sleep(1000);
+  await click('#mcuBtn'); await sleep(3000); shot('04-dati-mcu');
+  ok('schermata Dati MCU', await js("return document.getElementById('mcuDlg').open&&document.getElementById('mcuScan').textContent.length>50"));
+  await click('#mcuDlg .close'); await sleep(500); await click('#tabClose'); await sleep(600);
+  await click('.gear'); await sleep(1500); shot('05-scelta-radio');
+  const napps = await js("return document.querySelectorAll('#pk button').length");
+  ok('elenco app per la radio', napps > 5, napps + ' app');
+  await click('#cancel'); await sleep(500);
+  await click('#cameraBtn'); await sleep(10000); shot('06-telecamera');
+  const camMsg = await js("const m=document.getElementById('camMsg');return m.hidden?'':m.textContent");
+  await click('#tDiag'); await sleep(1500); shot('07-diagnosi-telecamera');
+  const diag = await text('#diagTxt');
+  ok('telecamera accesa con immagini', /✓/.test(diag), (camMsg ? camMsg + ' | ' : '') + diag.split('\n').slice(-4).join(' | '));
+  await click('#diagClose'); await sleep(1500); shot('06b-telecamera-senza-diagnosi'); await click('#camClose'); await sleep(800);
+  await click('#viewBtn'); await sleep(8000); shot('08-vista-reale');
+  ok('vista reale con video della telecamera', await js("const v=document.getElementById('camVid');return !!v&&v.parentElement&&v.parentElement.id==='hero'&&v.videoWidth>0"), await js("const v=document.getElementById('camVid');return v?(v.parentElement&&v.parentElement.id)+' '+v.videoWidth+'x'+v.videoHeight:'nessun video'"));
+  await click('#viewBtn'); await sleep(1500); shot('09-vista-virtuale');
+  await js("window.sendReport();return 1"); await sleep(4000); shot('10-invia-rapporto');
+  const top = sh('adb shell dumpsys window windows | grep -E "mCurrentFocus" || true');
+  ok('finestra di condivisione del rapporto', /chooser|Resolver/i.test(top), top.trim().split('\n')[0]);
+  sh('adb shell input keyevent 4'); await sleep(800);
+  ok('nessun errore JavaScript', !errs.length, errs.join(' || '));
   fs.writeFileSync('shots/risultati.json', JSON.stringify(res, null, 1));
-  await dev.close();
   process.exit(0);
-})().catch(e => { console.log('ERRORE', e); res.errore = String(e); fs.mkdirSync('shots', { recursive: true }); fs.writeFileSync('shots/risultati.json', JSON.stringify(res, null, 1)); process.exit(1); });
+})().catch(e => { console.log('ERRORE', e); res.errore = String(e); fs.writeFileSync('shots/risultati.json', JSON.stringify(res, null, 1)); process.exit(1); });

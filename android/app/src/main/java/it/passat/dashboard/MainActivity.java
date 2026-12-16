@@ -332,6 +332,8 @@ public class MainActivity extends Activity {
             return ok[0];
         }
         @JavascriptInterface public String version() { return "11"; }
+        @JavascriptInterface public boolean fullscreen(final boolean on) { barsHidden = on; runOnUiThread(new Runnable() { public void run() { hideBars(); } }); return on; }
+        @JavascriptInterface public boolean isFullscreen() { return barsHidden; }
         @JavascriptInterface public void tone(String spec, float vol) { Tone.play(MainActivity.this, spec, vol); }
         @JavascriptInterface public String toneState() { return Tone.played + "|" + Tone.last; }
         @JavascriptInterface public String obdDevices() { return obd.devices(); }
@@ -433,7 +435,10 @@ public class MainActivity extends Activity {
         }
     }
 
+    boolean barsHidden = true;
     void hideBars() {
+        if (!barsHidden) { web.setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE); getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN); return; }
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         web.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
             | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);

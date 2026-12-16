@@ -2344,12 +2344,15 @@ async function keepAwake(){try{if('wakeLock' in navigator&&!lock){lock=await nav
 keepAwake();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake()});
 const fs=$('fs');
+/* nell'app per lo stereo il browser non può andare a schermo intero da solo: lo fa l'app nascondendo le barre di Android */
+const appFs=!!(window.PassatApp&&PassatApp.fullscreen);if(appFs){try{fs.textContent=PassatApp.isFullscreen()?'Mostra barre':'Schermo intero'}catch(e){}}
 fs.addEventListener('click',async()=>{
+  if(appFs){try{const on=!PassatApp.isFullscreen();PassatApp.fullscreen(on);fs.textContent=on?'Mostra barre':'Schermo intero'}catch(e){}return}
   try{if(document.fullscreenElement)await document.exitFullscreen();else{await document.documentElement.requestFullscreen();try{await screen.orientation.lock('landscape')}catch(e){}}}
   catch(e){fs.textContent='Schermo intero non disponibile'}
   keepAwake();
 });
-document.addEventListener('fullscreenchange',()=>{fs.textContent=document.fullscreenElement?'Esci':'Schermo intero'});
+document.addEventListener('fullscreenchange',()=>{if(!appFs)fs.textContent=document.fullscreenElement?'Esci':'Schermo intero'});
 /* ---------- v3.1: OBD2 con adattatore ELM327 Bluetooth (letto dall'app, decodificato qui) ---------- */
 const DTC_IT={P0100:'Debimetro (sensore massa aria): guasto al circuito',P0101:'Debimetro: valori fuori dal normale (sporco o difettoso, perdite di aria)',P0102:'Debimetro: segnale troppo basso',P0103:'Debimetro: segnale troppo alto',
 P0105:'Sensore pressione collettore/turbo: guasto al circuito',P0106:'Sensore pressione collettore: valori non plausibili',P0110:'Sensore temperatura aria aspirata: guasto',P0112:'Temperatura aria aspirata: segnale basso',P0113:'Temperatura aria aspirata: segnale alto',

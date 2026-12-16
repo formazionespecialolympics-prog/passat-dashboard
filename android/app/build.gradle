@@ -6,9 +6,11 @@ android {
         applicationId 'it.passat.dashboard'
         minSdk 21
         targetSdk 28
-        versionCode 7
-        versionName '1.6'
+        versionCode 8
+        versionName '1.7'
+        buildConfigField 'boolean', 'FAKE', project.hasProperty('fakeTw') ? 'true' : 'false'
     }
+    buildFeatures { buildConfig true }
     buildTypes { debug { minifyEnabled false } }
     // solo per la prova automatica: finta classe Topway (gradle -PfakeTw)
     sourceSets { main { if (project.hasProperty('fakeTw')) java.srcDirs += 'src/faketw/java' } }

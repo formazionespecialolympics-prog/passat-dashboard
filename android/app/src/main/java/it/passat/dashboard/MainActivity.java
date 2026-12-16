@@ -32,6 +32,8 @@ public class MainActivity extends Activity {
     WebView web;
     Mcu mcu;
     boolean usbAttached = false;
+    DvrCam dvr;
+    static final int REQ_TREE = 77;
     volatile String lastLoc = "";
     android.location.LocationListener locL;
 
@@ -85,6 +87,8 @@ public class MainActivity extends Activity {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setTextZoom(100);
         WebView.setWebContentsDebuggingEnabled(true); // serve per le prove automatiche sull'emulatore // lo stereo ingrandisce i caratteri: la pagina ha già le sue misure
+        DvrCam.fake = BuildConfig.FAKE;
+        dvr = new DvrCam(this);
         mcu = new Mcu(this);
         mcu.start();
         try {
@@ -110,6 +114,17 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, String url) { return handle(url); }
+            /* immagini della webcam F-Vision servite alla pagina come se venissero dal sito (così l'ADAS può analizzarle) */
+            @Override
+            public android.webkit.WebResourceResponse shouldInterceptRequest(WebView v, android.webkit.WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if (u == null || u.getPath() == null || !u.getPath().endsWith("/__dvr.jpg") || !HOST.equals(u.getHost())) return null;
+                byte[] j = dvr.frame();
+                java.util.Map<String, String> hd = new java.util.HashMap<String, String>();
+                hd.put("Cache-Control", "no-store"); hd.put("Access-Control-Allow-Origin", "*");
+                if (j == null) return new android.webkit.WebResourceResponse("text/plain", "utf-8", 404, "Not Found", hd, new java.io.ByteArrayInputStream(new byte[0]));
+                return new android.webkit.WebResourceResponse("image/jpeg", null, 200, "OK", hd, new java.io.ByteArrayInputStream(j));
+            }
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -129,7 +144,7 @@ public class MainActivity extends Activity {
         // aperta perché è stata collegata la webcam: la pagina accende la telecamera
         if (getIntent() != null && "android.hardware.usb.action.USB_DEVICE_ATTACHED".equals(getIntent().getAction())) usbAttached = true;
         if (has(Manifest.permission.ACCESS_FINE_LOCATION) && has(Manifest.permission.CAMERA)) startGps();
-        else ask(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.CAMERA}, 0);
+        else ask(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.CAMERA, Manifest.permission.READ_EXTERNAL_STORAGE}, 0);
     }
 
     boolean handle(String url) {
@@ -255,6 +270,25 @@ public class MainActivity extends Activity {
         return a;
     }
 
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != REQ_TREE || res != RESULT_OK || data == null || data.getData() == null) return;
+        Uri tree = data.getData();
+        try { getContentResolver().takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception e) { }
+        try {
+            String id = android.provider.DocumentsContract.getTreeDocumentId(tree);
+            Uri ch = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(tree, id);
+            android.database.Cursor c = getContentResolver().query(ch, new String[]{android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID, android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null);
+            if (c != null) {
+                while (c.moveToNext()) if ("VSFILE".equalsIgnoreCase(c.getString(1)) || "avc".equals(c.getString(1))) { dvr.docUri = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(0)); break; }
+                c.close();
+            }
+            mcu.push("cam", "accesso alla webcam concesso", dvr.docUri != null ? 1 : 0);
+        } catch (Exception e) { mcu.push("err", "accesso webcam", String.valueOf(e)); }
+    }
+
     class Bridge {
         @JavascriptInterface public String listApps() {
             JSONArray out = new JSONArray();
@@ -281,11 +315,11 @@ public class MainActivity extends Activity {
             if (!ok[0]) { Intent q = new Intent(Intent.ACTION_MAIN); q.setPackage(pkg); ok[0] = !getPackageManager().queryIntentActivities(q, 0).isEmpty(); }
             return ok[0];
         }
-        @JavascriptInterface public String version() { return "7"; }
+        @JavascriptInterface public String version() { return "8"; }
         @JavascriptInterface public String info() {
             try {
                 JSONObject o = new JSONObject();
-                o.put("app", "7");
+                o.put("app", "8");
                 o.put("scala_testo", getResources().getConfiguration().fontScale);
                 o.put("densita", getResources().getDisplayMetrics().density);
                 o.put("schermo", getResources().getDisplayMetrics().widthPixels + "x" + getResources().getDisplayMetrics().heightPixels);
@@ -313,6 +347,8 @@ public class MainActivity extends Activity {
                 o.put("dev_video", dv);
                 o.put("app_dvr", dvrApps(true));
                 o.put("usb_eventi", usbLog);
+                o.put("webcam_file", dvr.info());
+                o.put("permesso_memoria", has(Manifest.permission.READ_EXTERNAL_STORAGE));
                 return o.toString();
             } catch (Exception e) { return "{\"errore\":\"" + e + "\"}"; }
         }
@@ -344,6 +380,12 @@ public class MainActivity extends Activity {
             return b.toString();
         }
         @JavascriptInterface public String mcuDeep(boolean on) { return mcu.deep(on); }
+        @JavascriptInterface public String dvrInfo() { return dvr.info().toString(); }
+        @JavascriptInterface public void dvrGrant() {
+            runOnUiThread(new Runnable() { public void run() {
+                try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), REQ_TREE); } catch (Exception e) { }
+            }});
+        }
         @JavascriptInterface public String mcuScan() { return mcu.scan(); }
         @JavascriptInterface public String mcuEvents(int since) { return mcu.since(since); }
     }

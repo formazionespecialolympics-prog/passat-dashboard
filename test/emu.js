@@ -100,6 +100,9 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   await click('#tDiag'); await sleep(1500); shot('07-diagnosi-telecamera');
   const diag = await text('#diagTxt');
   ok('telecamera accesa con immagini', /✓/.test(diag), (camMsg ? camMsg + ' | ' : '') + diag.split('\n').slice(-4).join(' | '));
+  ok('webcam USB F-Vision letta dal file VSFILE (finto)', /✓ webcam USB \(file VSFILE/.test(diag), (diag.match(/[^\n]*(VSFILE|F-Vision)[^\n]*/g) || []).slice(-2).join(' | '));
+  const dvi = JSON.parse(await js("return PassatApp.dvrInfo()"));
+  ok('webcam USB: immagini che cambiano (non ferme)', dvi.immagini_lette > 20 && dvi.uguali_di_fila < 10, 'lette ' + dvi.immagini_lette + ', uguali di fila ' + dvi.uguali_di_fila + ', lettura ' + dvi.lettura + (dvi.errore ? ', ' + dvi.errore : ''));
   await click('#diagClose'); await sleep(1500); shot('06b-telecamera-senza-diagnosi'); await click('#camClose'); await sleep(800);
   await click('#viewBtn'); await sleep(8000); shot('08-vista-reale');
   ok('vista reale con video della telecamera', await js("const v=document.getElementById('camVid');return !!v&&v.parentElement&&v.parentElement.id==='hero'&&v.videoWidth>0"), await js("const v=document.getElementById('camVid');return v?(v.parentElement&&v.parentElement.id)+' '+v.videoWidth+'x'+v.videoHeight:'nessun video'"));

@@ -341,7 +341,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </head>
 <body>
 <header id="bar">
-  <div class="brand"><b>Passat B6</b><span><b id="hodo">226.000</b> km</span><small id="ver">v2.8</small></div>
+  <div class="brand"><b>Passat B6</b><span><b id="hodo">226.000</b> km</span><small id="ver">v2.9</small></div>
   <div class="clock"><span class="big" id="time">--:--</span><span id="date"></span></div>
   <div class="right">
     <div id="wxnow"><span class="big" id="temp">--°</span><span><span id="wxd">Meteo…</span><span id="ice">Possibile ghiaccio</span></span><span id="hdrOut" hidden></span></div>
@@ -669,7 +669,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='2.8';
+var PAGE_VER='2.9';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -1109,6 +1109,20 @@ async function isBlack(){const c=document.createElement('canvas');c.width=32;c.h
   for(let k=0;k<4;k++){await new Promise(r=>setTimeout(r,400));try{x.drawImage(video,0,0,32,18);const d=x.getImageData(0,0,32,18).data;let m=0,m2=0;for(let i=0;i<d.length;i+=4){const g=(d[i]+d[i+1]+d[i+2])/3;m+=g;m2+=g*g}const n=d.length/4;m/=n;const sd=Math.sqrt(Math.max(0,m2/n-m*m));if(m>12||sd>5)return false}catch(e){return false}}
   return true}
 async function listCams(){try{return (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput')}catch(e){clog('elenco telecamere: '+e.name);return[]}}
+/* webcam F-Vision (vista dallo stereo come chiavetta): l'app legge le immagini dal file VSFILE e le passa alla pagina */
+function dvrInfo(){try{return window.PassatApp&&PassatApp.dvrInfo?JSON.parse(PassatApp.dvrInfo()):null}catch(e){return null}}
+function dvrStream(){return new Promise(res=>{const c=document.createElement('canvas'),x=c.getContext('2d'),img=new Image();let n=0,on=true,first=true,fails=0;
+  const next=()=>{if(on)img.src=location.protocol+'//'+location.host+'/__dvr.jpg?'+(++n)};
+  img.onload=()=>{if(!on)return;fails=0;if(c.width!==img.naturalWidth||c.height!==img.naturalHeight){c.width=img.naturalWidth;c.height=img.naturalHeight}x.drawImage(img,0,0);
+    if(first){first=false;const st=c.captureStream?c.captureStream(15):null;if(!st){on=false;return res(null)}const tr=st.getVideoTracks()[0],o=tr.stop.bind(tr);tr.stop=()=>{on=false;o()};res(st)}setTimeout(next,40)};
+  img.onerror=()=>{if(!on)return;if(first&&++fails>=3){on=false;res(null)}else setTimeout(next,first?300:500)};next()})}
+async function tryDvr(){const di=dvrInfo();if(!di)return null;
+  if(!di.file){clog('webcam USB F-Vision: file VSFILE non trovato'+(di.errore?' ('+di.errore+')':''));return null}
+  clog('webcam USB F-Vision: '+di.file);const st=await dvrStream();
+  if(!st){const d2=dvrInfo()||{};clog('✗ file della webcam: nessuna immagine leggibile'+(d2.errore?' – '+d2.errore:''));return null}
+  video.srcObject=st;try{await video.play()}catch(e){}
+  if(await framesArrive(4500)){clog('✓ webcam USB (file VSFILE, lettura '+((dvrInfo()||{}).lettura||'?')+'): immagini '+video.videoWidth+'×'+video.videoHeight);return st}
+  st.getTracks().forEach(t=>t.stop());video.srcObject=null;clog('✗ file della webcam: immagini non arrivate');return null}
 let starting=null,retryT=0,retryN=0,wappC;
 /* webcam che funziona solo con la sua app (es. "Traffic safety guard", com.fvision.camera): la si può solo aprire */
 function webcamApp(){if(wappC!==undefined)return wappC;wappC=null;try{if(window.PassatApp&&PassatApp.listApps){const a=JSON.parse(PassatApp.listApps());wappC=a.find(x=>/fvision|traffic safety|dvr|行车|记录仪/i.test(x.p+' '+x.l))||null}}catch(e){}return wappC}
@@ -1124,13 +1138,15 @@ async function startReal(id,pick){
   if(devs.length&&devs.every(d=>!d.deviceId||!d.label)){ // senza permesso il browser nasconde gli id: un'apertura breve li sblocca
     try{const s0=await navigator.mediaDevices.getUserMedia({video:true,audio:false});s0.getTracks().forEach(t=>t.stop());devs=await listCams()}catch(e){clog('prima apertura: '+e.name)}}
   const plan=[],sizes=[[{width:{ideal:1280},height:{ideal:720}},'1280×720'],[{width:{ideal:640},height:{ideal:480}},'640×480'],[{},'formato libero'],[{width:{ideal:320},height:{ideal:240}},'320×240']];
-  const ids=[];if(id)ids.push(id);
+  const ids=[];if(id&&id!=='dvr')ids.push(id);
   const ext=d=>/unknown|extern|usb|uvc/i.test(d.label||'');
   if(!pick)devs.filter(ext).concat(devs.filter(d=>!ext(d))).forEach(d=>{if(d.deviceId&&ids.indexOf(d.deviceId)<0)ids.push(d.deviceId)});
   if(!ids.length)sizes.forEach(([c,n])=>plan.push([Object.assign({},c),'predefinita '+n,'']));
   ids.forEach((d,k)=>{const dv=devs.find(x=>x.deviceId===d),nm=(dv&&dv.label)||('telecamera '+(k+1));(k===0?sizes:sizes.slice(1,3)).forEach(([c,n])=>plan.push([Object.assign({deviceId:{exact:d}},c),nm+' '+n,d]))});
-  let lastErr=null,sawNoFrames=false,busy=false,black=null;const skip={},freed={};
-  for(let pi=0;pi<plan.length;pi++){const [c,label,dev]=plan[pi];
+  let lastErr=null,sawNoFrames=false,busy=false,black=null;const skip={};
+  if(!pick||id==='dvr'){const st=await tryDvr();if(st)stream=st}
+  if(id==='dvr')plan.length=0;
+  for(let pi=0;pi<plan.length&&!stream;pi++){const [c,label,dev]=plan[pi];
     if(!open&&!autoOn&&!arMode&&!demoOn&&camState!=='avvio')break;
     if(dev&&skip[dev])continue;
     msg.textContent='Avvio della telecamera… ('+label+')';
@@ -1162,7 +1178,8 @@ async function startReal(id,pick){
   if(onlyBlack)msg.textContent=wapp?'La tua webcam USB non è una telecamera standard: funziona solo con la sua app ('+wapp.l+'), che le altre app non possono usare. Qui vedi solo l\'ingresso video dello stereo (nero). Tocca il pulsante per aprire la webcam.':'La telecamera che risponde manda solo immagini nere: di solito è l\'ingresso video dello stereo, non la webcam. Per l\'ADAS serve una webcam USB standard (UVC). Tocca "Diagnosi" per i dettagli.';
   showCamApp(onlyBlack&&wapp);
   devs=await listCams();const cur=stream.getVideoTracks()[0].getSettings().deviceId;
-  $('camSel').innerHTML=devs.map((d,i)=>`<option value="${esc(d.deviceId)}"${d.deviceId===cur?' selected':''}>${esc(d.label||'Telecamera '+(i+1))}</option>`).join('');
+  const isDvr=!!(stream&&stream.getVideoTracks()[0]&&stream.getVideoTracks()[0].kind==='video'&&!cur);
+  $('camSel').innerHTML=(dvrInfo()&&dvrInfo().file?`<option value="dvr"${isDvr?' selected':''}>Webcam USB (F-Vision)</option>`:'')+devs.map((d,i)=>`<option value="${esc(d.deviceId)}"${d.deviceId===cur&&!isDvr?' selected':''}>${esc(d.label||'Telecamera '+(i+1))}</option>`).join('');
   if(cur&&!onlyBlack)store('passat-cam-id2',cur);
   stream.getVideoTracks()[0].addEventListener('ended',()=>{clog('la telecamera si è scollegata o è stata presa da un\'altra app');stream=null;camState='spenta'});
   return true;
@@ -1187,7 +1204,10 @@ window.sendReport=sendReport;
 async function showDiag(){
   const devs=await listCams();
   $('diagDev').innerHTML=devs.length?devs.map((d,i)=>`<button type="button" data-id="${esc(d.deviceId)}">Prova: ${esc(d.label||'Telecamera '+(i+1)+' (nome nascosto)')}</button>`).join(''):'<p>Nessuna telecamera elencata dal browser.</p>';
-  $('diagDev').querySelectorAll('button').forEach(b=>b.onclick=()=>{start(b.dataset.id,true)});
+  const di=dvrInfo();
+  if(di){$('diagDev').insertAdjacentHTML('afterbegin',di.file?'<button type="button" data-id="dvr">Prova: webcam USB F-Vision (file VSFILE)</button>':'<button type="button" id="dvrGrant">Webcam USB: consenti l\'accesso alla sua memoria</button>');
+    const g=$('dvrGrant');if(g)g.onclick=()=>{try{PassatApp.dvrGrant()}catch(e){}}}
+  $('diagDev').querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>{start(b.dataset.id,true)});
   const tr=stream&&stream.getVideoTracks()[0];
   $('diagTxt').textContent=['Browser: '+navigator.userAgent,'Indirizzo: '+location.protocol+'//'+location.host+location.pathname,'Stato: '+camState+(tr?' · '+tr.label+' '+video.videoWidth+'×'+video.videoHeight:''),'Telecamere trovate: '+devs.length,'',...camLog].join('\n');
 }

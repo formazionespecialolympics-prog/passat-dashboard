@@ -42,7 +42,7 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
     const v = +(await text('#dspd')); if (v > maxV) maxV = v;
     if (i === 20) shot('02-guida-gps');
   }
-  ok('velocità dal GPS', maxV >= 40, 'massima ' + maxV + ' km/h · ' + await text('#gpsmsg'));
+  ok('velocità dal GPS (attesa circa 90 km/h)', maxV >= 70 && maxV <= 110, 'massima ' + maxV + ' km/h · ' + await text('#gpsmsg'));
   await sleep(5000);
   ok('meteo scaricato', /\d/.test(await text('#temp')), (await text('#temp')) + ' ' + (await text('#wxd')));
   const OV = `const els=[...document.querySelectorAll('button,a,select,#dspd,.dlim,#eco,.drng,.hud span,#time,#wxnow')].filter(e=>{const r=e.getBoundingClientRect(),st=getComputedStyle(e);return r.width>0&&r.height>0&&st.visibility!=='hidden'&&!e.closest('dialog:not([open])')&&!e.closest('#adas:not(.on)')&&!e.closest('[hidden]')&&!e.closest('.pane')});

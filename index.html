@@ -1626,11 +1626,11 @@ function onPos(p){
   let v=c.speed!=null&&!isNaN(c.speed)?c.speed*3.6:null, hd=c.heading!=null&&!isNaN(c.heading)?c.heading:null;
   if(prev){
     const dt=(cur.t-prev.t)/1000,d=dist(prev,cur);
-    if(dt>0){const vd=d/dt*3600;if(v==null||(v<2&&vd>8&&dt>=.5&&dt<10&&!(c.accuracy>50)))v=vd} // alcuni GPS danno velocità 0 anche in movimento
+    if(dt>=.5){const vd=d/dt*3600;if(vd<300&&(v==null||(v<2&&vd>8&&dt<10&&!(c.accuracy>50))))v=vd} // alcuni GPS danno velocità 0 anche in movimento
     if(hd==null&&d>0.01)hd=bearing(prev,cur);
     if(c.accuracy<50&&v>3&&dt<30){trip.km+=d;trip.sec+=dt;if(!trip.start)trip.start=Date.now();if(fuel.level!=null){fuel.level-=d*useCons()/100;store('passat-fuel',fuel)}car.odo+=d;store('passat-car',car);histAdd(d);if(Date.now()-histSaved>15000){histSaved=Date.now();store('passat-hist',hist);showHist()}}
   }
-  v=v||0;
+  v=v||0;if(v>300)v=speed||0;
   if(c.accuracy<50&&v<300)trip.max=Math.max(trip.max,v);
   prev=cur;last=cur;
   if(!demoOn)setSpeed(v);showTrip();store('passat-trip',trip);
@@ -1653,7 +1653,7 @@ function onErr(e){
 }
 if(window.PassatApp&&PassatApp.location){let lastT=0;setInterval(()=>{try{const t=PassatApp.location();if(!t)return;const o=JSON.parse(t);if(o.t===lastT)return;lastT=o.t;window.__nativeGps=true;
   onPos({timestamp:o.t,coords:{latitude:o.lat,longitude:o.lon,speed:o.spd,heading:o.hd,altitude:o.alt,accuracy:o.acc}})}catch(e){}},500)}
-if('geolocation' in navigator){try{navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:1000,timeout:20000})}catch(e){onErr({code:0})}}else onErr({code:0});
+if('geolocation' in navigator){try{navigator.geolocation.watchPosition(p=>{if(!window.__nativeGps)onPos(p)},onErr,{enableHighAccuracy:true,maximumAge:1000,timeout:20000})}catch(e){onErr({code:0})}}else onErr({code:0});
 
 /* ---------- Dati MCU / CANBUS (solo nell'app "Passat B6") ---------- */
 const ROLES={'':'— non usare','fuelL':'Carburante (litri)','fuelP':'Carburante (%)','out':'Temperatura esterna','hb':'Freno a mano','light':'Luci','cool':'Liquido raffreddamento','oil':'Olio motore'};

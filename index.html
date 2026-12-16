@@ -440,7 +440,7 @@ body.sun .walert.ok{color:#0b6b37}body.sun .walert.rain,body.sun .walert.ahead{c
 @keyframes wDrop{0%{transform:translateY(-4px);opacity:0}30%{opacity:1}100%{transform:translateY(6px);opacity:0}}
 @keyframes wSnow{0%{transform:translateY(-4px);opacity:0}30%{opacity:1}100%{transform:translateY(8px);opacity:0}}
 @keyframes wFog{to{transform:translateX(5px)}}@keyframes wBolt{0%,10%{opacity:1}5%,15%,100%{opacity:.15}}@keyframes wGlow{to{opacity:.7}}
-body.lite .wi *{animation:none!important}
+body.lite .wi *,#wIcoS .wi *,body.camon .wi *,body.camon .dfuel .fb i{animation:none!important}body.camon main,body.camon #bar{visibility:hidden}
 body.sun .wi .cl{stroke:#9aa7b5;stroke-width:1}
 /* ===== v3.1: animazioni più morbide ===== */
 .pane.on{animation:paneIn .3s cubic-bezier(.2,.8,.2,1)}
@@ -1453,7 +1453,7 @@ async function showDiag(){
   $('diagTxt').textContent=['Browser: '+navigator.userAgent,'Indirizzo: '+location.protocol+'//'+location.host+location.pathname,'Stato: '+camState+(tr?' · '+tr.label+' '+video.videoWidth+'×'+video.videoHeight:''),'Telecamere trovate: '+devs.length,'',...camLog].join('\n');
 }
 function stopStream(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}camState='spenta'}
-function closeView(){open=false;placeVideo(null);cancelAnimationFrame(raf);cam.classList.remove('on');if(!autoOn)stopStream()}
+function closeView(){open=false;placeVideo(null);cancelAnimationFrame(raf);cam.classList.remove('on');document.body.classList.remove('camon');if(!autoOn)stopStream()}
 function fit(){const w=cam.clientWidth,h=cam.clientHeight;if(C.width!==w||C.height!==h){C.width=w;C.height=h}}
 /* corsie: pixel chiari con bordo netto nella metà bassa, una retta per lato (x = a*y + b) */
 /* ---- corsie: calibrazione (orizzonte, punto di fuga, cofano) + ricerca delle strisce e retta per lato con RANSAC ---- */
@@ -1689,6 +1689,7 @@ const RC=$('roadC'),RX=RC.getContext('2d');
 let arMode=load('passat-ar',false),phase=0,lastF=0,sceneBad=false,curv=0,demoCurv=null,carX=0,carRot=0,shown=[],spdHist=[];
 function roadFrame(ts){
   requestAnimationFrame(roadFrame);
+  if(document.body.classList.contains('camon'))return;
   const lite=!!(car.lite||perfLite),minDt=lite?66:33;if(ts-lastF<minDt)return;perfWatch(ts);const dt=Math.min(.2,(ts-lastF)/1000);lastF=ts;
   const W=RC.clientWidth,H=RC.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1);
   if(!W||!H)return;
@@ -1841,7 +1842,7 @@ function scene(){
   $('sceneT').textContent=demoOn?(sceneBad?'Fuori corsia':'Simulazione ADAS'):!autoOn&&camState!=='attiva'?'ADAS spento · tocca per attivare':(camState!=='attiva'?'Camera '+camState:(sceneBad?'Fuori corsia':(lanes&&lanes.off!=null?'Corsia ok':(laneOn?'Cerco le linee…':'ADAS attivo'))));
 }
 setInterval(scene,300);
-$('cameraBtn').addEventListener('click',async e=>{e.preventDefault();open=true;cam.classList.add('on');try{audio=audio||new (window.AudioContext||window.webkitAudioContext)()}catch(err){}if(await start(load('passat-cam-id2',null)))draw()});
+$('cameraBtn').addEventListener('click',async e=>{e.preventDefault();open=true;cam.classList.add('on');document.body.classList.add('camon');try{audio=audio||new (window.AudioContext||window.webkitAudioContext)()}catch(err){}if(await start(load('passat-cam-id2',null)))draw()});
 $('camClose').addEventListener('click',closeView);
 $('camSel').addEventListener('change',()=>start($('camSel').value,true));
 $('diagSend').addEventListener('click',()=>window.sendReport());{const lbl=()=>{$('tRot').textContent='Ruota: '+(camRot==null?'auto':camRot+'°')};lbl();

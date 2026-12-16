@@ -604,6 +604,13 @@ body.braking #me rect[y="-126"]{fill:#ff5a3c}
 
 <script>
 {
+var perfLite=false,_blue=null,perfT=[];
+function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
+function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
+  if(perfLite||document.hidden||ts<4000){perfT=[];return}perfT.push(ts);if(perfT.length<60)return;
+  const avg=(perfT[perfT.length-1]-perfT[0])/(perfT.length-1);perfT=[];
+  if(avg>55){perfLite=true;document.body.classList.add('lite')}}
+
 const $=id=>document.getElementById(id);
 var demoOn=false,turnRate=0,prevHd=null,prevHdT=0;
 const fmtT=new Intl.DateTimeFormat('it-IT',{hour:'2-digit',minute:'2-digit'});
@@ -653,7 +660,7 @@ function ecoTick(k){
   const v=Math.max(0,k)/3.6;ecoT=now;
   if(!(dt>0&&dt<10)){ecoV=v;return}
   const a0=Math.max(-4,Math.min(4,(v-ecoV)/dt));ecoV=v;ecoA+=(a0-ecoA)*Math.min(1,dt/1.2);const a=ecoA;
-  const rate=ecoRaw(v,a)*ecoK(v*3.6);ecoRate=ecoRate?ecoRate+(rate-ecoRate)*Math.min(1,dt/1.3):rate;
+  const rate=ecoRaw(v,a)*ecoK(v*3.6);ecoRate=ecoRate?ecoRate+(rate-ecoRate)*Math.min(1,dt/1):rate;
   if(typeof trip!=='undefined'&&!demoOn){trip.ecoL=(trip.ecoL||0)+rate*dt;trip.ecoKm=(trip.ecoKm||0)+v*dt/1000}
   if(demoOn){ecoD.l+=rate*dt;ecoD.km+=v*dt/1000}
   if(v>1.5){const dkm=v*dt/1000,inst=Math.min(40,rate/v*100000),base=typeof useCons==='function'?useCons():6.5;
@@ -759,7 +766,7 @@ const ENGINES=[
 let car=Object.assign({eng:'2.0 TDI 140 CV',cons:6.5,tank:70,price:1.70,odo:226000},load('passat-car',{}));
 const fmtKm=x=>String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 const NL={auto:'Notte: auto',day:'Notte: no',night:'Notte: sì'};
-function applyLook(){$('snd').textContent=car.sound===false?'Suoni: no':'Suoni: sì';$('snd').classList.toggle('off',car.sound===false);document.body.classList.toggle('lite',!!car.lite);if(car.col)document.body.setAttribute('data-c',car.col);else document.body.removeAttribute('data-c');$('night').textContent=NL[car.night||'auto'];nightCheck(new Date())}
+function applyLook(){_blue=null;$('snd').textContent=car.sound===false?'Suoni: no':'Suoni: sì';$('snd').classList.toggle('off',car.sound===false);document.body.classList.toggle('lite',!!(car.lite||perfLite));if(car.col)document.body.setAttribute('data-c',car.col);else document.body.removeAttribute('data-c');$('night').textContent=NL[car.night||'auto'];nightCheck(new Date())}
 $('snd').addEventListener('click',()=>{car.sound=car.sound===false;store('passat-car',car);applyLook();if(car.sound&&window.__beep)window.__beep('info')});
 $('sTest').addEventListener('click',()=>{const o=car.vol,os=car.sound;car.vol=+$('sVol').value;car.sound=true;if(window.__beep)window.__beep('coll');car.vol=o;car.sound=os});
 $('night').addEventListener('click',()=>{const o=['auto','night','day'];car.night=o[(o.indexOf(car.night||'auto')+1)%3];store('passat-car',car);applyLook()});
@@ -808,7 +815,7 @@ function openD(d){try{d.showModal()}catch(err){d.setAttribute('open','')}}
 document.querySelectorAll('dialog .close').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
 $('openSet').addEventListener('click',()=>{$('sEng').value=car.eng;$('sCons').value=nIt(car.cons);$('sTank').value=car.tank;$('sPrice').value=String(car.price).replace('.',',');$('sLite').checked=!!car.lite;$('sSnd').checked=car.sound!==false;$('sVol').value=car.vol==null?.6:car.vol;$('sCol').value=car.col||'';$('sNight').value=car.night||'auto';{const d=declOf();$('sDU').value=nIt(d[0]);$('sDE').value=nIt(d[1]);$('sDM').value=nIt(d[2])}openD(setDlg)});
 $('setForm').addEventListener('submit',e=>{e.preventDefault();
-  car={eng:$('sEng').value,cons:num($('sCons').value)>0?num($('sCons').value):car.cons,tank:num($('sTank').value)>=5?Math.round(num($('sTank').value)):car.tank,price:num($('sPrice').value)>0?num($('sPrice').value):car.price,lite:$('sLite').checked,sound:$('sSnd').checked,vol:+$('sVol').value,odo:car.odo,col:$('sCol').value,night:$('sNight').value};{const e=ENGINES.find(x=>x[0]===car.eng),d0=e&&e[3];[['dU','sDU',0],['dE','sDE',1],['dM','sDM',2]].forEach(([k,id,i])=>{const x=num($(id).value);if(x>1&&x<30&&!(d0&&Math.abs(d0[i]-x)<.05))car[k]=x})}applyLook();document.body.classList.toggle('lite',car.lite);
+  car={eng:$('sEng').value,cons:num($('sCons').value)>0?num($('sCons').value):car.cons,tank:num($('sTank').value)>=5?Math.round(num($('sTank').value)):car.tank,price:num($('sPrice').value)>0?num($('sPrice').value):car.price,lite:$('sLite').checked,sound:$('sSnd').checked,vol:+$('sVol').value,odo:car.odo,col:$('sCol').value,night:$('sNight').value};{const e=ENGINES.find(x=>x[0]===car.eng),d0=e&&e[3];[['dU','sDU',0],['dE','sDE',1],['dM','sDM',2]].forEach(([k,id,i])=>{const x=num($(id).value);if(x>1&&x<30&&!(d0&&Math.abs(d0[i]-x)<.05))car[k]=x})}applyLook();document.body.classList.toggle('lite',!!(car.lite||perfLite));
   if(fuel.level!=null&&fuel.level>car.tank){fuel.level=car.tank;store('passat-fuel',fuel)}
   store('passat-car',car);setDlg.close();showCar()});
 $('openFill').addEventListener('click',()=>{$('fillForm').reset();$('fFull').checked=false;$('fO').value=Math.round(car.odo);openD(fillDlg)});
@@ -962,7 +969,7 @@ window.addEventListener('devicemotion',e=>{
   gx=gx*.85+(a.x/9.81)*.15;gz=gz*.85+((a.z||0)/9.81)*.15;
   const g=Math.hypot(gx,gz);if(g>gMax&&g<2){gMax=g}
 });
-setInterval(()=>{if(!gSeen)return;const k=46/1;const cx=50+Math.max(-1,Math.min(1,gx))*k,cy=50+Math.max(-1,Math.min(1,-gz))*k;$('gdot').setAttribute('cx',cx.toFixed(1));$('gdot').setAttribute('cy',cy.toFixed(1));$('gmax').textContent=n1(gMax,2);store('passat-gmax',gMax)},250);
+let gSaved=null;setInterval(()=>{if(!gSeen)return;const k=46/1;const cx=50+Math.max(-1,Math.min(1,gx))*k,cy=50+Math.max(-1,Math.min(1,-gz))*k;$('gdot').setAttribute('cx',cx.toFixed(1));$('gdot').setAttribute('cy',cy.toFixed(1));$('gmax').textContent=n1(gMax,2);if(gMax!==gSaved){gSaved=gMax;store('passat-gmax',gMax)}},250);
 
 /* ---------- Camera ADAS sperimentale ---------- */
 {
@@ -1032,12 +1039,13 @@ async function loadModel(){
   modelLoading=false;
 }
 const VEH={car:'auto',truck:'camion',bus:'bus',motorcycle:'moto',bicycle:'bici',person:'pedone'};
-let busy=false;
+let busy=false,detMs=150;
 async function detect(){
-  const every=car.lite?1000:(open?350:600);
-  if(!model||busy||detT>Date.now())return;detT=Date.now()+every;busy=true;
+  // intervallo adattivo: il riconoscimento non occupa mai più di circa un terzo del tempo, così i tocchi restano immediati
+  const every=Math.max(car.lite||perfLite?800:(open?300:500),detMs*3);
+  if(!model||busy||detT>Date.now())return;busy=true;const t0=performance.now();
   try{dets=(await model.detect(video,8,.45)).filter(d=>VEH[d.class])}catch(e){dets=[]}
-  busy=false;
+  detMs=detMs*.7+(performance.now()-t0)*.3;detT=Date.now()+every;busy=false;
   const vw=video.videoWidth,vh=video.videoHeight,f=dets.filter(d=>d.class!=='person'&&Math.abs(d.bbox[0]+d.bbox[2]/2-vw/2)<vw*.18).sort((a,b)=>b.bbox[2]*b.bbox[3]-a.bbox[2]*a.bbox[3])[0];
   const now=Date.now();front.push({t:now,a:f?f.bbox[2]*f.bbox[3]/(vw*vh):0});front=front.filter(x=>now-x.t<2500);
   if(front.length>3){
@@ -1051,7 +1059,7 @@ let laneT=0;
 setInterval(()=>{
   if(!stream||video.readyState<2)return;
   const now=Date.now();
-  if(laneOn&&now>laneT){laneT=now+(car.lite?250:120);lanes=laneDetect();
+  if(laneOn&&now>laneT){laneT=now+(car.lite||perfLite?200:120);lanes=laneDetect();
     if(lanes.off!=null&&Math.abs(lanes.off)>.22&&speed>50)warn(lanes.off>0?'Stai uscendo a sinistra':'Stai uscendo a destra');}
   if(!laneOn)lanes=null;
   if(carOn){if(!model)loadModel();else detect()}else dets=[];
@@ -1065,7 +1073,7 @@ function draw(){
   const vw=video.videoWidth,vh=video.videoHeight,sc=Math.min(C.width/vw,C.height/vh),dw=vw*sc,dh=vh*sc,ox=(C.width-dw)/2,oy=(C.height-dh)/2;
   X.drawImage(video,ox,oy,dw,dh);
   if(lanes){
-    const blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff',bad=lanes.off!=null&&Math.abs(lanes.off)>.22&&speed>50;
+    const blue=blueC(),bad=lanes.off!=null&&Math.abs(lanes.off)>.22&&speed>50;
     const kx=dw/160,ky=dh/90,line=(f,col)=>{if(!f)return;X.strokeStyle=col;X.lineWidth=6;X.beginPath();X.moveTo(ox+(f.a*50+f.b)*kx,oy+50*ky);X.lineTo(ox+(f.a*90+f.b)*kx,oy+dh);X.stroke()};
     line(lanes.l,bad&&lanes.off>0?'#ff2b1c':blue);line(lanes.r,bad&&lanes.off<0?'#ff2b1c':blue);
   }
@@ -1134,13 +1142,13 @@ const RC=$('roadC'),RX=RC.getContext('2d');
 let arMode=load('passat-ar',false),phase=0,lastF=0,sceneBad=false,curv=0,demoCurv=null,carX=0,carRot=0,shown=[],spdHist=[];
 function roadFrame(ts){
   requestAnimationFrame(roadFrame);
-  const lite=!!car.lite,minDt=lite?100:33;if(ts-lastF<minDt)return;const dt=Math.min(.2,(ts-lastF)/1000);lastF=ts;
+  const lite=!!(car.lite||perfLite),minDt=lite?66:33;if(ts-lastF<minDt)return;perfWatch(ts);const dt=Math.min(.2,(ts-lastF)/1000);lastF=ts;
   const W=RC.clientWidth,H=RC.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1);
   if(!W||!H)return;
   if(RC.width!==Math.round(W*dpr)||RC.height!==Math.round(H*dpr)){RC.width=Math.round(W*dpr);RC.height=Math.round(H*dpr)}
   if(arMode){drawAR(ts,W,H,dpr);return}
   const sc=Math.min(W/360,H/150),ox=(W-360*sc)/2,oy=H-150*sc,X=RX;
-  const blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';
+  const blue=blueC();
   // curva: dalla simulazione o dalla rotazione GPS
   const target=demoCurv!=null?demoCurv:Math.max(-1,Math.min(1,turnRate/12));
   curv+=(target-curv)*Math.min(1,dt*2);
@@ -1246,7 +1254,7 @@ function drawAR(ts,W,H,dpr){
   if(live)X.drawImage(video,ox,oy,dw,dh);else fakeFrame(X,ox,oy,dw,dh);
   // leggera vignettatura per far risaltare i disegni
   let g=X.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(0,0,0,.45)');g.addColorStop(.3,'rgba(0,0,0,0)');g.addColorStop(.8,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.35)');X.fillStyle=g;X.fillRect(0,0,W,H);
-  const blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff',lite=!!car.lite;
+  const blue=blueC(),lite=!!(car.lite||perfLite);
   const px=x=>ox+x*dw/160,py=y=>oy+y*dh/90,pulse=.55+.45*Math.sin(ts/90);
   const L=lanes,danger=Date.now()<warnUntil&&/vicino/.test(lastWarn)&&!/Pedone/.test(lastWarn);
   if(L&&(L.l||L.r)){

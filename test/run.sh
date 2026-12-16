@@ -2,7 +2,6 @@
 # Prova automatica dell'app su emulatore Android 10 (1024x600)
 set -x
 adb wait-for-device
-adb shell wm size 1024x600
 adb shell wm density 160
 adb shell settings put secure location_mode 3
 adb install -r -g passat-dashboard.apk

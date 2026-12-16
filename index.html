@@ -307,6 +307,8 @@ body.braking #me rect[y="-126"]{fill:#ff5a3c}
 #hero .hud.tr{align-items:flex-start}
 #hero.ar #scene{display:none}
 [hidden]{display:none!important}
+#sceneT{max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block}
+@media(max-width:760px){#tabbar button{font-size:13px!important}}
 #camC,#roadC{z-index:1}#hero>.hud,#hero .hud{z-index:2}#adas>*:not(video):not(canvas){z-index:2;position:absolute}
 /* v23: navigazione a un livello */
 .side{grid-template-rows:minmax(0,1fr) auto!important}
@@ -1624,7 +1626,7 @@ function onPos(p){
   let v=c.speed!=null&&!isNaN(c.speed)?c.speed*3.6:null, hd=c.heading!=null&&!isNaN(c.heading)?c.heading:null;
   if(prev){
     const dt=(cur.t-prev.t)/1000,d=dist(prev,cur);
-    if(v==null&&dt>0)v=d/dt*3600;
+    if(dt>0){const vd=d/dt*3600;if(v==null||(v<2&&vd>8&&dt>=.5&&dt<10&&!(c.accuracy>50)))v=vd} // alcuni GPS danno velocità 0 anche in movimento
     if(hd==null&&d>0.01)hd=bearing(prev,cur);
     if(c.accuracy<50&&v>3&&dt<30){trip.km+=d;trip.sec+=dt;if(!trip.start)trip.start=Date.now();if(fuel.level!=null){fuel.level-=d*useCons()/100;store('passat-fuel',fuel)}car.odo+=d;store('passat-car',car);histAdd(d);if(Date.now()-histSaved>15000){histSaved=Date.now();store('passat-hist',hist);showHist()}}
   }

@@ -325,11 +325,11 @@ public class MainActivity extends Activity {
             if (!ok[0]) { Intent q = new Intent(Intent.ACTION_MAIN); q.setPackage(pkg); ok[0] = !getPackageManager().queryIntentActivities(q, 0).isEmpty(); }
             return ok[0];
         }
-        @JavascriptInterface public String version() { return "8"; }
+        @JavascriptInterface public String version() { return "9"; }
         @JavascriptInterface public String info() {
             try {
                 JSONObject o = new JSONObject();
-                o.put("app", "8");
+                o.put("app", "9");
                 o.put("scala_testo", getResources().getConfiguration().fontScale);
                 o.put("densita", getResources().getDisplayMetrics().density);
                 o.put("schermo", getResources().getDisplayMetrics().widthPixels + "x" + getResources().getDisplayMetrics().heightPixels);

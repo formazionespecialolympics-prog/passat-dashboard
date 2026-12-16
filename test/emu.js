@@ -82,6 +82,7 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   const alive = await js("return document.getElementById('mcuDlg').open");
   ok('ascolto MCU Topway: l\'app resta aperta (finta MCU che si chiude con troppi codici)', alive && /codici aperti/.test(ev), (ev.match(/[^\n]*(Topway|codici)[^\n]*/g) || []).slice(0, 2).join(' | '));
   ok('MCU Topway: luci e temperatura ricevute', /0x204 \(luci\) a1\s*1/.test(mv2) && /0x508/.test(mv2), (mv2.match(/MCU 0x[^\n]{0,40}/g) || []).slice(0, 4).join(' | ') || mv2.slice(0, 200));
+  ok('box CAN decodificato (giri, batteria, temperatura, km, carburante, freno a mano)', /Giri 8\d\d/.test(ch2) && /Batteria 13/.test(ch2) && /Carburante 55/.test(ch2) && /Freno a mano tirato/.test(ch2) && /CAN contachilometri\s*222088/.test(mv2), ch2);
   shot('04c-mcu-topway');
   ok('chiusura app DVR disponibile', typeof (await js("return PassatApp.freeCamera()")) === 'string', await js("return PassatApp.freeCamera()"));
   await click('#mcuDlg .close'); await sleep(500); await click('#tabClose'); await sleep(600);

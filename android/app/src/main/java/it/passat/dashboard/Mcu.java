@@ -308,6 +308,9 @@ public class Mcu {
             o.put("servizi_canbus", services);
             o.put("interfacce_canbus", aidl);
             o.put("topway", topwayInfo());
+            JSONObject sm = new JSONObject();
+            synchronized (summary) { for (Map.Entry<String, java.util.LinkedHashSet<String>> e : summary.entrySet()) sm.put(e.getKey() + " ×" + sumCount.get(e.getKey()), new JSONArray(e.getValue())); }
+            o.put("mcu_riassunto", sm);
         } catch (Exception e) { }
         return o.toString();
     }
@@ -501,6 +504,8 @@ public class Mcu {
              TW_NAMES.put(0x102, "retroilluminazione"); TW_NAMES.put(0x114, "luminosità"); }
 
     final List<Object> twConns = new ArrayList<Object>();
+    final java.util.TreeMap<String, java.util.LinkedHashSet<String>> summary = new java.util.TreeMap<String, java.util.LinkedHashSet<String>>();
+    final Map<String, Integer> sumCount = new HashMap<String, Integer>();
     final Map<Integer, Object> twByCode = new HashMap<Integer, Object>();
     Runnable twAsk;
     android.content.SharedPreferences prefs() { return ctx.getSharedPreferences("mcu", Context.MODE_PRIVATE); }
@@ -535,6 +540,17 @@ public class Mcu {
             @Override public void handleMessage(Message m) {
                 JSONObject v = new JSONObject();
                 try { v.put("a1", m.arg1); v.put("a2", m.arg2); if (m.obj != null) v.put("obj", js(m.obj)); } catch (Exception e) { }
+                // riassunto per il rapporto: per ogni tipo di messaggio, i valori diversi visti (così si scopre cosa cambia con frecce, freno a mano...)
+                try {
+                    String sk = "0x" + Integer.toHexString(m.what) + " tipo " + m.arg1 + (m.obj instanceof byte[] && ((byte[]) m.obj).length > 0 ? " sub " + (((byte[]) m.obj)[0] & 0xff) : "");
+                    String sv0 = m.arg2 + (m.obj != null ? " · " + js(m.obj) : "");
+                    synchronized (summary) {
+                        java.util.LinkedHashSet<String> set = summary.get(sk);
+                        if (set == null) { set = new java.util.LinkedHashSet<String>(); summary.put(sk, set); }
+                        Integer c = sumCount.get(sk); sumCount.put(sk, c == null ? 1 : c + 1);
+                        if (set.size() < 16) set.add(sv0);
+                    }
+                } catch (Throwable t) { }
                 String nm = TW_NAMES.get(m.what);
                 String k = "0x" + Integer.toHexString(m.what).toUpperCase() + (nm != null ? " (" + nm + ")" : ""), sv = v.toString();
                 if (!sv.equals(lastVal.get("tw" + k))) { lastVal.put("tw" + k, sv); push("tw", k, v); }

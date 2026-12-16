@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prova dashboard Passat B6 (dati simulati)</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#9fb0c0;font:14px system-ui,sans-serif;overflow:hidden}
+#wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+#box{width:1024px;height:600px;transform-origin:top left;border-radius:14px;overflow:hidden;box-shadow:0 0 0 6px #1b2026,0 10px 40px #000}
+#holder{position:relative}
+iframe{width:1024px;height:600px;border:0;display:block}
+p{margin:0;text-align:center}
+#rot{display:none;position:absolute;inset:0;background:#000;color:#fff;align-items:center;justify-content:center;text-align:center;font-size:18px;padding:20px;z-index:5}
+@media (orientation:portrait) and (max-width:700px){#rot{display:flex}}
+</style>
+</head>
+<body>
+<div id="rot">Gira il telefono in orizzontale per vedere la dashboard come sullo stereo.</div>
+<div id="wrap">
+  <p>Prova della dashboard come sullo schermo 1024×600 dello stereo · velocità e ADAS simulati · tocca i menu come in auto</p>
+  <div id="holder"><div id="box"><iframe src="index.html?prova" allow="fullscreen" title="Dashboard"></iframe></div></div>
+</div>
+<script>
+function fit(){const m=window.innerHeight<500?16:40,k=Math.min((innerWidth-16)/1024,(innerHeight-m)/600,1.5);
+  const b=document.getElementById('box'),h=document.getElementById('holder');b.style.transform='scale('+k+')';h.style.width=1024*k+'px';h.style.height=600*k+'px';
+  document.querySelector('p').style.display=innerHeight<500?'none':''}
+addEventListener('resize',fit);fit();
+</script>
+</body>
+</html>

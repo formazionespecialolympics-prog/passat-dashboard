@@ -139,6 +139,7 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   ok('OBD: collegato e dati motore letti (acqua, giri, carico, turbo, aria, batteria)', /collegato/.test(await text('#obStT')) && /cool \d+/.test(og) && /rpm \d{4}/.test(og) && /boost \d/.test(og) && /volt 14/.test(og), (await text('#obStT')) + ' · ' + og + ' · ' + await text('#obWarn'));
   await click('[data-o=cons]'); await sleep(5000); shot('11c-obd-consumo');
   ok('OBD: consumo reale', /^\d+,\d$/.test((await text('#ocI')).trim()) && parseFloat((await text('#ocL')).replace(',', '.')) >= 0, (await text('#ocI')) + ' ' + (await text('#ocIU')) + ' · litri ' + (await text('#ocL')) + ' · ' + (await text('#ocE')));
+  ok('consumo sotto il tachimetro preso dall\'OBD (etichetta OBD, non stima)', /OBD/.test(await text('#eco em')), (await text('#eco em')) + ' · ' + (await js("return document.getElementById('ecoV')?document.getElementById('ecoV').textContent:''")));
   await click('[data-o=diag]'); await sleep(300); await click('#odRead'); await sleep(5000); shot('11d-obd-diagnosi');
   const dl = await text('#odList');
   ok('OBD: errori letti e spiegati in italiano', /P0401/.test(dl) && /EGR/.test(dl) && /P0234/.test(dl) && /Spia motore ACCESA/.test(await text('#odMil')), (await text('#odMil')) + ' · ' + dl.slice(0, 200));

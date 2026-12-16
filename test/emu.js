@@ -16,7 +16,20 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   fs.mkdirSync('shots', { recursive: true });
   sh('adb shell am force-stop it.passat.dashboard');
   sh('adb shell am start -n it.passat.dashboard/.MainActivity');
-  await sleep(10000);
+  await sleep(8000);
+  // primo avvio: come sullo stereo, i permessi vanno concessi dalla finestra di Android
+  let asked = 0;
+  for (let i = 0; i < 6; i++) {
+    let x = ''; try { sh('adb shell uiautomator dump /sdcard/ui.xml'); x = sh('adb shell cat /sdcard/ui.xml'); } catch (e) { }
+    const m = x.match(/resource-id="com\.android\.permissioncontroller:id\/(permission_allow_foreground_only_button|permission_allow_button)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+    if (!m) { if (asked) break; await sleep(2000); continue; }
+    if (!asked) shot('00-permessi');
+    asked++; sh(`adb shell input tap ${(+m[2] + +m[4]) >> 1} ${(+m[3] + +m[5]) >> 1}`); await sleep(2500);
+  }
+  const perms = sh('adb shell dumpsys package it.passat.dashboard');
+  const gCam = /android\.permission\.CAMERA: granted=true/.test(perms), gLoc = /ACCESS_FINE_LOCATION: granted=true/.test(perms);
+  ok('primo avvio: richiesta permessi e concessione', asked > 0 && gCam && gLoc, `finestre ${asked}, camera ${gCam}, posizione ${gLoc}`);
+  await sleep(3000);
   shot('00-avvio');
   const sock = sh("adb shell cat /proc/net/unix").split('\n').map(l => (l.match(/@(webview_devtools_remote_\d+)/) || [])[1]).filter(Boolean)[0];
   console.log('socket', sock);
@@ -61,7 +74,13 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   await click('.gear'); await sleep(1500); shot('05-scelta-radio');
   const napps = await js("return document.querySelectorAll('#pk button').length");
   ok('elenco app per la radio', napps > 5, napps + ' app');
-  await click('#cancel'); await sleep(500);
+  const pick = await js("const b=[...document.querySelectorAll('#pk button')];const t=b.find(x=>/clock|calendar|calcul|orolog/i.test(x.textContent+' '+(x.dataset.p||'')))||b[0];t.click();return t.textContent+' '+(t.dataset.p||'')");
+  await sleep(4000); shot('05b-app-aperta');
+  const topA = sh('adb shell dumpsys activity activities').match(/mResumedActivity:.*?\{[^}]*?\s(\S+)\//) || [];
+  ok('la radio scelta si apre davvero', topA[1] && topA[1] !== 'it.passat.dashboard', pick.trim() + ' → ' + (topA[1] || '?'));
+  sh('adb shell am start -n it.passat.dashboard/.MainActivity'); await sleep(4000);
+  ok('ritorno alla dashboard dopo la radio', await js("return !!document.getElementById('dspd')"));
+  await js("const d=document.querySelector('dialog[open]');if(d)d.close();return 1");
   await click('#cameraBtn'); await sleep(10000); shot('06-telecamera');
   const camMsg = await js("const m=document.getElementById('camMsg');return m.hidden?'':m.textContent");
   await click('#tDiag'); await sleep(1500); shot('07-diagnosi-telecamera');

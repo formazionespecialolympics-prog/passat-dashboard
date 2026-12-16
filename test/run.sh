@@ -4,7 +4,7 @@ set -x
 adb wait-for-device
 adb shell wm density 160
 adb shell settings put secure location_mode 3
-adb install -r -g passat-dashboard.apk
+adb install -r passat-dashboard.apk
 cd test
 export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 npm init -y >/dev/null

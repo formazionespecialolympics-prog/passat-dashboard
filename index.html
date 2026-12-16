@@ -341,7 +341,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </head>
 <body>
 <header id="bar">
-  <div class="brand"><b>Passat B6</b><span><b id="hodo">226.000</b> km</span><small id="ver">v2.5</small></div>
+  <div class="brand"><b>Passat B6</b><span><b id="hodo">226.000</b> km</span><small id="ver">v2.6</small></div>
   <div class="clock"><span class="big" id="time">--:--</span><span id="date"></span></div>
   <div class="right">
     <div id="wxnow"><span class="big" id="temp">--°</span><span><span id="wxd">Meteo…</span><span id="ice">Possibile ghiaccio</span></span><span id="hdrOut" hidden></span></div>
@@ -668,7 +668,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='2.5';
+var PAGE_VER='2.6';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -1625,13 +1625,16 @@ async function town(p){
 function dist(a,b){const R=6371,k=Math.PI/180,dLa=(b.lat-a.lat)*k,dLo=(b.lon-a.lon)*k;const h=Math.sin(dLa/2)**2+Math.cos(a.lat*k)*Math.cos(b.lat*k)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
 function bearing(a,b){const k=Math.PI/180,y=Math.sin((b.lon-a.lon)*k)*Math.cos(b.lat*k),x=Math.cos(a.lat*k)*Math.sin(b.lat*k)-Math.sin(a.lat*k)*Math.cos(b.lat*k)*Math.cos((b.lon-a.lon)*k);return(Math.atan2(y,x)/k+360)%360}
 const DIRS=['Nord','Nord-est','Est','Sud-est','Sud','Sud-ovest','Ovest','Nord-ovest'];
-let prev=null,last=null,rose=0;
+let prev=null,last=null,rose=0,trk=[];
 function onPos(p){
   const c=p.coords,cur={lat:c.latitude,lon:c.longitude,t:p.timestamp,alt:c.altitude};
   let v=c.speed!=null&&!isNaN(c.speed)?c.speed*3.6:null, hd=c.heading!=null&&!isNaN(c.heading)?c.heading:null;
+  if(!prev)trk=[cur];
   if(prev){
     const dt=(cur.t-prev.t)/1000,d=dist(prev,cur);
-    if(dt>=.5){const vd=d/dt*3600;if(vd<300&&(v==null||(v<2&&vd>8&&dt<10&&!(c.accuracy>50))))v=vd} // alcuni GPS danno velocità 0 anche in movimento
+    trk.push(cur);while(trk.length>2&&cur.t-trk[1].t>=3000)trk.shift(); // velocità media sugli ultimi ~3 s: niente picchi se i punti arrivano a scatti
+    const o0=trk[0],dt3=(cur.t-o0.t)/1000;
+    if(dt>=.5){const vd=(dt3>=1.5&&dt3<=8?dist(o0,cur)/dt3:d/dt)*3600;if(vd<300&&(v==null||(v<2&&vd>8&&dt<10&&!(c.accuracy>50))))v=vd} // alcuni GPS danno velocità 0 anche in movimento
     if(hd==null&&d>0.01)hd=bearing(prev,cur);
     if(c.accuracy<50&&v>3&&dt<30){trip.km+=d;trip.sec+=dt;if(!trip.start)trip.start=Date.now();if(fuel.level!=null){fuel.level-=d*useCons()/100;store('passat-fuel',fuel)}car.odo+=d;store('passat-car',car);histAdd(d);if(Date.now()-histSaved>15000){histSaved=Date.now();store('passat-hist',hist);showHist()}}
   }

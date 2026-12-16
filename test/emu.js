@@ -56,9 +56,10 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
     if (i === 20) shot('02-guida-gps');
   }
   ok('velocità dal GPS (attesa circa 90 km/h)', maxV >= 70 && maxV <= 110, 'massima ' + maxV + ' km/h · ' + await text('#gpsmsg'));
+  ok('avviso freno a mano tirato in movimento (dal finto CANBUS)', /Freno a mano/.test(await js("const a=document.getElementById('alert');return a.hidden?'':a.textContent")), await js("const a=document.getElementById('alert');return a.hidden?'nessun avviso':a.textContent"));
   await sleep(5000);
   ok('meteo scaricato', /\d/.test(await text('#temp')), (await text('#temp')) + ' ' + (await text('#wxd')));
-  const OV = `const els=[...document.querySelectorAll('button,a,select,#dspd,.dlim,#eco,.drng,.hud span,#time,#wxnow')].filter(e=>{const r=e.getBoundingClientRect(),st=getComputedStyle(e);return r.width>0&&r.height>0&&st.visibility!=='hidden'&&!e.closest('dialog:not([open])')&&!e.closest('#adas:not(.on)')&&!e.closest('[hidden]')&&!e.closest('.pane')});
+  const OV = `const els=[...document.querySelectorAll('button,a,select,#dspd,.dlim,#eco,.drng,.hud span,#time,#wxnow')].filter(e=>{const r=e.getBoundingClientRect(),st=getComputedStyle(e);return r.width>0&&r.height>0&&st.visibility!=='hidden'&&!e.closest('dialog:not([open])')&&!e.closest('#adas:not(.on)')&&!e.closest('[hidden]')&&!e.closest('.pane')&&!e.closest('#alert')});
     const out=[];for(let i=0;i<els.length;i++)for(let j=i+1;j<els.length;j++){const a=els[i],c=els[j];if(a.contains(c)||c.contains(a))continue;const r=a.getBoundingClientRect(),s=c.getBoundingClientRect();const x=Math.min(r.right,s.right)-Math.max(r.left,s.left),y=Math.min(r.bottom,s.bottom)-Math.max(r.top,s.top);if(x>2&&y>2)out.push((a.id||a.textContent.trim().slice(0,15))+' × '+(c.id||c.textContent.trim().slice(0,15)))}
     document.querySelectorAll('button,a').forEach(e=>{if(e.offsetParent&&e.scrollWidth>e.clientWidth+2)out.push('testo tagliato: '+(e.id||e.textContent.trim().slice(0,20)))});return out`;
   let ov = await js(OV); ok('schermata principale senza sovrapposizioni', !ov.length, ov.join('; '));
@@ -71,6 +72,7 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   await click('#mcuBtn'); await sleep(3000); shot('04-dati-mcu');
   ok('schermata Dati MCU', await js("return document.getElementById('mcuDlg').open&&document.getElementById('mcuScan').textContent.length>50"));
   await sleep(4000);
+  ok('finestra Dati MCU dentro lo schermo', await js("const r=document.getElementById('mcuDlg').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1"), await js("const r=document.getElementById('mcuDlg').getBoundingClientRect();return Math.round(r.left)+'…'+Math.round(r.right)"));
   const mv = await text('#mcuVals'), chips = await text('#canChips');
   ok('CANBUS: valori letti dal servizio (finto CANBUS di prova)', /getOutsideTemp/.test(mv) && /Esterna 7/.test(chips) && /Carburante 41/.test(chips) && /Freno a mano tirato/.test(chips), chips);
   ok('CANBUS: messaggi ricevuti con la callback', /onCarData/.test(mv) && /acqua 8\d/.test(mv), (mv.match(/ICarCallback[^\n]{0,60}/g) || []).slice(0, 3).join(' | ') || mv.slice(0, 150));

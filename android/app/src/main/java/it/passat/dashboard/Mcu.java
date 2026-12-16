@@ -501,6 +501,7 @@ public class Mcu {
              TW_NAMES.put(0x102, "retroilluminazione"); TW_NAMES.put(0x114, "luminosità"); }
 
     final List<Object> twConns = new ArrayList<Object>();
+    final Map<Integer, Object> twByCode = new HashMap<Integer, Object>();
     Runnable twAsk;
     android.content.SharedPreferences prefs() { return ctx.getSharedPreferences("mcu", Context.MODE_PRIVATE); }
     /** Se l'ultima apertura ha fatto chiudere l'app, il segno resta salvato. */
@@ -544,7 +545,7 @@ public class Mcu {
             int[] codes = twCodes(small); int opened = 0; String err = "";
             for (int from = 0; from < codes.length; from += 10) {
                 int[] part = java.util.Arrays.copyOfRange(codes, from, Math.min(codes.length, from + 10));
-                try { twConns.add(twOpen(c, part, "passat" + from)); opened += part.length; }
+                try { Object cn = twOpen(c, part, "passat" + from); twConns.add(cn); for (int q : part) twByCode.put(q, cn); opened += part.length; }
                 catch (Throwable t) { Throwable x = t.getCause() != null ? t.getCause() : t; if (err.isEmpty()) err = String.valueOf(x); }
             }
             prefs().edit().putBoolean("tw_opening", false).putBoolean("tw_ok", opened > 0).commit();
@@ -555,7 +556,7 @@ public class Mcu {
             if (w != null) {
                 twAsk = new Runnable() { public void run() {
                     if (twConns.isEmpty()) return;
-                    for (int q : new int[]{0x204, 0x508}) { try { w.invoke(twConns.get(0), q, 0xFF, 0); } catch (Throwable t) { } }
+                    for (int q : new int[]{0x204, 0x508}) { Object cn = twByCode.get(q); if (cn == null) continue; try { w.invoke(cn, q, 0xFF, 0); } catch (Throwable t) { } }
                     work.postDelayed(this, 3000);
                 }};
                 work.post(twAsk);
@@ -572,7 +573,7 @@ public class Mcu {
             try { o.getClass().getMethod("stop").invoke(o); } catch (Throwable t) { }
             try { o.getClass().getMethod("close").invoke(o); } catch (Throwable t) { }
         }
-        twConns.clear();
+        twConns.clear(); twByCode.clear();
     }
 
     JSONArray sample(String auth) {

@@ -10,7 +10,15 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
+import android.content.pm.ResolveInfo;
 import android.webkit.GeolocationPermissions;
+import android.webkit.JavascriptInterface;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -42,6 +50,7 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        web.addJavascriptInterface(new Bridge(), "PassatApp");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, String url) { return handle(url); }
@@ -72,12 +81,8 @@ public class MainActivity extends Activity {
             Intent i;
             if (sc.equals("intent")) {
                 i = Intent.parseUri(url, Intent.URI_INTENT_SCHEME);
-                i.addCategory(Intent.CATEGORY_BROWSABLE);
+                if (i.getPackage() != null && launch(i.getPackage())) return true;
                 i.setComponent(null);
-                if (i.getPackage() != null && i.getAction() == null) {
-                    Intent l = getPackageManager().getLaunchIntentForPackage(i.getPackage());
-                    if (l != null) i = l;
-                }
                 try { startActivity(i); }
                 catch (ActivityNotFoundException e) {
                     String fb = i.getStringExtra("browser_fallback_url");
@@ -93,6 +98,53 @@ public class MainActivity extends Activity {
             startActivity(i);
         } catch (Exception e) { /* nessuna app per questo link */ }
         return true;
+    }
+
+    /** Apre un'app dal nome del pacchetto (anche le app dello stereo senza collegamenti web). */
+    boolean launch(String pkg) {
+        try {
+            PackageManager pm = getPackageManager();
+            Intent l = pm.getLaunchIntentForPackage(pkg);
+            if (l == null) {
+                Intent q = new Intent(Intent.ACTION_MAIN); q.setPackage(pkg);
+                List<ResolveInfo> r = pm.queryIntentActivities(q, 0);
+                if (r.isEmpty()) return false;
+                l = new Intent(Intent.ACTION_MAIN);
+                l.setClassName(pkg, r.get(0).activityInfo.name);
+            }
+            l.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(l);
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
+    class Bridge {
+        @JavascriptInterface public String listApps() {
+            JSONArray out = new JSONArray();
+            try {
+                PackageManager pm = getPackageManager();
+                Intent q = new Intent(Intent.ACTION_MAIN); q.addCategory(Intent.CATEGORY_LAUNCHER);
+                List<ResolveInfo> r = new ArrayList<ResolveInfo>(pm.queryIntentActivities(q, 0));
+                final PackageManager fpm = pm;
+                Collections.sort(r, new Comparator<ResolveInfo>() { public int compare(ResolveInfo a, ResolveInfo b) {
+                    return String.valueOf(a.loadLabel(fpm)).compareToIgnoreCase(String.valueOf(b.loadLabel(fpm))); }});
+                for (ResolveInfo i : r) {
+                    JSONObject o = new JSONObject();
+                    o.put("l", String.valueOf(i.loadLabel(pm)));
+                    o.put("p", i.activityInfo.packageName);
+                    out.put(o);
+                }
+            } catch (Exception e) { }
+            return out.toString();
+        }
+        @JavascriptInterface public boolean openApp(final String pkg) {
+            final boolean[] ok = {false};
+            ok[0] = getPackageManager().getLaunchIntentForPackage(pkg) != null;
+            runOnUiThread(new Runnable() { public void run() { launch(pkg); }});
+            if (!ok[0]) { Intent q = new Intent(Intent.ACTION_MAIN); q.setPackage(pkg); ok[0] = !getPackageManager().queryIntentActivities(q, 0).isEmpty(); }
+            return ok[0];
+        }
+        @JavascriptInterface public String version() { return "2"; }
     }
 
     boolean has(String p) { return Build.VERSION.SDK_INT < 23 || checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }

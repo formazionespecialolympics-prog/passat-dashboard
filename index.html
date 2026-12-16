@@ -168,7 +168,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--blue);bor
 dialog::backdrop{background:rgba(0,0,0,.7)}
 dialog h2{margin:0 0 6px;font:600 24px "Inter Tight",sans-serif}
 dialog p{color:var(--dim);font-size:15px;margin:0 0 14px}
-#pk{display:grid;gap:8px}
+#pk{display:grid;gap:8px;max-height:52vh;overflow:auto}
 #pk button,dialog .act button{min-height:52px;border-radius:14px;border:1px solid var(--line);background:#0b0f15;color:var(--ink);font:500 17px Inter,sans-serif;text-align:start;padding:0 14px}
 #pk button small{color:var(--dim);font-size:13px;margin-left:8px}
 #custom{width:100%;min-height:48px;font:16px Inter,sans-serif;background:#0b0f15;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-top:10px}
@@ -760,17 +760,24 @@ let cur=null;
 for(const k in LAUNCH){
   const L=LAUNCH[k],btn=$(k+'Btn');L.btn=btn;
   L.pkg=load(L.key,L.def||null);if(L.pkg)btn.href=intent(L.pkg);
-  btn.addEventListener('click',e=>{if(e.target.classList.contains('gear')||!L.pkg){e.preventDefault();openDlg(k)}});
+  btn.addEventListener('click',e=>{if(e.target.classList.contains('gear')||!L.pkg){e.preventDefault();openDlg(k);return}
+    if(window.PassatApp){e.preventDefault();let ok=false;try{ok=PassatApp.openApp(L.pkg)}catch(err){}if(!ok)openDlg(k)}});
 }
 function openDlg(k){
   cur=LAUNCH[k];
   $('dlgT').textContent=cur.title;
   $('dlgP').textContent=cur.list.length?'Scegli il tipo di stereo. Se non si apre, torna qui con "cambia" e prova un\'altra voce.':'Scrivi il nome del pacchetto dell\'app (lo trovi in Impostazioni › App, o con l\'app gratuita "Package Name Viewer").';
-  $('pk').innerHTML=cur.list.map(([p,d])=>`<button type="button" data-p="${p}">${d}<small>${p}</small></button>`).join('');
+  let list=cur.list;
+  if(window.PassatApp){ // nell'app: elenco vero delle app installate, prima quelle che sembrano la radio
+    try{const all=JSON.parse(PassatApp.listApps()),RX=/radio|fm|tuner|收音/i,top=all.filter(a=>RX.test(a.l+' '+a.p)),rest=all.filter(a=>!RX.test(a.l+' '+a.p));
+      list=top.concat(rest).map(a=>[a.p,(RX.test(a.l+' '+a.p)?'📻 ':'')+a.l]);
+      $('dlgP').textContent='Queste sono le app installate sullo stereo. Tocca quella della radio: la scelta resta salvata.'}catch(err){}}
+  else if(k==='radio')$('dlgP').textContent='Dal browser lo stereo spesso blocca l\'apertura delle app. Con l\'app "Passat B6" (scheda Auto › Scarica app per lo stereo) vedi l\'elenco delle app installate e la radio si apre sempre.';
+  $('pk').innerHTML=list.map(([p,d])=>`<button type="button" data-p="${esc(p)}">${esc(d)}<small>${esc(p)}</small></button>`).join('');
   $('custom').value=cur.pkg||'';
   try{dlg.showModal()}catch(err){dlg.setAttribute('open','')}
 }
-function choose(p){cur.pkg=p;store(cur.key,p);cur.btn.href=intent(p);dlg.close();location.href=cur.btn.href}
+function choose(p){cur.pkg=p;store(cur.key,p);cur.btn.href=intent(p);dlg.close();if(window.PassatApp){try{PassatApp.openApp(p)}catch(e){}}else location.href=cur.btn.href}
 $('pk').addEventListener('click',e=>{const b=e.target.closest('button');if(b)choose(b.dataset.p)});
 $('okc').addEventListener('click',()=>{const v=$('custom').value.trim();if(/^[\w.]+$/.test(v))choose(v)});
 $('cancel').addEventListener('click',()=>dlg.close());

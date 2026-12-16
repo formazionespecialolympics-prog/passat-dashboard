@@ -24,6 +24,16 @@ import android.os.Looper;
 import android.view.KeyEvent;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import android.content.ComponentName;
+import android.content.ServiceConnection;
+import android.os.IBinder;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -62,6 +72,92 @@ public class Mcu {
     long lastSensor = 0;
 
     Mcu(Context c) { ctx = c; }
+    final List<String> mined = new ArrayList<String>();
+    final JSONObject services = new JSONObject();
+
+    /** Legge i nomi dei messaggi dentro l'app CANBUS del produttore (es. com.tw.carinfoservice) e si mette in ascolto di quelli. */
+    void mine() {
+        new Thread(new Runnable() { public void run() {
+            Set<String> acts = new LinkedHashSet<String>();
+            Pattern str = Pattern.compile("[A-Za-z][A-Za-z0-9_$]*(\\.[A-Za-z0-9_$]+){2,}");
+            try {
+                PackageManager pm = ctx.getPackageManager();
+                for (PackageInfo pi : pm.getInstalledPackages(0)) {
+                    String n = pi.packageName;
+                    if (!PKG.matcher(n).find() || n.startsWith("com.google") || n.equals(ctx.getPackageName())) continue;
+                    ZipFile z = null;
+                    try {
+                        z = new ZipFile(pi.applicationInfo.sourceDir);
+                        java.util.Enumeration<? extends ZipEntry> en = z.entries();
+                        while (en.hasMoreElements()) {
+                            ZipEntry e = en.nextElement();
+                            if (!e.getName().endsWith(".dex")) continue;
+                            InputStream in = z.getInputStream(e);
+                            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                            byte[] buf = new byte[65536]; int k;
+                            while ((k = in.read(buf)) > 0) bo.write(buf, 0, k);
+                            in.close();
+                            Matcher m = str.matcher(new String(bo.toByteArray(), "ISO-8859-1"));
+                            while (m.find()) {
+                                String t = m.group();
+                                if (t.length() > 90 || t.startsWith("android.") && !t.startsWith("android.intent.action.") || t.startsWith("java.") || t.startsWith("androidx.")) continue;
+                                String last = t.substring(t.lastIndexOf('.') + 1);
+                                boolean looksAction = t.toLowerCase().contains("action") || last.equals(last.toUpperCase()) && last.length() > 2;
+                                boolean ours = t.startsWith(n.substring(0, Math.min(n.length(), n.indexOf('.', 4) > 0 ? n.indexOf('.', 4) : n.length()))) || t.contains(".tw.") || t.toLowerCase().contains("can") || t.toLowerCase().contains("car");
+                                if (looksAction && ours && !Character.isUpperCase(t.charAt(0))) acts.add(t);
+                            }
+                        }
+                    } catch (Exception e) { } finally { try { if (z != null) z.close(); } catch (Exception x) { } }
+                    probe(n);
+                }
+            } catch (Exception e) { }
+            synchronized (mined) { mined.clear(); int c = 0; for (String a : acts) { if (c++ > 600) break; mined.add(a); } }
+            h.post(new Runnable() { public void run() {
+                try {
+                    IntentFilter f = new IntentFilter();
+                    synchronized (mined) { for (String a : mined) f.addAction(a); }
+                    if (f.countActions() > 0) ctx.registerReceiver(receiver, f);
+                    push("info", "ascolto messaggi trovati nelle app CANBUS", f.countActions());
+                } catch (Exception e) { push("err", "ascolto", String.valueOf(e)); }
+            }});
+        }}).start();
+    }
+
+    /** Prova a collegarsi ai servizi dell'app CANBUS per leggerne il nome dell'interfaccia. */
+    void probe(String pkg) {
+        try {
+            PackageInfo pi = ctx.getPackageManager().getPackageInfo(pkg, PackageManager.GET_SERVICES);
+            if (pi.services == null) return;
+            for (final ServiceInfo si : pi.services) {
+                if (!si.exported) continue;
+                final Intent i = new Intent(); i.setComponent(new ComponentName(pkg, si.name));
+                h.post(new Runnable() { public void run() {
+                    try {
+                        boolean ok = ctx.bindService(i, new ServiceConnection() {
+                            public void onServiceConnected(ComponentName c, IBinder b) {
+                                String d; try { d = b.getInterfaceDescriptor(); } catch (Exception e) { d = "?" + e; }
+                                try { services.put(si.name, d); } catch (Exception e) { }
+                                push("svc", si.name, d);
+                                try { ctx.unbindService(this); } catch (Exception e) { }
+                            }
+                            public void onServiceDisconnected(ComponentName c) { }
+                        }, Context.BIND_AUTO_CREATE);
+                        try { services.put(si.name, ok ? "collegamento…" : "rifiutato"); } catch (Exception e) { }
+                    } catch (Exception e) { try { services.put(si.name, "errore " + e.getClass().getSimpleName()); } catch (Exception x) { } }
+                }});
+            }
+        } catch (Exception e) { }
+    }
+
+    final BroadcastReceiver receiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            JSONObject ex = new JSONObject();
+            Bundle b = i.getExtras();
+            if (b != null) for (String k : b.keySet()) { try { Object v = b.get(k); ex.put(k, v == null ? JSONObject.NULL : (v instanceof Number || v instanceof Boolean ? v : v instanceof byte[] ? hex((byte[]) v) : v instanceof int[] ? java.util.Arrays.toString((int[]) v) : String.valueOf(v))); } catch (Exception e) { } }
+            push("bc", i.getAction(), ex);
+        }
+    };
+    static String hex(byte[] a) { StringBuilder sb = new StringBuilder(); for (int i = 0; i < a.length && i < 64; i++) sb.append(String.format("%02x ", a[i])); return sb.toString().trim(); }
 
     synchronized void push(String src, String name, Object value) {
         try {
@@ -82,14 +178,8 @@ public class Mcu {
         try {
             IntentFilter f = new IntentFilter();
             for (String a : ACTIONS) f.addAction(a);
-            ctx.registerReceiver(new BroadcastReceiver() {
-                @Override public void onReceive(Context c, Intent i) {
-                    JSONObject ex = new JSONObject();
-                    Bundle b = i.getExtras();
-                    if (b != null) for (String k : b.keySet()) { try { Object v = b.get(k); ex.put(k, v == null ? JSONObject.NULL : (v instanceof Number || v instanceof Boolean ? v : String.valueOf(v))); } catch (Exception e) { } }
-                    push("bc", i.getAction(), ex);
-                }
-            }, f);
+            ctx.registerReceiver(receiver, f);
+            mine();
         } catch (Exception e) { push("err", "broadcast", String.valueOf(e)); }
         for (final String table : new String[]{"system", "global", "secure"}) {
             try {
@@ -197,7 +287,10 @@ public class Mcu {
             JSONArray se = new JSONArray();
             try { for (Sensor s : ((SensorManager) ctx.getSystemService(Context.SENSOR_SERVICE)).getSensorList(Sensor.TYPE_ALL)) se.put(s.getName() + " (" + s.getType() + ")"); } catch (Exception e) { }
             o.put("sensori", se);
-            o.put("ascolto", ACTIONS.length + " nomi di messaggi CANBUS noti");
+            o.put("ascolto", ACTIONS.length + " nomi noti + " + mined.size() + " trovati nelle app CANBUS");
+            JSONArray mm = new JSONArray(); synchronized (mined) { for (String a : mined) mm.put(a); }
+            o.put("messaggi_trovati", mm);
+            o.put("servizi_canbus", services);
         } catch (Exception e) { }
         return o.toString();
     }

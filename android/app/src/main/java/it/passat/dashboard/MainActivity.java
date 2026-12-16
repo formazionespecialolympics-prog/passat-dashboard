@@ -31,6 +31,7 @@ public class MainActivity extends Activity {
     static final String HOST = "formazionespecialolympics-prog.github.io";
     WebView web;
     Mcu mcu;
+    boolean usbAttached = false;
     PermissionRequest pendingCam;
     GeolocationPermissions.Callback pendingGeo;
     String pendingGeoOrigin;
@@ -51,6 +52,7 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setTextZoom(100); // lo stereo ingrandisce i caratteri: la pagina ha già le sue misure
         mcu = new Mcu(this);
         mcu.start();
         web.addJavascriptInterface(new Bridge(), "PassatApp");
@@ -73,6 +75,8 @@ public class MainActivity extends Activity {
             }
         });
         if (b != null) web.restoreState(b); else web.loadUrl(URL);
+        // aperta perché è stata collegata la webcam: la pagina accende la telecamera
+        if (getIntent() != null && "android.hardware.usb.action.USB_DEVICE_ATTACHED".equals(getIntent().getAction())) usbAttached = true;
         ask(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.CAMERA}, 0);
     }
 
@@ -147,7 +151,52 @@ public class MainActivity extends Activity {
             if (!ok[0]) { Intent q = new Intent(Intent.ACTION_MAIN); q.setPackage(pkg); ok[0] = !getPackageManager().queryIntentActivities(q, 0).isEmpty(); }
             return ok[0];
         }
-        @JavascriptInterface public String version() { return "3"; }
+        @JavascriptInterface public String version() { return "4"; }
+        @JavascriptInterface public String info() {
+            try {
+                JSONObject o = new JSONObject();
+                o.put("app", "4");
+                o.put("scala_testo", getResources().getConfiguration().fontScale);
+                o.put("densita", getResources().getDisplayMetrics().density);
+                o.put("schermo", getResources().getDisplayMetrics().widthPixels + "x" + getResources().getDisplayMetrics().heightPixels);
+                o.put("permesso_camera", has(Manifest.permission.CAMERA));
+                o.put("permesso_posizione", has(Manifest.permission.ACCESS_FINE_LOCATION));
+                android.hardware.usb.UsbManager um = (android.hardware.usb.UsbManager) getSystemService(USB_SERVICE);
+                JSONArray usb = new JSONArray();
+                if (um != null) for (android.hardware.usb.UsbDevice d : um.getDeviceList().values()) {
+                    String n = d.getProductName() == null ? "" : d.getProductName();
+                    usb.put(n + " · vid " + Integer.toHexString(d.getVendorId()) + " pid " + Integer.toHexString(d.getProductId()) + " · classe " + d.getDeviceClass() + " · interfacce " + d.getInterfaceCount()
+                        + (d.getInterfaceCount() > 0 ? " (prima classe " + d.getInterface(0).getInterfaceClass() + ")" : ""));
+                }
+                o.put("usb", usb);
+                android.hardware.camera2.CameraManager cm = (android.hardware.camera2.CameraManager) getSystemService(CAMERA_SERVICE);
+                JSONArray cams = new JSONArray();
+                for (String id : cm.getCameraIdList()) {
+                    android.hardware.camera2.CameraCharacteristics c = cm.getCameraCharacteristics(id);
+                    Integer f = c.get(android.hardware.camera2.CameraCharacteristics.LENS_FACING);
+                    cams.put("camera " + id + " · " + (f == null ? "?" : f == 0 ? "anteriore" : f == 1 ? "posteriore" : f == 2 ? "esterna (USB)" : String.valueOf(f)));
+                }
+                o.put("telecamere_android", cams);
+                return o.toString();
+            } catch (Exception e) { return "{\"errore\":\"" + e + "\"}"; }
+        }
+        @JavascriptInterface public void share(String text) {
+            try {
+                java.io.File f = new java.io.File(getCacheDir(), "rapporto-passat.txt");
+                java.io.FileOutputStream out = new java.io.FileOutputStream(f);
+                out.write(text.getBytes("UTF-8")); out.close();
+                Intent i = new Intent(Intent.ACTION_SEND);
+                i.setType("text/plain");
+                i.putExtra(Intent.EXTRA_SUBJECT, "Rapporto dashboard Passat");
+                i.putExtra(Intent.EXTRA_STREAM, Uri.parse("content://" + ReportProvider.AUTH + "/rapporto-passat.txt"));
+                i.putExtra(Intent.EXTRA_TEXT, text.length() > 3000 ? text.substring(0, 3000) + "\n… (il resto è nel file allegato)" : text);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                Intent ch = Intent.createChooser(i, "Invia il rapporto");
+                ch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(ch);
+            } catch (Exception e) { }
+        }
+        @JavascriptInterface public boolean usbAttached() { boolean v = usbAttached; usbAttached = false; return v; }
         @JavascriptInterface public String mcuScan() { return mcu.scan(); }
         @JavascriptInterface public String mcuEvents(int since) { return mcu.since(since); }
     }
@@ -175,6 +224,7 @@ public class MainActivity extends Activity {
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) { try { mcu.key(e); } catch (Exception x) { } return super.dispatchKeyEvent(e); }
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) hideBars(); }
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i != null && "android.hardware.usb.action.USB_DEVICE_ATTACHED".equals(i.getAction())) usbAttached = true; }
     @Override protected void onResume() { super.onResume(); web.onResume(); }
     @Override protected void onPause() { web.onPause(); super.onPause(); }
     @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }

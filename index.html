@@ -333,7 +333,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #bar button{flex:none;white-space:nowrap}#wxnow{min-width:0;overflow:hidden}#wxnow #wxd{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #canCard{border:1px solid var(--edge);border-radius:14px;padding:8px 12px;margin-bottom:10px;background:rgba(79,178,255,.06)}#canCard>b{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
 #canChips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}#canChips span{border:1px solid var(--edge);border-radius:999px;padding:5px 12px;font-size:15px;background:#0b1017}#canChips span.on{border-color:#ffb020;color:#ffb020}
-#mcuDlg{width:96vw;max-width:900px}.mpre{white-space:pre-wrap;font:12px/1.35 ui-monospace,monospace;color:#b9c6d4;background:#05080c;border-radius:10px;padding:10px;max-height:30vh;overflow:auto;margin:0}
+#mcuDlg{width:96vw;max-width:900px}#camApp{position:absolute;left:50%;top:64%;transform:translateX(-50%);z-index:3;padding:14px 24px;font-size:18px;border-radius:14px;background:var(--blue);color:#fff;border:0}.mpre{white-space:pre-wrap;font:12px/1.35 ui-monospace,monospace;color:#b9c6d4;background:#05080c;border-radius:10px;padding:10px;max-height:30vh;overflow:auto;margin:0}
 #mcuVals{display:grid;gap:6px;max-height:34vh;overflow:auto}#mcuVals .mv{display:grid;grid-template-columns:1fr auto 190px;gap:8px;align-items:center;border-bottom:1px solid var(--edge);padding:4px 0;font-size:13px}#mcuVals .mv code{word-break:break-all;color:var(--dim)}#mcuVals .mv b{font-size:15px}
 #mcuVals select{min-height:44px;border-radius:10px;background:#0b0f15;color:var(--ink);border:1px solid var(--line);font-size:14px}
 #hdrOut{font-size:13px;color:var(--dim);margin-left:6px}
@@ -341,7 +341,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </head>
 <body>
 <header id="bar">
-  <div class="brand"><b>Passat B6</b><span><b id="hodo">226.000</b> km</span><small id="ver">v2.7</small></div>
+  <div class="brand"><b>Passat B6</b><span><b id="hodo">226.000</b> km</span><small id="ver">v2.8</small></div>
   <div class="clock"><span class="big" id="time">--:--</span><span id="date"></span></div>
   <div class="right">
     <div id="wxnow"><span class="big" id="temp">--°</span><span><span id="wxd">Meteo…</span><span id="ice">Possibile ghiaccio</span></span><span id="hdrOut" hidden></span></div>
@@ -626,7 +626,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <pre id="mcuEv" class="mpre"></pre>
   <h3 style="margin:12px 0 6px;font-size:16px">Cosa c'è nello stereo</h3>
   <pre id="mcuScan" class="mpre"></pre>
-  <div class="act"><button type="button" id="mcuSend">Invia rapporto</button><button type="button" id="mcuRescan">Cerca di nuovo</button><button type="button" id="mcuDeep" aria-pressed="false">Ricerca MCU Topway</button><button type="button" class="close">Chiudi</button></div>
+  <div class="act"><button type="button" id="mcuSend">Invia rapporto</button><button type="button" id="mcuRescan">Cerca di nuovo</button><button type="button" id="mcuDeep" aria-pressed="false">Ascolta MCU Topway</button><button type="button" class="close">Chiudi</button></div>
 </dialog>
 <dialog id="fillDlg">
   <h2>Rifornimento</h2>
@@ -645,6 +645,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div id="adas" aria-label="Camera ADAS">
   <canvas id="camC"></canvas>
   <div id="camMsg">Avvio della telecamera…</div>
+  <button type="button" id="camApp" hidden>Apri la webcam</button>
   <div id="camWarn"></div>
   <div id="camBar">
     <button id="camClose" type="button">Chiudi</button>
@@ -668,7 +669,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='2.7';
+var PAGE_VER='2.8';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -1108,7 +1109,10 @@ async function isBlack(){const c=document.createElement('canvas');c.width=32;c.h
   for(let k=0;k<4;k++){await new Promise(r=>setTimeout(r,400));try{x.drawImage(video,0,0,32,18);const d=x.getImageData(0,0,32,18).data;let m=0,m2=0;for(let i=0;i<d.length;i+=4){const g=(d[i]+d[i+1]+d[i+2])/3;m+=g;m2+=g*g}const n=d.length/4;m/=n;const sd=Math.sqrt(Math.max(0,m2/n-m*m));if(m>12||sd>5)return false}catch(e){return false}}
   return true}
 async function listCams(){try{return (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput')}catch(e){clog('elenco telecamere: '+e.name);return[]}}
-let starting=null,retryT=0,retryN=0;
+let starting=null,retryT=0,retryN=0,wappC;
+/* webcam che funziona solo con la sua app (es. "Traffic safety guard", com.fvision.camera): la si può solo aprire */
+function webcamApp(){if(wappC!==undefined)return wappC;wappC=null;try{if(window.PassatApp&&PassatApp.listApps){const a=JSON.parse(PassatApp.listApps());wappC=a.find(x=>/fvision|traffic safety|dvr|行车|记录仪/i.test(x.p+' '+x.l))||null}}catch(e){}return wappC}
+function showCamApp(a){const b=$('camApp');if(!b)return;b.hidden=!a;if(a){b.textContent='Apri la webcam ('+a.l+')';b.onclick=()=>{try{PassatApp.openApp(a.p)}catch(e){}}}}
 function start(id,pick){if(starting)return starting;starting=startReal(id,pick).then(v=>{starting=null;return v});return starting}
 async function startReal(id,pick){
   if(stream&&!id)return true;
@@ -1130,11 +1134,7 @@ async function startReal(id,pick){
     if(!open&&!autoOn&&!arMode&&!demoOn&&camState!=='avvio')break;
     if(dev&&skip[dev])continue;
     msg.textContent='Avvio della telecamera… ('+label+')';
-    let res=await tryOne(c,label);
-    if(res.err&&res.err.name==='NotReadableError'&&window.PassatApp&&PassatApp.freeCamera&&!freed[dev]){
-      freed[dev]=1;let r='';try{r=PassatApp.freeCamera()}catch(e){r=String(e)}
-      clog('  occupata: chiudo le app che la tengono (DVR) → '+(r||'nessuna trovata'));await new Promise(r=>setTimeout(r,2500));
-      res=await tryOne(c,label+' (dopo aver chiuso il DVR)')}
+    const res=await tryOne(c,label);
     if(res.st){
       const w=video.videoWidth,h=video.videoHeight;
       if(w<64||h<64){clog('  '+label+': immagini di '+w+'×'+h+', non è una vera telecamera');res.st.getTracks().forEach(t=>t.stop());video.srcObject=null;if(dev)skip[dev]=1;continue}
@@ -1146,10 +1146,11 @@ async function startReal(id,pick){
     if(res.err&&dev&&/NotReadable|NotFound|Overconstrained/.test(res.err.name)&&label.indexOf('1280')<0)skip[dev]=1;
   }
   let onlyBlack=false;
+  const wapp=webcamApp();
   if(!stream&&black){const r=await tryOne(black[0],black[1]);if(r.st){stream=r.st;onlyBlack=true;clog('! tutte le telecamere che rispondono danno solo nero: mostro '+black[1])}}
-  if((!stream||onlyBlack)&&busy&&!retryT){retryT=setTimeout(()=>{retryT=0;if((!stream||camState==='attiva ma nera')&&(open||autoOn||arMode)&&retryN++<20){clog('nuovo tentativo: la telecamera USB era occupata');stopStream();start(load('passat-cam-id2',null)||undefined)}},12000)}
+  if((!stream||onlyBlack)&&busy&&!retryT&&!wapp&&retryN<3){retryT=setTimeout(()=>{retryT=0;if((!stream||camState==='attiva ma nera')&&(open||autoOn||arMode)&&retryN++<3){clog('nuovo tentativo: la telecamera USB era occupata');stopStream();start(load('passat-cam-id2',null)||undefined)}},12000)}
   if(stream&&!onlyBlack)retryN=0;
-  if(!stream){camState='non disponibile';
+  if(!stream){camState='non disponibile';showCamApp(wapp);
     msg.textContent=lastErr&&lastErr.name==='NotAllowedError'?'Permesso negato: consenti la fotocamera al browser (lucchetto accanto all\'indirizzo).':
       sawNoFrames?'La telecamera è collegata ma non manda immagini. Probabilmente la sta usando l\'app DVR dello stereo: chiudila (o "Arresto forzato") e tocca Riprova. Tocca "Diagnosi" per i dettagli.':
       busy?'La webcam USB è occupata da un\'altra app (di solito il DVR). Chiudi il DVR: riprovo da solo ogni 12 secondi.':
@@ -1157,8 +1158,9 @@ async function startReal(id,pick){
       lastErr&&(lastErr.name==='NotReadableError'||lastErr.name==='TrackStartError')?'La telecamera è occupata da un\'altra app (forse il DVR): chiudila e tocca Riprova.':
       'Telecamera non disponibile'+(lastErr?' ('+lastErr.name+')':'')+'. Tocca "Diagnosi" per i dettagli.';
     return false}
-  msg.hidden=!onlyBlack;camState=onlyBlack?'attiva ma nera':'attiva';
-  if(onlyBlack)msg.textContent='La telecamera che risponde manda solo immagini nere: di solito è l\'ingresso video dello stereo, non la webcam. La webcam USB '+(busy?'è occupata dal DVR: chiudilo (Impostazioni › App › DVR › Arresto forzato), riprovo da solo.':'non è stata trovata: scollegala e ricollegala, poi tocca Riprova.')+' Tocca "Diagnosi" per i dettagli.';
+  msg.hidden=!onlyBlack;camState=onlyBlack?'attiva ma nera':'attiva';if(!onlyBlack)showCamApp(null);
+  if(onlyBlack)msg.textContent=wapp?'La tua webcam USB non è una telecamera standard: funziona solo con la sua app ('+wapp.l+'), che le altre app non possono usare. Qui vedi solo l\'ingresso video dello stereo (nero). Tocca il pulsante per aprire la webcam.':'La telecamera che risponde manda solo immagini nere: di solito è l\'ingresso video dello stereo, non la webcam. Per l\'ADAS serve una webcam USB standard (UVC). Tocca "Diagnosi" per i dettagli.';
+  showCamApp(onlyBlack&&wapp);
   devs=await listCams();const cur=stream.getVideoTracks()[0].getSettings().deviceId;
   $('camSel').innerHTML=devs.map((d,i)=>`<option value="${esc(d.deviceId)}"${d.deviceId===cur?' selected':''}>${esc(d.label||'Telecamera '+(i+1))}</option>`).join('');
   if(cur&&!onlyBlack)store('passat-cam-id2',cur);
@@ -1681,7 +1683,7 @@ if('geolocation' in navigator){try{navigator.geolocation.watchPosition(p=>{if(!w
 /* ---------- Dati MCU / CANBUS (solo nell'app "Passat B6") ---------- */
 const ROLES={'':'— non usare','fuelL':'Carburante (litri)','fuelP':'Carburante (%)','out':'Temperatura esterna','hb':'Freno a mano','light':'Luci','cool':'Liquido raffreddamento','oil':'Olio motore'};
 const ROLE_RX=[['oil',/engine_?oil|oil_?(level|lev|press|warn|temp)/i],['cool',/cool|water_?temp|engine_?temp|shuiwen/i],['fuelL',/fuel|petrol|oil_?remain|remain_?oil|youliang|gas_?(level|remain)/i],
-  ['out',/out(side|door)?_?temp|ambient|ext(ernal)?_?temp|env_?temp|temp_?out|waiwen/i],['hb',/hand_?brake|park(ing)?_?brake|brake_?park|handbrake/i],['light',/head_?l(amp|ight)|ill(um|umination)?$|ill_|lamp|small_?light|near_?light/i]];
+  ['out',/out(side|door)?_?temp|ambient|ext(ernal)?_?temp|env_?temp|temp_?out|waiwen/i],['hb',/hand_?brake|park(ing)?_?brake|brake_?park|handbrake/i],['light',/\(luci\) a1|head_?l(amp|ight)|ill(um|umination)?$|ill_|lamp|small_?light|near_?light/i]];
 let mcuVals={},mcuSeq=0,mcuMap=load('passat-mcu-map',{}),mcuEvLog=[],mcuScanTxt='';
 const hasMcu=()=>!!(window.PassatApp&&PassatApp.mcuEvents);
 function mcuRole(k){if(mcuMap[k]!=null)return mcuMap[k];for(const[r,rx]of ROLE_RX)if(rx.test(k))return r;return''}
@@ -1724,8 +1726,8 @@ $('mcuBtn').addEventListener('click',()=>{if(!hasMcu()){$('mcuP').textContent='Q
 $('mcuSend').addEventListener('click',()=>window.sendReport());$('repBtn').addEventListener('click',()=>window.sendReport());
 $('mcuRescan').addEventListener('click',()=>{if(hasMcu()){mcuScan();mcuShow()}});
 if(window.PassatApp&&PassatApp.usbAttached)setInterval(()=>{try{if(PassatApp.usbAttached()){clog('webcam collegata');stopStream();start(undefined)}}catch(e){}},2000);
-if(hasMcu()&&PassatApp.mcuDeep){const db=$('mcuDeep');let deepOn=false;const setDeep=on=>{deepOn=on;db.setAttribute('aria-pressed',on);db.textContent=on?'Ferma ricerca MCU':'Ricerca MCU Topway';let r='';try{r=PassatApp.mcuDeep(on)}catch(e){r=String(e)}mcuEvLog.push(new Date().toLocaleTimeString('it-IT')+'  ricerca MCU Topway: '+r)};
-  db.addEventListener('click',()=>setDeep(!deepOn));$('mcuDlg').addEventListener('close',()=>{if(deepOn)setDeep(false)})}else if($('mcuDeep'))$('mcuDeep').hidden=true;
+if(hasMcu()&&PassatApp.mcuDeep){const db=$('mcuDeep');let deepOn=false;const setDeep=on=>{deepOn=on;db.setAttribute('aria-pressed',on);db.textContent=on?'Ferma ascolto MCU':'Ascolta MCU Topway';let r='';try{r=PassatApp.mcuDeep(on)}catch(e){r=String(e)}mcuEvLog.push(new Date().toLocaleTimeString('it-IT')+'  ricerca MCU Topway: '+r)};
+  db.addEventListener('click',()=>setDeep(!deepOn))}else if($('mcuDeep'))$('mcuDeep').hidden=true;
 if(hasMcu()){setTimeout(mcuScan,1500);setInterval(()=>{try{mcuIngest(JSON.parse(PassatApp.mcuEvents(mcuSeq)))}catch(e){}},700)}
 try{$('ver').textContent='v'+PAGE_VER+(window.PassatApp&&PassatApp.version?' · app '+PassatApp.version():'')}catch(e){}
 tick();setInterval(tick,1000);

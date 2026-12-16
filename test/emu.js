@@ -77,10 +77,12 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   ok('CANBUS: valori letti dal servizio (finto CANBUS di prova)', /getOutsideTemp/.test(mv) && /Esterna 7/.test(chips) && /Carburante 41/.test(chips) && /Freno a mano tirato/.test(chips), chips);
   ok('CANBUS: messaggi ricevuti con la callback', /onCarData/.test(mv) && /acqua 8\d/.test(mv), (mv.match(/ICarCallback[^\n]{0,60}/g) || []).slice(0, 3).join(' | ') || mv.slice(0, 150));
   shot('04b-dati-mcu-canbus');
-  await click('#mcuDeep'); await sleep(3000);
-  const ev = await text('#mcuEv');
-  ok('ricerca MCU Topway senza blocchi', await js("return document.getElementById('mcuDlg').open") && /Topway/.test(ev), (ev.match(/[^\n]*Topway[^\n]*/g) || []).slice(0, 2).join(' | '));
-  await click('#mcuDeep'); await sleep(500);
+  await click('#mcuDeep'); await sleep(8000);
+  const ev = await text('#mcuEv'), mv2 = await text('#mcuVals'), ch2 = await text('#canChips');
+  const alive = await js("return document.getElementById('mcuDlg').open");
+  ok('ascolto MCU Topway: l\'app resta aperta (finta MCU che si chiude con troppi codici)', alive && /codici aperti/.test(ev), (ev.match(/[^\n]*(Topway|codici)[^\n]*/g) || []).slice(0, 2).join(' | '));
+  ok('MCU Topway: luci e temperatura ricevute', /0x204 \(luci\)/.test(mv2) && /0x508/.test(mv2) && /Luci accese/.test(ch2), ch2);
+  shot('04c-mcu-topway');
   ok('chiusura app DVR disponibile', typeof (await js("return PassatApp.freeCamera()")) === 'string', await js("return PassatApp.freeCamera()"));
   await click('#mcuDlg .close'); await sleep(500); await click('#tabClose'); await sleep(600);
   await click('.gear'); await sleep(1500); shot('05-scelta-radio');

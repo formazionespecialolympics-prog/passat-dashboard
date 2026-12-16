@@ -10,5 +10,7 @@ android {
         versionName '1.5'
     }
     buildTypes { debug { minifyEnabled false } }
+    // solo per la prova automatica: finta classe Topway (gradle -PfakeTw)
+    sourceSets { main { if (project.hasProperty('fakeTw')) java.srcDirs += 'src/faketw/java' } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
 }

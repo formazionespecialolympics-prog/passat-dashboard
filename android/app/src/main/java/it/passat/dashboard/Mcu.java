@@ -194,6 +194,8 @@ public class Mcu {
             ctx.registerReceiver(receiver, f);
             mine();
         } catch (Exception e) { push("err", "broadcast", String.valueOf(e)); }
+        // se l'ascolto della MCU ha già funzionato una volta senza problemi, riparte da solo
+        if (twOk() && !twCrashed()) h.postDelayed(new Runnable() { public void run() { deep(true); }}, 3000);
         for (final String table : new String[]{"system", "global", "secure"}) {
             try {
                 ctx.getContentResolver().registerContentObserver(Uri.parse("content://settings/" + table), true, new ContentObserver(h) {
@@ -439,7 +441,7 @@ public class Mcu {
     }
 
     // ---------- MCU Topway (classe TWUtil del firmware), ricerca solo su richiesta ----------
-    Class<?> twClass; String twWhere = ""; Object tw; Handler twH;
+    Class<?> twClass; String twWhere = ""; Handler twH;
 
     Class<?> findTw() {
         if (twClass != null) return twClass;
@@ -473,44 +475,104 @@ public class Mcu {
             Class<?> c = findTw();
             o.put("trovata", c != null); o.put("dove", twWhere);
             if (c != null) { JSONArray a = new JSONArray(); for (Method m : c.getDeclaredMethods()) a.put(sig(m)); o.put("metodi", a); }
-            o.put("ricerca_attiva", tw != null);
+            o.put("ricerca_attiva", !twConns.isEmpty()); o.put("chiusa_in_passato", twCrashed()); o.put("funzionava", twOk());
         } catch (Throwable t) { try { o.put("errore", String.valueOf(t)); } catch (Exception e) { } }
         return o;
     }
 
     static Method find(Class<?> c, String name, Class<?>... p) { try { return c.getMethod(name, p); } catch (Throwable t) { return null; } }
 
-    String deep(final boolean on) {
-        try {
-            if (!on) {
-                if (tw != null) { Method cl = find(twClass, "stop"); if (cl != null) cl.invoke(tw); cl = find(twClass, "close"); if (cl != null) cl.invoke(tw); }
-                tw = null; push("tw", "ricerca Topway fermata", 0); return "fermata";
+    /*
+     * Codici dei messaggi MCU Topway usati da altre app per questi stereo (non ufficiali, da verificare sul campo):
+     * 0x102/0x114 retroilluminazione, 0x204 luci (1 = notte), 0x20B retromarcia, 0x505 porte, 0x507 radar,
+     * 0x508 temperatura esterna, 0x509 clima, 0x50C tensione, 0x501 dati grezzi del box CAN, 0x10A versione MCU.
+     * Il collegamento accetta pochi codici per volta: si apre a gruppi di 10 (aprirne migliaia insieme faceva chiudere l'app).
+     */
+    static int[] twCodes(boolean small) {
+        if (small) return new int[]{0x204, 0x508, 0x505, 0x20B, 0x50C, 0x509, 0x507, 0x501, 0x10A, 0x102};
+        List<Integer> l = new ArrayList<Integer>();
+        for (int base : new int[]{0x0100, 0x0200, 0x0300, 0x0500, 0x0600, 0x0700}) for (int i = 0; i < 16; i++) l.add(base + i);
+        for (int c : new int[]{0x0210, 0x0112, 0x0114, 0x0404, 0x9E00, 0x9E11, 0x9F10, 0x9F1B, 0x9F1C, 0x9F1D}) if (!l.contains(c)) l.add(c);
+        int[] a = new int[l.size()]; for (int i = 0; i < a.length; i++) a[i] = l.get(i); return a;
+    }
+    static final java.util.Map<Integer, String> TW_NAMES = new HashMap<Integer, String>();
+    static { TW_NAMES.put(0x204, "luci"); TW_NAMES.put(0x508, "temp. esterna"); TW_NAMES.put(0x505, "porte"); TW_NAMES.put(0x20B, "retromarcia");
+             TW_NAMES.put(0x50C, "tensione"); TW_NAMES.put(0x509, "clima"); TW_NAMES.put(0x507, "radar"); TW_NAMES.put(0x501, "box CAN"); TW_NAMES.put(0x10A, "versione MCU");
+             TW_NAMES.put(0x102, "retroilluminazione"); TW_NAMES.put(0x114, "luminosità"); }
+
+    final List<Object> twConns = new ArrayList<Object>();
+    Runnable twAsk;
+    android.content.SharedPreferences prefs() { return ctx.getSharedPreferences("mcu", Context.MODE_PRIVATE); }
+    /** Se l'ultima apertura ha fatto chiudere l'app, il segno resta salvato. */
+    boolean twCrashed() { return prefs().getBoolean("tw_opening", false); }
+    boolean twOk() { return prefs().getBoolean("tw_ok", false); }
+
+    Object twOpen(Class<?> c, int[] codes, String tag) throws Exception {
+        Object o;
+        try { o = c.getConstructor(int.class).newInstance(0); } catch (NoSuchMethodException e) { o = c.getConstructor().newInstance(); }
+        short[] s = new short[codes.length]; for (int i = 0; i < codes.length; i++) s[i] = (short) codes[i];
+        int r = (Integer) c.getMethod("open", short[].class).invoke(o, (Object) s);
+        if (r != 0) { try { c.getMethod("close").invoke(o); } catch (Throwable t) { } throw new IllegalStateException("open = " + r); }
+        c.getMethod("start").invoke(o);
+        c.getMethod("addHandler", String.class, Handler.class).invoke(o, tag, twH);
+        return o;
+    }
+
+    /** Avvia o ferma l'ascolto della MCU Topway, sempre su un thread a parte, con protezione dai blocchi. */
+    synchronized String deep(final boolean on) {
+        if (!on) {
+            work.post(new Runnable() { public void run() { twClose(); push("tw", "ascolto MCU Topway fermato", 0); }});
+            return "fermata";
+        }
+        final Class<?> c = findTw();
+        if (c == null) { push("tw", "classe Topway non trovata", twWhere); return "classe non trovata"; }
+        if (!twConns.isEmpty()) return "già attiva";
+        final boolean small = twCrashed();
+        if (small && prefs().getBoolean("tw_small_tried", false)) { push("tw", "ascolto MCU Topway disattivato: faceva chiudere l'app anche con pochi codici", 0); return "disattivata"; }
+        if (small) { prefs().edit().putBoolean("tw_small_tried", true).commit(); push("tw", "l'ultima volta l'app si è chiusa: riprovo con i soli 10 codici principali", 0); }
+        if (twH == null) twH = new Handler(wt.getLooper()) {
+            @Override public void handleMessage(Message m) {
+                JSONObject v = new JSONObject();
+                try { v.put("a1", m.arg1); v.put("a2", m.arg2); if (m.obj != null) v.put("obj", js(m.obj)); } catch (Exception e) { }
+                String nm = TW_NAMES.get(m.what);
+                String k = "0x" + Integer.toHexString(m.what).toUpperCase() + (nm != null ? " (" + nm + ")" : ""), sv = v.toString();
+                if (!sv.equals(lastVal.get("tw" + k))) { lastVal.put("tw" + k, sv); push("tw", k, v); }
             }
-            Class<?> c = findTw();
-            if (c == null) { push("tw", "classe Topway non trovata", twWhere); return "classe non trovata"; }
-            if (tw != null) return "già attiva";
-            Object o = c.newInstance();
-            Method open = find(c, "open", short[].class);
-            if (open == null) { push("tw", "metodo open non trovato", topwayInfo()); return "open non trovato"; }
-            short[] ids = new short[255 * 64]; int n = 0;
-            for (int hi = 1; hi <= 0xff; hi++) for (int lo = 0; lo < 64; lo++) ids[n++] = (short) ((hi << 8) | lo);
-            Object r = open.invoke(o, (Object) ids);
-            push("tw", "open " + n + " codici", String.valueOf(r));
-            if (twH == null) twH = new Handler(wt.getLooper()) {
-                @Override public void handleMessage(Message m) {
-                    JSONObject v = new JSONObject();
-                    try { v.put("a1", m.arg1); v.put("a2", m.arg2); if (m.obj != null) v.put("obj", js(m.obj)); } catch (Exception e) { }
-                    String k = "0x" + Integer.toHexString(m.what), sv = v.toString();
-                    if (!sv.equals(lastVal.get("tw" + k))) { lastVal.put("tw" + k, sv); push("tw", k, v); }
-                }
-            };
-            Method st = find(c, "start"); if (st != null) st.invoke(o);
-            Method ah = find(c, "addHandler", String.class, Handler.class);
-            if (ah != null) ah.invoke(o, "passat", twH);
-            else { push("tw", "addHandler non trovato", topwayInfo()); }
-            tw = o;
-            return "attiva (" + r + ")";
-        } catch (Throwable t) { push("err", "Topway", String.valueOf(t.getCause() != null ? t.getCause() : t)); return "errore " + t; }
+        };
+        work.post(new Runnable() { public void run() {
+            prefs().edit().putBoolean("tw_opening", true).commit();
+            int[] codes = twCodes(small); int opened = 0; String err = "";
+            for (int from = 0; from < codes.length; from += 10) {
+                int[] part = java.util.Arrays.copyOfRange(codes, from, Math.min(codes.length, from + 10));
+                try { twConns.add(twOpen(c, part, "passat" + from)); opened += part.length; }
+                catch (Throwable t) { Throwable x = t.getCause() != null ? t.getCause() : t; if (err.isEmpty()) err = String.valueOf(x); }
+            }
+            prefs().edit().putBoolean("tw_opening", false).putBoolean("tw_ok", opened > 0).commit();
+            push("tw", "ascolto MCU Topway: " + opened + " codici aperti" + (err.isEmpty() ? "" : " · " + err), opened);
+            if (twConns.isEmpty()) return;
+            // chiede luci e temperatura come fa il cruscotto di serie (write con 255 = richiesta)
+            final Method w = find(c, "write", int.class, int.class, int.class);
+            if (w != null) {
+                twAsk = new Runnable() { public void run() {
+                    if (twConns.isEmpty()) return;
+                    for (int q : new int[]{0x204, 0x508}) { try { w.invoke(twConns.get(0), q, 0xFF, 0); } catch (Throwable t) { } }
+                    work.postDelayed(this, 3000);
+                }};
+                work.post(twAsk);
+            }
+        }});
+        return "avvio";
+    }
+
+    void twClose() {
+        if (twAsk != null) work.removeCallbacks(twAsk);
+        for (Object o : twConns) {
+            try { o.getClass().getMethod("removeHandler", String.class).invoke(o, "passat"); } catch (Throwable t) { }
+            for (int i = 0; i < 200; i += 10) { try { o.getClass().getMethod("removeHandler", String.class).invoke(o, "passat" + i); } catch (Throwable t) { } }
+            try { o.getClass().getMethod("stop").invoke(o); } catch (Throwable t) { }
+            try { o.getClass().getMethod("close").invoke(o); } catch (Throwable t) { }
+        }
+        twConns.clear();
     }
 
     JSONArray sample(String auth) {

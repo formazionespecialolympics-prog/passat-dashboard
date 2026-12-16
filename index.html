@@ -210,7 +210,7 @@ section{background:var(--card);border:1px solid var(--edge);border-radius:20px;b
 #tabbar{background:rgba(0,0,0,.25)}
 #tabbar button{min-height:44px;font-size:15px}
 .kv b{font-size:28px;font-size:clamp(20px,2.3vw,28px)}
-#apps{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+#apps{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
 #apps a{min-height:0;height:100%;border-radius:18px;background:var(--card);border:1px solid var(--edge);font-size:18px}
 #apps a:first-child{border-color:var(--blue)}
 @media(max-height:500px){body{grid-template-rows:42px minmax(0,1fr) 54px;padding:8px;gap:8px}#time{font-size:28px}#bar .brand span,#date{display:none}}
@@ -300,7 +300,10 @@ body.demo #hero .bc{display:flex}
 #auto .btns{flex-wrap:wrap}
 #me .fx{opacity:.35;transition:opacity .2s}
 body.braking #me .fx{opacity:1}
-body.braking #me rect[y="-126"]{fill:#ff5a3c}
+body.braking #me .tb{fill:#ff3b24}body.braking #me .tg{opacity:.9}body.braking #me .gr{opacity:.35}body.braking #me .tc{fill:#fff}
+#me .ind{transition:fill .1s}body.blk-sx #me #tlL .ind,body.blk-q #me .ind{fill:url(#amb);animation:blk .9s steps(1) infinite}
+body.blk-dx #me use .ind{fill:url(#amb)}
+body.blk-sx #me .igL,body.blk-q #me .igL,body.blk-dx #me .igR,body.blk-q #me .igR{animation:blkg .9s steps(1) infinite}@keyframes blkg{0%{opacity:.9}50%{opacity:0}}
 @media(max-width:1100px){#date{display:none}#fs,#night,#snd{padding:0 10px;font-size:13px}}
 @media(max-width:900px){#wxd,#ice{display:none}#fs,#night,#snd{padding:0 8px;font-size:12px;min-width:0;white-space:nowrap}#fs{font-size:0;width:44px}#fs::before{content:'⛶';font-size:20px}#apps .gear{padding:4px 8px;font-size:11px;top:2px;right:2px}#apps a{padding-right:10px}}
 #viewBtn{min-height:48px;border-radius:999px;border:1px solid var(--blue);background:rgba(5,8,12,.8);color:var(--ink);font:600 14px Inter,sans-serif;padding:0 16px;margin-top:-6px}
@@ -321,7 +324,7 @@ body.braking #me rect[y="-126"]{fill:#ff5a3c}
 #tabClose{display:none;background:rgba(79,178,255,.14)!important;color:var(--ink)!important;border:0;border-left:1px solid var(--line)!important;font:700 16px "Inter Tight",sans-serif;min-height:58px}
 .side.open #tabClose{display:block}
 #tabbar button{min-height:58px!important}
-.side.open .pane{padding:14px 18px}
+.side.open .pane{padding:14px 18px}.side.open #meteo.pane{padding:8px 12px}
 @media(max-height:500px){#tabbar button,#tabClose{min-height:48px!important}}
 #auto .btns{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 #auto .btns button,#auto .btns a{min-height:54px!important;font-size:15px;line-height:1.15;padding:0 8px}
@@ -337,28 +340,209 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #mcuVals{display:grid;gap:6px;max-height:34vh;overflow:auto}#mcuVals .mv{display:grid;grid-template-columns:1fr auto 190px;gap:8px;align-items:center;border-bottom:1px solid var(--edge);padding:4px 0;font-size:13px}#mcuVals .mv code{word-break:break-all;color:var(--dim)}#mcuVals .mv b{font-size:15px}
 #mcuVals select{min-height:44px;border-radius:10px;background:#0b0f15;color:var(--ink);border:1px solid var(--line);font-size:14px}
 #hdrOut{font-size:13px;color:var(--dim);margin-left:6px}
+
+/* ===== v3.1: quadro ad anello ===== */
+#digi{justify-content:flex-start;gap:6px;padding-top:0}
+#sring{position:relative;width:100%;max-width:212px;margin:0 auto}
+#sring:before{content:"";display:block;padding-top:100%}
+#ringSvg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+#rTrack{stroke:#16212d}
+#rFill{stroke:var(--blue);transition:stroke .4s}
+#rFillG{stroke:var(--blue);opacity:.75}
+#rOver{stroke:#ff2b1c}
+#rTip{fill:#fff;filter:drop-shadow(0 0 6px var(--glow));transition:opacity .3s}
+#rLim{fill:#ff2b1c;transition:opacity .3s}
+#rTicks .mn{stroke:#3c4b5c;stroke-width:1.4}#rTicks .mj{stroke:#9fb2c6;stroke-width:2.2}
+#rTicks text{font:600 12px "Inter Tight",sans-serif;fill:#8597ab}
+#sring .rc{position:absolute;left:0;right:0;top:27%;display:flex;flex-direction:column;align-items:center}
+#sring #dspd{font-size:76px;line-height:.95}
+#sring .dunit{font-size:14px;margin-top:2px;white-space:nowrap}
+#drpm{color:var(--blue)}
+#sring .dlim{position:absolute;left:50%;bottom:1%;transform:translateX(-50%);margin:0}
+#sring .dlim span{width:50px;height:50px;font-size:19px;border-width:5px}
+#digi.nolim #sring .dlim{opacity:.3}
+#sring #blink{top:auto;bottom:6%;padding:0 6px;font-size:24px}
+#digi.over #rFill,#digi.over #rFillG{stroke:#ff6a3a}
+.drow{gap:10px;align-items:stretch;justify-content:space-between;padding:0 4px}
+.drow>div{flex:1 1 0;background:rgba(255,255,255,.03);border:1px solid var(--edge);border-radius:12px;padding:5px 9px}
+.dfuel{display:flex;flex-direction:column;line-height:1.15}
+.dfuel small{color:var(--dim);font-size:11px}.dfuel b{font:700 22px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.dfuel .fb{height:6px;border-radius:3px;background:#16212d;margin-top:4px;overflow:hidden}
+.dfuel .fb i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,#ffb020,#3ddc84 35%);transition:width 1s}
+.dfuel .fb.low i{background:#ff2b1c;animation:pulse 1.2s infinite}
+.drng b{font-size:21px}.drng small:last-child{display:none}
+#eco{max-width:184px;margin-top:0}#eco svg{max-width:156px;margin:0 auto}#eco .erow{font-size:11px;gap:4px}#eco .erow span{white-space:nowrap}#sring #dspd{font-size:70px}
+@media (max-height:520px){#sring{max-width:170px}#sring #dspd{font-size:54px}#sring .dlim span{width:38px;height:38px;font-size:15px;border-width:4px}.drow>div{padding:3px 7px}}
+
+/* ===== v3.1: modalità Sole (chiara, alto contrasto per il sole diretto) ===== */
+body.sun{color-scheme:light;--bg:#dfe6ed;--panel:#fff;--line:#c3ced9;--ink:#0a1017;--dim:#46566a;--blue:#0062c8;--glow:rgba(0,98,200,.18);--edge:rgba(16,36,58,.2);--card:linear-gradient(180deg,#ffffff,#edf1f5);background:linear-gradient(180deg,#e9eef3,#d8e0e8)}
+body.sun section,body.sun #gauge{background:var(--card);border-color:#bfcad6;box-shadow:0 3px 12px rgba(16,36,58,.14)}
+body.sun button,body.sun select,body.sun input,body.sun #apps a,body.sun .kv,body.sun #hours div,body.sun .chips span,body.sun .drow>div,body.sun #canChips span,body.sun dialog,body.sun .wcard,body.sun .wday,body.sun .walert{background:#fff;color:var(--ink);border-color:#bfcad6}
+body.sun #fs,body.sun #night,body.sun #snd{background:#fff}
+body.sun #dspd{text-shadow:none;color:#05090e}body.sun .big{color:var(--ink)}
+body.sun #ringSvg .rface{fill:#f6f8fa}body.sun #ringSvg .rbez{fill:#9aa7b4}body.sun #rTrack{stroke:#d3dbe3}
+body.sun #rTicks .mn{stroke:#9aa7b4}body.sun #rTicks .mj{stroke:#2a3645}body.sun #rTicks text{fill:#2a3645}
+body.sun #rTip{fill:#0062c8}body.sun .dfuel .fb,body.sun #eco .et{opacity:.35}
+body.sun #hero .hud span,body.sun #hero .hud button,body.sun #viewBtn,body.sun #demoStop,body.sun #hero .bc span{background:rgba(255,255,255,.92);color:#0a1017;border-color:#9fb0c2}
+body.sun #tabbar{background:#f3f6f9}body.sun #tabbar button{background:none;color:#46566a}body.sun #tabbar button[aria-selected=true]{background:#e3eefb;color:#00408a}
+body.sun #eco .eu,body.sun #eco .es{fill:#46566a}body.sun #ecoI{fill:#0a1017}
+body.sun #apps svg{filter:none}body.sun .num{filter:none}
+body.sun #dim{display:none}
+body{transition:background .6s,color .6s}
+section,#gauge,button,#apps a,.kv{transition:background-color .4s,border-color .4s,color .4s,transform .15s}
+
+/* ===== v3.1: Meteo ===== */
+.wtop{display:grid;grid-template-columns:1.35fr 1fr 1.1fr;gap:8px}
+.wcard{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.035);border:1px solid var(--edge);border-radius:14px;padding:6px 10px;min-height:70px}
+.wtx{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.wtx b{font:700 24px "Inter Tight",sans-serif}.wnow .wtx>b{font-size:34px;line-height:1}
+.wtx span{color:var(--ink);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wtx small{color:var(--dim);font-size:12px}.wtx small b{font-size:12px;font-weight:600;color:var(--ink);font-family:Inter,sans-serif}
+.wico{width:58px;height:58px;flex:none}.wico svg{width:100%;height:100%;overflow:visible}
+.wico.s{display:inline-block;width:34px;height:34px;vertical-align:middle;margin-right:2px}
+.wcomp{width:58px;height:58px;flex:none}.wcomp circle{fill:none;stroke:var(--edge);stroke-width:2}.wcomp text{font:700 9px Inter,sans-serif;fill:#ff4a3a}.wcomp path{fill:var(--blue)}#wArr{transition:transform 1s}
+.wsun{flex-direction:column;align-items:stretch;gap:2px;padding:6px 10px}
+.warc{width:100%;height:36px}.warc .wa{fill:none;stroke:#ffb020;stroke-width:1.6;stroke-dasharray:3 3;opacity:.7}.warc .wh{stroke:var(--edge);stroke-width:1.5}
+#wSunDot{fill:#ffc23d;filter:drop-shadow(0 0 4px #ffb020)}#wSunDot.nt{fill:#7f8b99;filter:none}
+.wsr{display:flex;justify-content:space-between;gap:4px;font-size:11px;color:var(--dim);flex-wrap:wrap}.wsr b{color:var(--ink);font-size:13px}
+#wAlerts{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:4px 6px;margin:6px 0 2px}
+.walert{display:flex;align-items:center;gap:10px;border-radius:12px;padding:4px 12px;font-size:14px;font-weight:600;border:1px solid;animation:wIn .4s ease-out}
+.walert i{font-style:normal;font-size:18px;width:22px;text-align:center}
+.walert.ok{border-color:rgba(61,220,132,.35);background:rgba(61,220,132,.08);color:#7ff0b0}
+.walert.rain,.walert.ahead{border-color:rgba(79,178,255,.45);background:rgba(79,178,255,.1);color:#9fd3ff}
+.walert.ice,.walert.fog,.walert.wind{border-color:rgba(255,176,32,.5);background:rgba(255,176,32,.1);color:#ffc860}
+.walert.bad{border-color:rgba(255,43,28,.55);background:rgba(255,43,28,.12);color:#ff8a7a}
+body.sun .walert.ok{color:#0b6b37}body.sun .walert.rain,body.sun .walert.ahead{color:#0050a8}body.sun .walert.ice,body.sun .walert.fog,body.sun .walert.wind{color:#8a5200}body.sun .walert.bad{color:#b01204}
+@keyframes wIn{from{opacity:0;transform:translateY(-4px)}}
+.wsec{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:5px 0 3px}
+#wHours{position:relative;background:rgba(255,255,255,.03);border:1px solid var(--edge);border-radius:14px;padding:6px 4px 4px}
+#wHours #hours{grid-template-columns:repeat(12,minmax(0,1fr));gap:0;margin:0}
+#wHours #hours div{background:none;border-radius:0;padding:0 1px;display:flex;flex-direction:column;align-items:center}
+#wHours #hours span{font-size:12px}#wHours #hours svg{width:28px;height:28px;margin:0}#wHours #hours b{font-size:17px}
+#wCurve{display:block;width:100%;height:18px;margin:1px 0}
+#wRain{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));align-items:end;text-align:center}
+#wRain div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:32px}
+#wRain i{display:block;width:60%;max-width:18px;border-radius:3px 3px 0 0;background:rgba(79,178,255,.45)}#wRain div.hi i{background:#4fb2ff}
+#wRain span{font-size:11px;color:var(--dim)}#wRain div.hi span{color:#7fc6ff;font-weight:600}
+#wDays{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.wday{display:flex;align-items:center;justify-content:space-between;gap:4px;background:rgba(255,255,255,.035);border:1px solid var(--edge);border-radius:12px;padding:3px 8px}
+.wday span{font-size:12px;color:var(--dim);font-weight:600}.wday svg{width:30px;height:30px;flex:none}
+.wday b{font:700 17px "Inter Tight",sans-serif}.wday small{display:none}.wday em{font-style:normal;font-size:11px;color:#7fc6ff}
+/* animazioni icone */
+.wi line{stroke-linecap:round}
+.wi .ry line{stroke:#ffc23d;stroke-width:3}.wi .ry{animation:wSpin 18s linear infinite}
+.wi .cl{animation:wDrift 6s ease-in-out infinite alternate}
+.wi .dr line{stroke:#4fb2ff;stroke-width:2.6;animation:wDrop 1s linear infinite}.wi .dr line:nth-child(2){animation-delay:.33s}.wi .dr line:nth-child(3){animation-delay:.66s}
+.wi .sn circle{fill:#fff;animation:wSnow 2.4s linear infinite}.wi .sn circle:nth-child(2){animation-delay:.8s}.wi .sn circle:nth-child(3){animation-delay:1.6s}
+.wi .fg line{stroke:#c3ccd6;stroke-width:3;animation:wFog 4s ease-in-out infinite alternate}
+.wi .bo{animation:wBolt 2.6s steps(1) infinite}
+.wi .mo{animation:wGlow 4s ease-in-out infinite alternate}
+@keyframes wSpin{to{transform:rotate(360deg)}}@keyframes wDrift{from{transform:translateX(-1.5px)}to{transform:translateX(2px)}}
+@keyframes wDrop{0%{transform:translateY(-4px);opacity:0}30%{opacity:1}100%{transform:translateY(6px);opacity:0}}
+@keyframes wSnow{0%{transform:translateY(-4px);opacity:0}30%{opacity:1}100%{transform:translateY(8px);opacity:0}}
+@keyframes wFog{to{transform:translateX(5px)}}@keyframes wBolt{0%,10%{opacity:1}5%,15%,100%{opacity:.15}}@keyframes wGlow{to{opacity:.7}}
+body.lite .wi *{animation:none!important}
+body.sun .wi .cl{stroke:#9aa7b5;stroke-width:1}
+/* ===== v3.1: animazioni più morbide ===== */
+.pane.on{animation:paneIn .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes paneIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+button:active,#apps a:active,.kv:active{transform:scale(.96)}
+#alert:not([hidden]){animation:alIn .35s cubic-bezier(.2,.8,.2,1)}@keyframes alIn{from{opacity:0;transform:translate(-50%,16px)}}
+dialog[open]{animation:dlgIn .25s cubic-bezier(.2,.8,.2,1)}@keyframes dlgIn{from{opacity:0;transform:scale(.97)}}
+#tabbar button{transition:color .25s,background-color .25s,border-color .25s}
+@media(prefers-reduced-motion:reduce){.pane.on,.wi *,dialog[open]{animation:none!important}}
+
+/* ===== v3.1: OBD ===== */
+#obd{position:fixed;left:0;top:0;right:0;bottom:0;z-index:40;display:none;flex-direction:column;gap:10px;padding:10px 12px;background:radial-gradient(70% 90% at 30% 40%,#0f2030 0,transparent 70%),var(--bg)}
+#obd.on{display:flex;animation:paneIn .3s cubic-bezier(.2,.8,.2,1)}
+body.sun #obd{background:linear-gradient(180deg,#e9eef3,#d8e0e8)}
+.obh{display:flex;align-items:center;gap:10px}
+.obtitle{font:700 24px "Inter Tight",sans-serif;letter-spacing:.02em;color:var(--blue);padding:0 6px}
+.obt{display:flex;gap:4px;background:rgba(255,255,255,.04);border:1px solid var(--edge);border-radius:14px;padding:4px;flex:1}
+.obt button{flex:1;min-height:50px;border:0;border-radius:10px;background:none;color:var(--dim);font:600 17px "Inter Tight",sans-serif}
+.obt button.on{background:rgba(79,178,255,.16);color:var(--ink);box-shadow:inset 0 -3px 0 var(--blue)}
+body.sun .obt button{background:none}body.sun .obt button.on{background:#e3eefb;color:#00408a}
+.obst{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--dim);max-width:250px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.obst i{width:10px;height:10px;border-radius:50%;background:#5b6876;flex:none}.obst.on i{background:#3ddc84;box-shadow:0 0 8px #3ddc84}.obst.wait i{background:#ffb020;animation:pulse 1s infinite}.obst.err i{background:#ff2b1c}
+.obh>button{min-height:50px;padding:0 16px;border-radius:12px;border:1px solid var(--edge);background:rgba(255,255,255,.06);color:var(--ink);font:600 15px Inter,sans-serif;white-space:nowrap}
+#obConn{border-color:var(--blue)}
+.obp{display:none;flex:1;min-height:0;overflow:auto}.obp.on{display:flex;flex-direction:column;gap:10px;animation:paneIn .3s cubic-bezier(.2,.8,.2,1)}
+.obg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.obgg{position:relative;background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:8px 10px 10px;display:flex;flex-direction:column;align-items:center}
+.obgg svg{width:100%;max-width:230px;height:auto}
+.obgg .t{fill:none;stroke:#16212d;stroke-width:10;stroke-linecap:round}.obgg .f{fill:none;stroke:var(--blue);stroke-width:10;stroke-linecap:round;transition:stroke-dasharray .5s ease,stroke .4s;filter:drop-shadow(0 0 5px var(--glow))}
+body.sun .obgg .t{stroke:#d3dbe3}body.lite .obgg .f{filter:none}
+.obgg.hot .f{stroke:#ff2b1c}.obgg.cold .f{stroke:#4fb2ff}.obgg.hot b{color:#ff4a3a}
+.obgg b{position:absolute;top:58px;font:700 34px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.obgg small{position:absolute;top:100px;color:var(--dim);font-size:12px}
+.obgg span{font-weight:600;font-size:16px;margin-top:4px}
+#obWarn{display:flex;flex-direction:column;gap:6px}
+.obw{border-radius:12px;padding:8px 14px;font-weight:600;font-size:16px;border:1px solid;animation:wIn .35s ease-out}
+.obw.ok{border-color:rgba(61,220,132,.35);background:rgba(61,220,132,.08);color:#7ff0b0}.obw.info{border-color:rgba(79,178,255,.4);background:rgba(79,178,255,.08);color:#9fd3ff}
+.obw.warn{border-color:rgba(255,176,32,.5);background:rgba(255,176,32,.1);color:#ffc860}.obw.bad{border-color:rgba(255,43,28,.6);background:rgba(255,43,28,.14);color:#ff8a7a;animation:wIn .35s ease-out,pulse 1.4s 2}
+body.sun .obw.ok{color:#0b6b37}body.sun .obw.info{color:#0050a8}body.sun .obw.warn{color:#8a5200}body.sun .obw.bad{color:#b01204}
+.obc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.obcard{background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:10px 14px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.obcard span{color:var(--dim);font-size:14px}.obcard b{font:700 30px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}.obcard small{color:var(--dim);font-size:13px}
+.obcard.obbig{grid-column:span 2;grid-row:span 2}.obcard.obbig b{font-size:72px;line-height:1}
+.obbar{height:10px;border-radius:5px;background:#16212d;margin-top:10px;overflow:hidden}.obbar i{display:block;height:100%;width:0;border-radius:5px;background:linear-gradient(90deg,#3ddc84,#ffb020 50%,#ff2b1c);transition:width .6s}
+.obbar.avg i{background:var(--blue)}body.sun .obbar{background:#d3dbe3}
+.obrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.obrow button,#odList button{min-height:52px;padding:0 18px;border-radius:12px;border:1px solid var(--edge);background:rgba(255,255,255,.06);color:var(--ink);font:600 16px Inter,sans-serif}
+.obrow button:disabled{opacity:.45}
+.obnote{color:var(--dim);font-size:13px;margin:0;flex:1}
+.obmil{flex:1;font:600 18px "Inter Tight",sans-serif;padding:10px 14px;border-radius:12px;border:1px solid var(--edge);background:var(--card)}.obmil.on{color:#ffb020;border-color:rgba(255,176,32,.6)}
+#odList{display:flex;flex-direction:column;gap:8px}
+.odc{display:grid;grid-template-columns:90px 1fr auto;align-items:center;gap:12px;background:var(--card);border:1px solid var(--edge);border-left:4px solid #ffb020;border-radius:12px;padding:10px 14px;animation:wIn .35s ease-out}
+.odc.pend{border-left-color:#4fb2ff}.odc b{font:700 20px "Inter Tight",sans-serif;color:#ffb020}.odc.pend b{color:#4fb2ff}.odc span{font-size:16px}.odc em{font-style:normal;font-size:12px;color:var(--dim)}
+#obPick{position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:2}
+#obPick[hidden]{display:none}
+.obpk{width:92vw;max-width:620px;background:var(--panel);border:1px solid var(--edge);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px;max-height:90vh;overflow:auto}
+.obpk>b{font:700 20px "Inter Tight",sans-serif}
+#obPkList{display:flex;flex-direction:column;gap:6px}
+.obdev{display:flex;flex-direction:column;align-items:flex-start;min-height:56px;padding:8px 14px;border-radius:12px;border:1px solid var(--edge);background:rgba(255,255,255,.05);color:var(--ink);font:600 17px Inter,sans-serif;text-align:left}
+.obdev.likely{border-color:var(--blue)}.obdev small{font-weight:400;font-size:12px;color:var(--dim)}
+#dwat{font-size:13px;font-weight:600;color:var(--dim);margin-top:1px}#dwat.hot{color:#ff4a3a}#dwat.cold{color:#4fb2ff}
 </style>
 </head>
 <body>
 <header id="bar">
-  <div class="brand"><b>Passat B6</b><span><b id="hodo">226.000</b> km</span><small id="ver">v3.0</small></div>
+  <div class="brand"><b>Passat B6</b><span><b id="hodo">226.000</b> km</span><small id="ver">v3.1</small></div>
   <div class="clock"><span class="big" id="time">--:--</span><span id="date"></span></div>
   <div class="right">
-    <div id="wxnow"><span class="big" id="temp">--°</span><span><span id="wxd">Meteo…</span><span id="ice">Possibile ghiaccio</span></span><span id="hdrOut" hidden></span></div>
+    <div id="wxnow"><span id="wIcoS" class="wico s"></span><span class="big" id="temp">--°</span><span><span id="wxd">Meteo…</span><span id="ice">Possibile ghiaccio</span></span><span id="hdrOut" hidden></span></div>
     <button id="snd" type="button">Suoni: sì</button>
-    <button id="night" type="button">Notte: auto</button>
+    <button id="night" type="button">Tema: auto</button>
     <button id="fs" type="button">Schermo intero</button>
   </div>
 </header>
 <main>
   <section id="gauge" aria-label="Velocità">
     <div id="digi">
-      <div id="blink" hidden aria-label="frecce"><span class="bl">◀</span><span class="br">▶</span></div><div id="dspd">0</div>
-      <div class="dunit">km/h</div>
-      <div id="dbar"><i id="dbarI"></i><b id="dbarL"></b></div>
+      <div id="sring">
+        <svg id="ringSvg" viewBox="0 0 240 240" aria-hidden="true">
+          <defs>
+            <radialGradient id="rface" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#14263a"/><stop offset=".75" stop-color="#0a121c"/><stop offset="1" stop-color="#05080c"/></radialGradient>
+            <linearGradient id="rbez" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a96a3"/><stop offset=".5" stop-color="#2a323b"/><stop offset="1" stop-color="#5d6873"/></linearGradient>
+            <filter id="rglow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.2"/></filter>
+          </defs>
+          <circle class="rbez" cx="120" cy="120" r="119" fill="url(#rbez)"/>
+          <circle class="rface" cx="120" cy="120" r="116.5" fill="url(#rface)"/>
+          <path id="rTrack" fill="none" stroke-width="7" stroke-linecap="round"/>
+          <g id="rTicks"></g>
+          <path id="rFillG" class="fx" fill="none" stroke-width="9" stroke-linecap="round" pathLength="1000" stroke-dasharray="0 1000" filter="url(#rglow)"/>
+          <path id="rFill" fill="none" stroke-width="7" stroke-linecap="round" pathLength="1000" stroke-dasharray="0 1000"/>
+          <path id="rOver" fill="none" stroke-width="7" stroke-linecap="round" pathLength="1000" stroke-dasharray="0 1000"/>
+          <circle id="rTip" r="5.5" cx="-20" cy="-20"/>
+          <path id="rLim" d="M0 0 L-5 -9 L5 -9 Z" transform="translate(-50 -50)"/>
+        </svg>
+        <div id="blink" hidden aria-label="frecce"><span class="bl">◀</span><span class="br">▶</span></div>
+        <div class="rc"><div id="dspd">0</div><div class="dunit">km/h<span id="drpm" hidden></span></div><div id="dwat" hidden></div></div>
+        <div class="dlim"><span id="dlim">–</span></div>
+      </div>
+      <div id="dbar" hidden><i id="dbarI"></i><b id="dbarL"></b></div>
       <div class="drow">
-        <div class="dlim"><span id="dlim">–</span><small>limite</small></div>
         <div class="drng"><small>autonomia</small><b id="ecoR">— km</b><small>con questa guida</small></div>
+        <div class="dfuel"><small>carburante</small><b id="dfuel">—</b><div class="fb"><i id="dfuelI"></i></div></div>
       </div>
       <div id="eco" aria-label="Consumo stimato">
         <svg viewBox="0 0 160 96" aria-hidden="true">
@@ -481,15 +665,16 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
         </div>
       </div>
       <div class="pane" id="meteo">
-        <div id="hours"></div>
-        <div class="grid">
-          <div class="kv"><b id="sunr">—</b><span>alba</span></div>
-          <div class="kv"><b id="suns">—</b><span>tramonto</span></div>
-          <div class="kv"><b id="minmax">—</b><span>min / max oggi</span></div>
-          <div class="kv"><b id="feel">—</b><span>percepita</span></div>
-          <div class="kv"><b id="wind">—</b><span>vento km/h</span></div>
-          <div class="kv"><b id="hum">—</b><span>umidità</span></div>
+        <div class="wtop">
+          <div class="wcard wnow"><div id="wIco" class="wico"></div><div class="wtx"><b id="wT">--°</b><span id="wD">In attesa della posizione…</span><small>percepita <b id="feel">—</b> · min/max <b id="minmax">—</b></small></div></div>
+          <div class="wcard wwind"><svg viewBox="0 0 60 60" class="wcomp" aria-hidden="true"><circle cx="30" cy="30" r="27"/><text x="30" y="12" text-anchor="middle">N</text><g id="wArr"><path d="M30 14 L37 38 L30 33 L23 38 Z"/></g></svg><div class="wtx"><b id="wind">—</b><span>km/h vento</span><small>raffiche <b id="gust">—</b></small></div></div>
+          <div class="wcard wsun"><svg viewBox="0 0 100 52" class="warc" aria-hidden="true"><path d="M6 48 A44 44 0 0 1 94 48" class="wa"/><path d="M2 48 H98" class="wh"/><circle id="wSunDot" r="5" cx="6" cy="48"/></svg><div class="wsr"><span>alba <b id="sunr">—</b></span><span>tramonto <b id="suns">—</b></span><span>umidità <b id="hum">—</b></span></div></div>
         </div>
+        <div id="wAlerts"></div>
+        <div class="wsec">Prossime 12 ore</div>
+        <div id="wHours"><div id="hours"></div><svg id="wCurve" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"></svg><div id="wRain"></div></div>
+        <div class="wsec">Prossimi giorni</div>
+        <div id="wDays"></div>
       </div>
       <div class="pane" id="viaggio">
         <div class="grid">
@@ -575,7 +760,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <label>Prezzo carburante €/l<input id="sPrice" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done"></label>
     <div class="two">
       <label>Colore luci<select id="sCol"><option value="">Blu (originale)</option><option value="rosso">Rosso</option><option value="bianco">Bianco</option><option value="ambra">Ambra</option><option value="verde">Verde</option></select></label>
-      <label>Schermo<select id="sNight"><option value="auto">Automatico (tramonto)</option><option value="day">Sempre giorno</option><option value="night">Sempre notte</option></select></label>
+      <label>Schermo<select id="sNight"><option value="auto">Automatico (tramonto)</option><option value="day">Sempre giorno</option><option value="night">Sempre notte</option><option value="sun">Modalità Sole (chiara, alto contrasto)</option></select></label>
     </div>
     <label class="chk"><input id="sSnd" type="checkbox"> Suoni degli avvisi</label>
     <div class="two"><label>Volume avvisi<input id="sVol" type="range" min="0" max="1" step="0.1" style="min-height:44px;padding:0"></label><div class="act" style="align-self:end"><button type="button" id="sTest">Prova suono</button></div></div>
@@ -642,6 +827,35 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <div class="act"><button type="submit">Salva</button><button type="button" class="close">Annulla</button></div>
   </form>
 </dialog>
+<div id="obd" aria-label="OBD">
+  <header class="obh">
+    <b class="obtitle">OBD</b>
+    <div class="obt" role="tablist"><button type="button" data-o="mot" class="on">Motore</button><button type="button" data-o="cons">Consumo reale</button><button type="button" data-o="diag">Diagnosi</button></div>
+    <span id="obSt" class="obst off"><i></i><span id="obStT">non collegato</span></span>
+    <button type="button" id="obConn">Collega</button>
+    <button type="button" id="obClose">✕ Chiudi</button>
+  </header>
+  <div class="obp on" id="ob-mot">
+    <div class="obg" id="obGauges"></div>
+    <div id="obWarn"></div>
+  </div>
+  <div class="obp" id="ob-cons">
+    <div class="obc">
+      <div class="obcard obbig"><span>adesso</span><b id="ocI">—</b><small id="ocIU">l/100 km</small><div class="obbar"><i id="ocIB"></i></div></div>
+      <div class="obcard obbig"><span>media del viaggio</span><b id="ocA">—</b><small>l/100 km</small><div class="obbar avg"><i id="ocAB"></i></div></div>
+      <div class="obcard"><span>litri usati</span><b id="ocL">0,00</b></div>
+      <div class="obcard"><span>km percorsi</span><b id="ocK">0,0</b></div>
+      <div class="obcard"><span>costo del viaggio</span><b id="ocE">0,00 €</b></div>
+      <div class="obcard"><span>al minimo</span><b id="ocH">—</b><small>l/h</small></div>
+    </div>
+    <div class="obrow"><button type="button" id="ocReset">Azzera viaggio OBD</button><p id="ocNote" class="obnote">Calcolato dalla centralina mentre guidi. Prezzo del gasolio dalle Impostazioni auto.</p></div>
+  </div>
+  <div class="obp" id="ob-diag">
+    <div class="obrow"><div id="odMil" class="obmil">Spia motore: —</div><button type="button" id="odRead">Leggi errori</button><button type="button" id="odClear">Cancella errori</button></div>
+    <div id="odList"><p class="obnote">Tocca "Leggi errori" con il quadro acceso.</p></div>
+  </div>
+  <div id="obPick" hidden><div class="obpk"><b>Scegli l'adattatore OBD</b><p class="obnote" id="obPkTxt">Prima associa l'ELM327 nelle impostazioni Bluetooth dello stereo (PIN 1234 oppure 0000), poi sceglilo qui.</p><div id="obPkList"></div><div class="obrow"><button type="button" id="obBt">Impostazioni Bluetooth</button><button type="button" id="obPkX">Annulla</button></div></div></div>
+</div>
 <div id="adas" aria-label="Camera ADAS">
   <canvas id="camC"></canvas>
   <div id="camMsg">Avvio della telecamera…</div>
@@ -673,7 +887,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='3.0';
+var PAGE_VER='3.1';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -702,7 +916,7 @@ $('ticks').innerHTML=t;
 let speed=0,limit=null,wasOver=false;
 function setSpeed(k){
   speed=Math.max(0,Math.round(k));
-  $('spd').textContent=speed;$('dspd').textContent=speed;$('dbarI').style.width=Math.min(100,speed/(limit?Math.max(limit*1.3,60):160)*100)+'%';$('digi').classList.toggle('over',limit!=null&&speed>limit+3);var cs=document.getElementById('camSpd');if(cs)cs.textContent=speed;
+  $('spd').textContent=speed;ringKick();$('dbarI').style.width=Math.min(100,speed/(limit?Math.max(limit*1.3,60):160)*100)+'%';$('digi').classList.toggle('over',limit!=null&&speed>limit+3);var cs=document.getElementById('camSpd');if(cs)cs.textContent=speed;
   $('needle').style.transform=`rotate(${ang(speed)}deg)`;
   const over=limit!=null&&speed>limit+3;
   $('gauge').classList.toggle('over',over);
@@ -710,6 +924,28 @@ function setSpeed(k){
   wasOver=over;
   try{ecoTick(k)}catch(e){}
 }
+/* ---------- v3.1: tachimetro ad anello stile quadro digitale, valori animati in modo fluido ---------- */
+const RMAX=220,rA=v=>(-130+260*Math.max(0,Math.min(RMAX,v))/RMAX)*Math.PI/180,rP=(r,v)=>[120+r*Math.sin(rA(v)),120-r*Math.cos(rA(v))];
+{const a=rP(104,0),b=rP(104,RMAX),d=`M${a[0].toFixed(1)} ${a[1].toFixed(1)} A104 104 0 1 1 ${b[0].toFixed(1)} ${b[1].toFixed(1)}`;['rTrack','rFill','rFillG','rOver'].forEach(i=>$(i).setAttribute('d',d));
+ let t='';for(let v=0;v<=RMAX;v+=10){const mj=v%20===0,p1=rP(mj?86:90,v),p2=rP(95,v);t+=`<line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" class="${mj?'mj':'mn'}"/>`;
+  if(v%40===0){const q=rP(73,v);t+=`<text x="${q[0].toFixed(1)}" y="${(q[1]+4).toFixed(1)}" text-anchor="middle">${v}</text>`}}
+ $('rTicks').innerHTML=t;}
+let ringShown=0,ringRaf=0;
+function ringDraw(){ringRaf=0;const tgt=speed,d=tgt-ringShown;ringShown=Math.abs(d)<.3?tgt:ringShown+d*.14;
+  const v=ringShown,u=Math.min(1,v/RMAX)*1000,lim=limit,ov=lim!=null&&v>lim;
+  $('rFill').setAttribute('stroke-dasharray',`${u.toFixed(1)} 1000`);$('rFillG').setAttribute('stroke-dasharray',`${u.toFixed(1)} 1000`);
+  if(ov){const l=lim/RMAX*1000;$('rOver').setAttribute('stroke-dasharray',`0 ${l.toFixed(1)} ${(u-l).toFixed(1)} 1000`)}else $('rOver').setAttribute('stroke-dasharray','0 1000');
+  const tp=rP(104,v);$('rTip').setAttribute('cx',tp[0].toFixed(1));$('rTip').setAttribute('cy',tp[1].toFixed(1));$('rTip').style.opacity=v>.5?1:0;
+  $('dspd').textContent=Math.round(v);
+  if(ringShown!==tgt)ringRaf=requestAnimationFrame(ringDraw);}
+function ringKick(){if(!ringRaf)ringRaf=requestAnimationFrame(ringDraw)}
+function ringLim(){const el=$('rLim');if(limit==null){el.style.opacity=0;return}const p=rP(111,limit);el.style.opacity=1;el.setAttribute('transform',`translate(${p[0].toFixed(1)} ${p[1].toFixed(1)}) rotate(${(rA(limit)*180/Math.PI).toFixed(1)})`)}
+function clusterTick(){const ci=canLast&&canLast.info,okc=ci&&Date.now()-ci.at<10000;
+  $('drpm').hidden=!okc;if(okc)$('drpm').textContent=' · '+ci.rpm+' giri';
+  let lv=okc&&ci.fuelL>0?ci.fuelL:(fuel.level!=null?Math.max(0,fuel.level):(demoOn?car.tank*.6:null));
+  $('dfuel').textContent=lv==null?'—':Math.round(lv)+' l';$('dfuelI').style.width=lv==null?'0':Math.min(100,lv/car.tank*100)+'%';
+  $('dfuelI').parentNode.classList.toggle('low',lv!=null&&lv<car.tank*.12)}
+setInterval(()=>{try{clusterTick()}catch(e){}},1000);
 /* ---------- Consumo stimato: fisica semplice da velocità e accelerazione GPS, tarata sul consumo reale ---------- */
 let ecoT=0,ecoV=0,ecoA=0,ecoRate=0,ecoRec=load('passat-eco-rec',null),ecoRecD=null,ecoSaved=0;
 function ecoRaw(v,a){const m=1625,P=Math.min(103000,m*a*v+0.5*1.2*0.64*v*v*v+0.012*m*9.81*v),idle=0.8/3600; // W: accelerazione + aria + rotolamento
@@ -730,7 +966,7 @@ function ecoTick(k){
   const v=Math.max(0,k)/3.6;ecoT=now;
   if(!(dt>0&&dt<10)){ecoV=v;return}
   const a0=Math.max(-4,Math.min(4,(v-ecoV)/dt));ecoV=v;ecoA+=(a0-ecoA)*Math.min(1,dt/1.2);const a=ecoA;
-  const rate=ecoRaw(v,a)*ecoK(v*3.6);ecoRate=ecoRate?ecoRate+(rate-ecoRate)*Math.min(1,dt/1):rate;
+  let rate=ecoRaw(v,a)*ecoK(v*3.6);{const ob=typeof obdFuelRate==='function'?obdFuelRate():null;if(ob!=null&&!demoOn)rate=ob/3600}ecoRate=ecoRate?ecoRate+(rate-ecoRate)*Math.min(1,dt/1):rate;
   if(typeof trip!=='undefined'&&!demoOn){trip.ecoL=(trip.ecoL||0)+rate*dt;trip.ecoKm=(trip.ecoKm||0)+v*dt/1000}
   if(demoOn){ecoD.l+=rate*dt;ecoD.km+=v*dt/1000}
   if(v>1.5){const dkm=v*dt/1000,inst=Math.min(40,rate/v*100000),base=typeof useCons==='function'?useCons():6.5;
@@ -758,7 +994,7 @@ function rangeKm(){const lv=fuel.level!=null?Math.max(0,fuel.level):(demoOn?car.
 function updRange(){if(typeof fuel==='undefined')return;const k=rangeKm();$('ecoR').textContent=k==null?'— km':k+' km';if(fuel.level!=null)$('range').textContent=k+' km'}
 function setLimit(v){
   limit=v;
-  $('limT').textContent=v==null?'–':v;$('dlim').textContent=v==null?'–':v;$('digi').classList.toggle('nolim',v==null);$('dbarL').style.left=v==null?'-10px':(v/Math.max(v*1.3,60)*100)+'%';
+  $('limT').textContent=v==null?'–':v;$('dlim').textContent=v==null?'–':v;$('digi').classList.toggle('nolim',v==null);$('dbarL').style.left=v==null?'-10px':(v/Math.max(v*1.3,60)*100)+'%';try{ringLim();ringKick()}catch(e){}
   $('lim').style.opacity=v==null?.35:1;
 }
 setLimit(null);setSpeed(0);
@@ -794,10 +1030,11 @@ const ic={
  tyre:`<svg viewBox="0 0 24 24" ${st}><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/></svg>`,
  camera:`<svg viewBox="0 0 24 24" ${st}><rect x="2" y="7" width="15" height="11" rx="2"/><path d="M17 11l5-3v9l-5-3z"/></svg>`,
  music:`<svg viewBox="0 0 24 24" ${st}><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>`,
- play:`<svg viewBox="0 0 24 24" ${st}><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z" style="fill:var(--blue)"/></svg>`
+ play:`<svg viewBox="0 0 24 24" ${st}><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z" style="fill:var(--blue)"/></svg>`,
+ obd:`<svg viewBox="0 0 24 24" ${st}><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.6"/><path d="M6.5 12.5l1 .6M12 8.5v1.2M17.5 12.5l-1 .6"/></svg>`
 };
-const apps=[['Maps','https://www.google.com/maps','maps'],['Camera','#','camera'],['Radio','#','radio'],['Spotify','https://open.spotify.com','music'],['YouTube','https://music.youtube.com','play']];
-const LOCAL=['radio','camera'];
+const apps=[['Maps','https://www.google.com/maps','maps'],['Camera','#','camera'],['OBD','#','obd'],['Radio','#','radio'],['Spotify','https://open.spotify.com','music'],['YouTube','https://music.youtube.com','play']];
+const LOCAL=['radio','camera','obd'];
 $('apps').innerHTML=apps.map(([n,u,i])=>`<a href="${u}" ${LOCAL.includes(i)?`id="${i}Btn"`:'target="_blank" rel="noopener"'}>${ic[i]}${n}${i==='radio'?'<span class="gear">cambia</span>':''}</a>`).join('');
 
 /* App dello stereo (radio FM): si aprono con un intent Android.
@@ -847,11 +1084,11 @@ const ENGINES=[
 ];
 let car=Object.assign({eng:'2.0 TDI 140 CV',cons:6.5,tank:70,price:1.70,odo:226000},load('passat-car',{}));
 const fmtKm=x=>String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
-const NL={auto:'Notte: auto',day:'Notte: no',night:'Notte: sì'};
+const NL={auto:'Tema: auto',day:'Tema: scuro',night:'Tema: notte',sun:'Tema: Sole'};
 function applyLook(){_blue=null;$('snd').textContent=car.sound===false?'Suoni: no':'Suoni: sì';$('snd').classList.toggle('off',car.sound===false);document.body.classList.toggle('lite',!!(car.lite||perfLite));if(car.col)document.body.setAttribute('data-c',car.col);else document.body.removeAttribute('data-c');$('night').textContent=NL[car.night||'auto'];nightCheck(new Date())}
 $('snd').addEventListener('click',()=>{car.sound=car.sound===false;store('passat-car',car);applyLook();if(car.sound&&window.__beep)window.__beep('info')});
 $('sTest').addEventListener('click',()=>{const o=car.vol,os=car.sound;car.vol=+$('sVol').value;car.sound=true;if(window.__beep)window.__beep('coll');car.vol=o;car.sound=os});
-$('night').addEventListener('click',()=>{const o=['auto','night','day'];car.night=o[(o.indexOf(car.night||'auto')+1)%3];store('passat-car',car);applyLook()});
+$('night').addEventListener('click',()=>{const o=['auto','sun','night','day'];car.night=o[(o.indexOf(car.night||'auto')+1)%4];store('passat-car',car);applyLook()});
 let fuel=Object.assign({level:null,fills:[]},load('passat-fuel',{}));
 const n1=(x,d=1)=>Number(x).toFixed(d).replace('.',',');
 function realCons(){
@@ -1379,53 +1616,72 @@ function carRear(x,y,s,col,stroke){ // veicolo generico visto da dietro
 }
 const ME=`<g transform="translate(180 147) scale(.56)">
   <defs>
-    <linearGradient id="bp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4e8ec"/><stop offset=".18" stop-color="#b9c0c7"/><stop offset=".5" stop-color="#848c94"/><stop offset=".8" stop-color="#656d75"/><stop offset="1" stop-color="#4a5158"/></linearGradient>
-    <linearGradient id="bs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset=".18" stop-color="#000" stop-opacity="0"/><stop offset=".82" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient>
-    <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3a4a"/><stop offset=".55" stop-color="#121a24"/><stop offset="1" stop-color="#070b10"/></linearGradient>
-    <linearGradient id="tl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a3c"/><stop offset=".5" stop-color="#d0160c"/><stop offset="1" stop-color="#7a0905"/></linearGradient>
-    <linearGradient id="cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#aeb6be"/><stop offset=".55" stop-color="#5d656d"/><stop offset="1" stop-color="#e7ebee"/></linearGradient>
-    <radialGradient id="ring" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd2c4"/><stop offset=".35" stop-color="#ff4a2c"/><stop offset=".7" stop-color="#b8120a"/><stop offset="1" stop-color="#ff6a4a"/></radialGradient>
+    <linearGradient id="bp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef1f4"/><stop offset=".12" stop-color="#c3cad1"/><stop offset=".42" stop-color="#8e979f"/><stop offset=".7" stop-color="#6c747c"/><stop offset="1" stop-color="#454c53"/></linearGradient>
+    <linearGradient id="bs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".14" stop-color="#000" stop-opacity=".08"/><stop offset=".5" stop-color="#fff" stop-opacity=".06"/><stop offset=".86" stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient>
+    <linearGradient id="bl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b636b"/><stop offset=".5" stop-color="#3a4148"/><stop offset="1" stop-color="#22272c"/></linearGradient>
+    <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b5d70"/><stop offset=".35" stop-color="#1b2735"/><stop offset="1" stop-color="#05080c"/></linearGradient>
+    <linearGradient id="tl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6a4a"/><stop offset=".45" stop-color="#c8140b"/><stop offset="1" stop-color="#5e0703"/></linearGradient>
+    <linearGradient id="cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#b4bcc4"/><stop offset=".55" stop-color="#59616a"/><stop offset="1" stop-color="#eef1f4"/></linearGradient>
+    <radialGradient id="lens" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="#ffd9cc"/><stop offset=".3" stop-color="#ff5a36"/><stop offset=".75" stop-color="#a50f08"/><stop offset="1" stop-color="#ff7a5a"/></radialGradient>
+    <radialGradient id="amb" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff3c4"/><stop offset=".45" stop-color="#ffb020"/><stop offset="1" stop-color="#c46a00"/></radialGradient>
+    <linearGradient id="tire" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#050607"/><stop offset=".5" stop-color="#1c2025"/><stop offset="1" stop-color="#050607"/></linearGradient>
     <filter id="lg" x="-60%" y="-120%" width="220%" height="340%"><feGaussianBlur stdDeviation="5"/></filter>
+    <filter id="sh" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="4"/></filter>
   </defs>
-  <ellipse cx="0" cy="2" rx="112" ry="9" fill="#000" opacity=".75"/>
-  <!-- gomme -->
-  <rect x="-92" y="-22" width="26" height="24" rx="5" fill="#0a0c0f"/><rect x="66" y="-22" width="26" height="24" rx="5" fill="#0a0c0f"/>
+  <!-- ombra a terra e riflesso dei fanali sull'asfalto -->
+  <ellipse cx="0" cy="3" rx="122" ry="11" fill="#000" opacity=".8" filter="url(#sh)"/>
+  <ellipse class="fx gr" cx="0" cy="8" rx="96" ry="6" fill="#ff2b1c" opacity=".12" filter="url(#lg)"/>
+  <!-- gomme posteriori -->
+  <rect x="-96" y="-26" width="30" height="28" rx="6" fill="url(#tire)"/><rect x="66" y="-26" width="30" height="28" rx="6" fill="url(#tire)"/>
+  <path d="M-94 -20 h26 M-94 -13 h26 M-94 -6 h26 M68 -20 h26 M68 -13 h26 M68 -6 h26" stroke="#2a2f35" stroke-width="1.2"/>
   <!-- specchietti -->
-  <path d="M-96 -92 Q-104 -92 -104 -84 L-102 -78 Q-100 -74 -92 -76 L-84 -80 Z" fill="url(#bp)"/><path d="M96 -92 Q104 -92 104 -84 L102 -78 Q100 -74 92 -76 L84 -80 Z" fill="url(#bp)"/>
-  <!-- abitacolo: montanti e tetto -->
-  <path d="M-80 -86 Q-74 -122 -54 -132 Q-40 -137 0 -137 Q40 -137 54 -132 Q74 -122 80 -86 Z" fill="url(#bp)"/>
-  <!-- lunotto -->
-  <path d="M-66 -88 Q-60 -116 -46 -124 Q-34 -128 0 -128 Q34 -128 46 -124 Q60 -116 66 -88 Q0 -84 -66 -88 Z" fill="url(#gl)"/>
-  <path d="M-52 -96 Q-44 -116 -30 -121 L-14 -121 Q-36 -110 -40 -94 Z" fill="#fff" opacity=".08"/>
-  <rect x="-20" y="-126" width="40" height="3" rx="1.5" fill="#ff2b1c" opacity=".9"/>
-  <!-- carrozzeria: spalle, terzo volume e paraurti -->
-  <path d="M-104 -60 Q-106 -80 -96 -86 Q-60 -92 0 -92 Q60 -92 96 -86 Q106 -80 104 -60 L102 -26 Q101 -14 90 -12 L-90 -12 Q-101 -14 -102 -26 Z" fill="url(#bp)"/>
-  <path d="M-104 -60 Q-106 -80 -96 -86 Q-60 -92 0 -92 Q60 -92 96 -86 Q106 -80 104 -60 L102 -26 Q101 -14 90 -12 L-90 -12 Q-101 -14 -102 -26 Z" fill="url(#bs)"/>
-  <!-- spoiler del baule e linee del cofano -->
-  <path d="M-62 -86 Q0 -90 62 -86" stroke="#f2f5f8" stroke-opacity=".7" stroke-width="1.6" fill="none"/>
-  <path d="M-64 -84 L-62 -48 Q-61 -42 -54 -42 L54 -42 Q61 -42 62 -48 L64 -84" stroke="#3a4148" stroke-width="1.3" fill="none"/>
-  <!-- fanali B6: elemento esterno sulla fiancata + interno sul baule, due anelli per lato -->
+  <path d="M-97 -94 Q-110 -95 -111 -86 L-109 -79 Q-106 -75 -97 -78 L-86 -83 Z" fill="url(#bp)"/><path d="M97 -94 Q110 -95 111 -86 L109 -79 Q106 -75 97 -78 L86 -83 Z" fill="url(#bp)"/>
+  <path d="M-109 -82 L-97 -80" stroke="#ffb020" stroke-width="1.4" opacity=".55"/><path d="M109 -82 L97 -80" stroke="#ffb020" stroke-width="1.4" opacity=".55"/>
+  <!-- tetto, montanti e antenna -->
+  <path d="M-82 -88 Q-77 -122 -57 -134 Q-42 -140 0 -140 Q42 -140 57 -134 Q77 -122 82 -88 Z" fill="url(#bp)"/>
+  <path d="M-82 -88 Q-77 -122 -57 -134 Q-42 -140 0 -140 Q42 -140 57 -134 Q77 -122 82 -88 Z" fill="url(#bs)"/>
+  <path d="M30 -139 L36 -150" stroke="#1a1e22" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- lunotto con riflesso e resistenze -->
+  <path d="M-67 -90 Q-62 -118 -48 -127 Q-35 -131 0 -131 Q35 -131 48 -127 Q62 -118 67 -90 Q0 -86 -67 -90 Z" fill="url(#gl)" stroke="#0a0d10" stroke-width="1.2"/>
+  <path d="M-56 -96 Q-48 -118 -32 -124 L-12 -124 Q-38 -112 -44 -94 Z" fill="#fff" opacity=".10"/>
+  <path d="M-58 -100 Q0 -103 58 -100 M-60 -105 Q0 -108 60 -105 M-61 -110 Q0 -113 61 -110 M-60 -115 Q0 -118 60 -115" stroke="#9fb3c8" stroke-width=".5" opacity=".18" fill="none"/>
+  <rect class="tb" x="-18" y="-129" width="36" height="3" rx="1.5" fill="#8a1208"/>
+  <!-- fiancate posteriori (spalle) e terzo volume -->
+  <path d="M-106 -58 Q-108 -80 -98 -87 Q-62 -94 0 -94 Q62 -94 98 -87 Q108 -80 106 -58 L104 -28 Q103 -15 91 -13 L-91 -13 Q-103 -15 -104 -28 Z" fill="url(#bp)"/>
+  <path d="M-106 -58 Q-108 -80 -98 -87 Q-62 -94 0 -94 Q62 -94 98 -87 Q108 -80 106 -58 L104 -28 Q103 -15 91 -13 L-91 -13 Q-103 -15 -104 -28 Z" fill="url(#bs)"/>
+  <!-- bordo del baule con piccolo spoiler integrato e riflesso -->
+  <path d="M-66 -88 Q0 -93 66 -88 L68 -84 Q0 -89 -68 -84 Z" fill="#f6f8fa" opacity=".75"/>
+  <path d="M-96 -80 Q0 -86 96 -80" stroke="#fff" stroke-opacity=".22" stroke-width="5" fill="none"/>
+  <!-- linee del portellone -->
+  <path d="M-66 -84 L-64 -50 Q-63 -43 -56 -43 L56 -43 Q63 -43 64 -50 L66 -84" stroke="#2f363d" stroke-width="1.3" fill="none"/>
+  <!-- fanali B6: parte esterna sulla fiancata + parte interna sul baule -->
   <g id="tlL">
-    <path d="M-102 -74 Q-100 -82 -92 -82 L-64 -80 L-64 -60 L-98 -58 Q-103 -60 -102 -66 Z" fill="url(#tl)" stroke="#3b0805" stroke-width="1"/>
-    <path d="M-63 -80 L-40 -79 Q-36 -79 -36 -75 L-36 -64 Q-36 -61 -40 -61 L-63 -60 Z" fill="url(#tl)" stroke="#3b0805" stroke-width="1"/>
-    <circle cx="-91" cy="-70" r="7" fill="#7a0905" stroke="#ff9a80" stroke-width="2.2"/><circle cx="-91" cy="-70" r="2.6" fill="#ffd6c8"/>
-    <circle cx="-74" cy="-70" r="7" fill="#7a0905" stroke="#ff9a80" stroke-width="2.2"/><circle cx="-74" cy="-70" r="2.6" fill="#ffd6c8"/>
-    <circle cx="-50" cy="-70" r="6.5" fill="#5a0704" stroke="#ff9a80" stroke-width="2"/><circle cx="-50" cy="-70" r="3" fill="#f2f4f6"/>
-    <path d="M-100 -79 L-66 -78" stroke="#fff" stroke-opacity=".35" stroke-width="1.2"/>
+    <path d="M-104 -73 Q-102 -83 -93 -83 L-66 -81 L-66 -59 L-99 -57 Q-105 -59 -104 -66 Z" fill="url(#tl)" stroke="#2a0402" stroke-width="1.2"/>
+    <path d="M-65 -81 L-42 -80 Q-37 -80 -37 -75 L-37 -64 Q-37 -60 -42 -60 L-65 -59 Z" fill="url(#tl)" stroke="#2a0402" stroke-width="1.2"/>
+    <circle cx="-92" cy="-70" r="8" fill="url(#lens)" stroke="#e7d2cc" stroke-width="1.6"/><circle cx="-92" cy="-70" r="3" fill="#ffe4da" class="tc"/>
+    <circle cx="-75" cy="-70" r="8" fill="url(#lens)" stroke="#e7d2cc" stroke-width="1.6"/><circle cx="-75" cy="-70" r="3" fill="#ffe4da" class="tc"/>
+    <circle class="ind" cx="-51" cy="-70" r="6.5" fill="#3b2a12" stroke="#d9dde1" stroke-width="1.6"/>
+    <path d="M-101 -80 L-68 -79" stroke="#fff" stroke-opacity=".45" stroke-width="1.2"/>
+    <path d="M-63 -79 L-41 -78" stroke="#fff" stroke-opacity=".35" stroke-width="1"/>
   </g>
-  <use href="#tlL" transform="scale(-1 1)"/>
-  <ellipse class="fx" cx="-74" cy="-70" rx="34" ry="11" fill="#ff2b1c" opacity=".55" filter="url(#lg)"/>
-  <ellipse class="fx" cx="74" cy="-70" rx="34" ry="11" fill="#ff2b1c" opacity=".55" filter="url(#lg)"/>
+  <g transform="scale(-1 1)"><use href="#tlL"/></g>
+  <ellipse class="fx tg" cx="-75" cy="-70" rx="36" ry="12" fill="#ff2b1c" opacity=".45" filter="url(#lg)"/>
+  <ellipse class="fx tg" cx="75" cy="-70" rx="36" ry="12" fill="#ff2b1c" opacity=".45" filter="url(#lg)"/>
+  <ellipse class="fx igL" cx="-51" cy="-70" rx="14" ry="10" fill="#ffb020" opacity="0" filter="url(#lg)"/>
+  <ellipse class="fx igR" cx="51" cy="-70" rx="14" ry="10" fill="#ffb020" opacity="0" filter="url(#lg)"/>
   <!-- cromatura sul portellone -->
-  <rect x="-35" y="-68" width="70" height="5" rx="2.5" fill="url(#cr)" stroke="#2f353b" stroke-width=".8"/>
-  <!-- vano targa, targa vuota -->
-  <path d="M-30 -64 L30 -64 L28 -44 L-28 -44 Z" fill="#5c646c" opacity=".55"/>
-  <rect x="-24" y="-60" width="48" height="12" rx="1.5" fill="#f1f3f5"/><rect x="-24" y="-60" width="5" height="12" rx="1" fill="#1f4fa8"/>
-  <!-- paraurti: linea, catarifrangenti e fascia bassa -->
-  <path d="M-100 -40 Q0 -36 100 -40" stroke="#f2f5f8" stroke-opacity=".45" stroke-width="1.2" fill="none"/>
-  <rect x="-96" y="-34" width="14" height="4" rx="2" fill="#a00d07"/><rect x="82" y="-34" width="14" height="4" rx="2" fill="#a00d07"/>
-  <path d="M-92 -24 Q0 -20 92 -24 L90 -14 Q0 -11 -90 -14 Z" fill="#1b1f24"/>
-  <ellipse cx="-62" cy="-15" rx="7" ry="3" fill="#0a0c0f" stroke="#6b737b" stroke-width="1"/>
+  <rect x="-34" y="-69" width="68" height="4.5" rx="2.2" fill="url(#cr)" stroke="#2f353b" stroke-width=".7"/>
+  <!-- vano targa (targa vuota, senza numeri) e luci targa -->
+  <path d="M-31 -63 L31 -63 L29 -44 L-29 -44 Z" fill="#4d555d" opacity=".6"/>
+  <rect x="-25" y="-59" width="50" height="12.5" rx="1.6" fill="#eef0f2" stroke="#9aa2aa" stroke-width=".6"/><rect x="-25" y="-59" width="5.5" height="12.5" rx="1" fill="#1f4fa8"/>
+  <rect x="-14" y="-63" width="6" height="1.6" fill="#fffbe8" opacity=".8"/><rect x="8" y="-63" width="6" height="1.6" fill="#fffbe8" opacity=".8"/>
+  <!-- paraurti -->
+  <path d="M-103 -41 Q0 -36 103 -41" stroke="#f4f7fa" stroke-opacity=".5" stroke-width="1.3" fill="none"/>
+  <path d="M-104 -38 Q0 -33 104 -38 L103 -30 Q0 -26 -103 -30 Z" fill="#000" opacity=".12"/>
+  <rect x="-98" y="-34" width="15" height="4" rx="2" fill="#8d0b05" stroke="#ff6a4a" stroke-opacity=".4" stroke-width=".6"/><rect x="83" y="-34" width="15" height="4" rx="2" fill="#8d0b05" stroke="#ff6a4a" stroke-opacity=".4" stroke-width=".6"/>
+  <path d="M-94 -25 Q0 -21 94 -25 L92 -14 Q0 -11 -92 -14 Z" fill="url(#bl)"/>
+  <path d="M-60 -22 h120" stroke="#111" stroke-width=".8" opacity=".6"/>
+  <ellipse cx="-64" cy="-15" rx="8" ry="3.2" fill="#07090b" stroke="#9aa2aa" stroke-width="1.1"/>
 </g>`;
 $('me').innerHTML=ME;
 /* strada in prospettiva su canvas, allineata alla Passat (viewBox 360x150, ancorata in basso al centro) */
@@ -1447,18 +1703,18 @@ function roadFrame(ts){
   // cielo
   X.setTransform(dpr,0,0,dpr,0,0);
   const HZ=oy+H0*sc;
-  let g=X.createLinearGradient(0,0,0,HZ);g.addColorStop(0,'#02040a');g.addColorStop(1,'#0e1b2a');X.fillStyle=g;X.fillRect(0,0,W,HZ+1);
-  g=X.createLinearGradient(0,HZ,0,H);g.addColorStop(0,'#070b10');g.addColorStop(1,'#04070a');X.fillStyle=g;X.fillRect(0,HZ,W,H-HZ);
+  const DAY=document.body.classList.contains('sun');let g=X.createLinearGradient(0,0,0,HZ);g.addColorStop(0,DAY?'#7fb3e0':'#02040a');g.addColorStop(1,DAY?'#d9e8f5':'#0e1b2a');X.fillStyle=g;X.fillRect(0,0,W,HZ+1);
+  g=X.createLinearGradient(0,HZ,0,H);g.addColorStop(0,DAY?'#9fb0bf':'#070b10');g.addColorStop(1,DAY?'#7d8b98':'#04070a');X.fillStyle=g;X.fillRect(0,HZ,W,H-HZ);
   g=X.createRadialGradient(W/2-curv*60*sc,HZ,0,W/2,HZ,W*.55);g.addColorStop(0,blue+'40');g.addColorStop(1,'transparent');X.fillStyle=g;X.fillRect(0,0,W,H);
   X.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy);
   // montagne in lontananza (parallasse con la curva)
-  const par=-curv*40;X.fillStyle='#0a121c';X.beginPath();X.moveTo(-400,H0+1);
+  const par=-curv*40;X.fillStyle=DAY?'#8ea4b8':'#0a121c';X.beginPath();X.moveTo(-400,H0+1);
   for(let i=-400;i<=760;i+=40){X.lineTo(i+par,H0-4-Math.abs(Math.sin(i*.013))*9-Math.abs(Math.sin(i*.031))*4)}X.lineTo(760,H0+1);X.fill();
-  X.fillStyle='#0d1824';X.beginPath();X.moveTo(-400,H0+1);for(let i=-400;i<=760;i+=30){X.lineTo(i+par*1.6,H0-1-Math.abs(Math.sin(i*.021+1))*5)}X.lineTo(760,H0+1);X.fill();
+  X.fillStyle=DAY?'#a7b9c9':'#0d1824';X.beginPath();X.moveTo(-400,H0+1);for(let i=-400;i<=760;i+=30){X.lineTo(i+par*1.6,H0-1-Math.abs(Math.sin(i*.021+1))*5)}X.lineTo(760,H0+1);X.fill();
   // asfalto
   const T0=.004,steps=24;
   X.beginPath();for(let i=0;i<=steps;i++){const t=T0+(1.15-T0)*i/steps;X[i?'lineTo':'moveTo'](xw(-3.6,t),y(t))}for(let i=steps;i>=0;i--){const t=T0+(1.15-T0)*i/steps;X.lineTo(xw(3.6,t),y(t))}X.closePath();
-  g=X.createLinearGradient(0,H0,0,H1);g.addColorStop(0,'#0c1219');g.addColorStop(1,'#1c252f');X.fillStyle=g;X.fill();
+  g=X.createLinearGradient(0,H0,0,H1);g.addColorStop(0,DAY?'#5d6873':'#0c1219');g.addColorStop(1,DAY?'#46505a':'#1c252f');X.fillStyle=g;X.fill();
   const v=Math.max(speed,0);phase=(phase+v/3.6*dt*.9)%14;
   // corsia: la Passat si sposta, le linee restano sulla strada
   const off=lanes&&lanes.off!=null?Math.max(-.6,Math.min(.6,lanes.off)):0;
@@ -1466,10 +1722,10 @@ function roadFrame(ts){
   function strip(lx,w,col,dash,ph){
     X.fillStyle=col;
     if(!dash){X.beginPath();for(let i=0;i<=steps;i++){const t=T0+(1.15-T0)*i/steps;X[i?'lineTo':'moveTo'](xw(lx-w,t),y(t))}for(let i=steps;i>=0;i--){const t=T0+(1.15-T0)*i/steps;X.lineTo(xw(lx+w,t),y(t))}X.fill();return}
-    for(let D=K-(ph||phase);D<240;D+=14){const t1=K/Math.max(D,.5),t2=K/(D+6);if(t2>1.2)continue;const a=Math.min(t1,1.2);
+    for(let D=K-(ph||phase);D<240;D+=14){if(D+6<=.5)continue;const t1=K/Math.max(D,.5),t2=K/(D+6);if(t2>1.2)continue;const a=Math.min(t1,1.2);
       X.beginPath();X.moveTo(xw(lx-w,t2),y(t2));X.lineTo(xw(lx+w,t2),y(t2));X.lineTo(xw(lx+w,a),y(a));X.lineTo(xw(lx-w,a),y(a));X.fill();}
   }
-  strip(-3,.05,'rgba(210,220,230,.45)',false);strip(3,.05,'rgba(210,220,230,.45)',false);
+  strip(-3,.05,DAY?'rgba(255,255,255,.9)':'rgba(210,220,230,.45)',false);strip(3,.05,DAY?'rgba(255,255,255,.9)':'rgba(210,220,230,.45)',false);
   // percorso davanti alla Passat (tappeto), rosso se c'è pericolo davanti
   const danger=Date.now()<warnUntil&&/vicino/.test(lastWarn)&&!/Pedone/.test(lastWarn);
   let frontT=.12;for(const d of shown)if(d.cls!=='person'&&Math.abs(d.lx)<.9)frontT=Math.max(frontT,d.t);
@@ -1681,34 +1937,91 @@ showCar();showPark();showMaint();showHist();applyLook();
 const WMO={0:'Sereno',1:'Quasi sereno',2:'Parz. nuvoloso',3:'Coperto',45:'Nebbia',48:'Nebbia gelata',51:'Pioviggine',53:'Pioviggine',55:'Pioviggine forte',56:'Pioviggine gelata',57:'Pioviggine gelata',61:'Pioggia debole',63:'Pioggia',65:'Pioggia forte',66:'Pioggia gelata',67:'Pioggia gelata',71:'Neve debole',73:'Neve',75:'Neve forte',77:'Nevischio',80:'Rovesci',81:'Rovesci',82:'Rovesci forti',85:'Rovesci di neve',86:'Rovesci di neve',95:'Temporale',96:'Temporale e grandine',99:'Temporale e grandine'};
 const SHORT={0:'Sole',1:'Sole',2:'Nuvole',3:'Coperto',45:'Nebbia',48:'Nebbia',51:'Pioggia',53:'Pioggia',55:'Pioggia',61:'Pioggia',63:'Pioggia',65:'Pioggia',66:'Gelo',67:'Gelo',71:'Neve',73:'Neve',75:'Neve',77:'Neve',80:'Rovesci',81:'Rovesci',82:'Rovesci',85:'Neve',86:'Neve',95:'Temporale',96:'Temporale',99:'Temporale'};
 var lastWx=0,sun=null,wxElev=null;
+/* v3.1: icone meteo animate (SVG) */
+function wxKind(c){return c<=1?'sun':c===2?'part':c===3?'cloud':c<=48?'fog':(c>=71&&c<=77)||c===85||c===86?'snow':c>=95?'storm':'rain'}
+function wxIco(c,day){const k=wxKind(c==null?3:c),cl=(f)=>`<path class="cl" d="M18 44 Q8 44 8 35 Q8 27 17 26 Q19 15 31 15 Q41 15 44 24 Q56 23 56 34 Q56 44 46 44 Z" fill="${f}"/>`;
+  const sunG=(x,y,r)=>day===false?`<path class="mo" d="M${x+r*.2} ${y-r} A${r} ${r} 0 1 0 ${x+r} ${y+r*.25} A${r*.8} ${r*.8} 0 1 1 ${x+r*.2} ${y-r} Z" fill="#d7e6ff"/>`:`<g class="ry" style="transform-origin:${x}px ${y}px">${[0,45,90,135,180,225,270,315].map(a=>`<line x1="${x}" y1="${y-r-3}" x2="${x}" y2="${y-r-8}" transform="rotate(${a} ${x} ${y})"/>`).join('')}</g><circle cx="${x}" cy="${y}" r="${r}" fill="#ffc23d"/>`;
+  let g='';
+  if(k==='sun')g=sunG(32,32,12);
+  else if(k==='part')g=sunG(24,24,10)+cl('#dfe6ee');
+  else if(k==='cloud')g=`<g opacity=".55" transform="translate(8 -6) scale(.8)">${cl('#9aa7b5')}</g>`+cl('#cfd8e2');
+  else if(k==='fog')g=cl('#aeb9c5')+'<g class="fg"><line x1="10" y1="50" x2="48" y2="50"/><line x1="16" y1="56" x2="54" y2="56"/></g>';
+  else if(k==='snow')g=cl('#cfd8e2')+'<g class="sn"><circle cx="20" cy="50" r="2.4"/><circle cx="32" cy="52" r="2.4"/><circle cx="44" cy="50" r="2.4"/></g>';
+  else if(k==='storm')g=cl('#7d8b9a')+'<path class="bo" d="M34 40 L26 52 L32 52 L28 62 L40 48 L34 48 L38 40 Z" fill="#ffd23d"/>';
+  else g=cl('#aab6c3')+'<g class="dr"><line x1="20" y1="48" x2="17" y2="56"/><line x1="32" y1="48" x2="29" y2="56"/><line x1="44" y1="48" x2="41" y2="56"/></g>';
+  return `<svg viewBox="0 0 64 64" class="wi wi-${k}" aria-hidden="true">${g}</svg>`}
+const WDAY=['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];
+function hm2m(t){return +t.slice(0,2)*60+ +t.slice(3,5)}
+let wxAhead=null;
 async function weather(lat,lon){
   if(Date.now()-lastWx<10*60*1000)return;
   lastWx=Date.now();
   try{
-    const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m,precipitation_probability,weather_code&daily=sunrise,sunset,temperature_2m_min,temperature_2m_max&forecast_days=2&timezone=auto`;
+    const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day&hourly=temperature_2m,precipitation_probability,weather_code,wind_gusts_10m,is_day&daily=weather_code,sunrise,sunset,temperature_2m_min,temperature_2m_max,precipitation_probability_max&forecast_days=6&timezone=auto`;
     const j=await (await fetch(u)).json(), c=j.current, h=j.hourly, d=j.daily;
     wxElev=j.elevation;
+    const day=c.is_day==null?null:!!c.is_day;
     $('temp').textContent=Math.round(c.temperature_2m)+'°';
-    $('wxd').textContent=WMO[c.weather_code]||'—';
+    $('wxd').textContent=WMO[c.weather_code]||'—';$('wIcoS').innerHTML=wxIco(c.weather_code,day);
     $('ice').classList.toggle('on',c.temperature_2m<=3);
+    $('wIco').innerHTML=wxIco(c.weather_code,day);$('wT').textContent=Math.round(c.temperature_2m)+'°';$('wD').textContent=WMO[c.weather_code]||'—';
     $('feel').textContent=Math.round(c.apparent_temperature)+'°';
-    $('wind').textContent=Math.round(c.wind_speed_10m);
+    $('wind').textContent=Math.round(c.wind_speed_10m);$('gust').textContent=c.wind_gusts_10m!=null?Math.round(c.wind_gusts_10m)+' km/h':'—';
+    $('wArr').setAttribute('transform',`rotate(${((c.wind_direction_10m||0)+180)%360} 30 30)`); // la freccia indica dove va il vento
     $('hum').textContent=Math.round(c.relative_humidity_2m)+'%';
     $('minmax').textContent=`${Math.round(d.temperature_2m_min[0])}° / ${Math.round(d.temperature_2m_max[0])}°`;
     // ore locali del luogo: le stringhe non hanno fuso, si confrontano come testo
-    const nowStr=c.time.slice(0,13);
+    const nowStr=(c.time||new Date().toISOString()).slice(0,13);
     let i=h.time.findIndex(x=>x.slice(0,13)>nowStr); if(i<0)i=0;
-    $('hours').innerHTML=h.time.slice(i,i+6).map((x,k)=>`<div><span>${x.slice(11,16)}</span><b>${Math.round(h.temperature_2m[i+k])}°</b><i>${h.precipitation_probability[i+k]==null?0:h.precipitation_probability[i+k]}% pioggia</i><span>${SHORT[h.weather_code[i+k]]||''}</span></div>`).join('');
+    const N=Math.min(12,h.time.length-i),idx=[...Array(N).keys()].map(k=>i+k),pp=k=>h.precipitation_probability[k]==null?0:h.precipitation_probability[k];
+    $('hours').innerHTML=idx.map(k=>`<div><span>${h.time[k].slice(11,16)}</span>${wxIco(h.weather_code[k],h.is_day?!!h.is_day[k]:null)}<b>${Math.round(h.temperature_2m[k])}°</b></div>`).join('');
+    {const T=idx.map(k=>h.temperature_2m[k]),lo=Math.min(...T),hi=Math.max(...T),sp=Math.max(2,hi-lo),pts=T.map((t,n)=>`${(n+.5)*1200/N},${(52-(t-lo)/sp*44).toFixed(1)}`);
+     $('wCurve').innerHTML=`<defs><linearGradient id="wcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb020" stop-opacity=".35"/><stop offset="1" stop-color="#ffb020" stop-opacity="0"/></linearGradient></defs><polygon points="0,60 ${pts.join(' ')} 1200,60" fill="url(#wcg)"/><polyline points="${pts.join(' ')}" fill="none" stroke="#ffb020" stroke-width="3" vector-effect="non-scaling-stroke"/>`}
+    $('wRain').innerHTML=idx.map(k=>{const v=pp(k);return `<div class="${v>=50?'hi':''}"><i style="height:${Math.max(2,v*.18)}px"></i><span>${v}%</span></div>`}).join('');
+    $('wDays').innerHTML=d.time.slice(1,6).map((t,n)=>{const k=n+1,dt=new Date(t+'T12:00');return `<div class="wday"><span>${WDAY[dt.getDay()]}</span>${wxIco(d.weather_code?d.weather_code[k]:3,true)}<b>${Math.round(d.temperature_2m_max[k])}°</b><small>${Math.round(d.temperature_2m_min[k])}°</small><em>${d.precipitation_probability_max?d.precipitation_probability_max[k]:0}%</em></div>`}).join('');
     $('sunr').textContent=d.sunrise[0].slice(11,16);
     $('suns').textContent=d.sunset[0].slice(11,16);
     sun={rise:d.sunrise[0].slice(11,16),set:d.sunset[0].slice(11,16)};
+    {const nm=hm2m(nowStr.slice(11,13)+':'+new Date().toTimeString().slice(3,5)),r=hm2m(sun.rise),st=hm2m(sun.set),f=Math.max(0,Math.min(1,(nm-r)/Math.max(1,st-r))),an=Math.PI*(1-f);
+     $('wSunDot').setAttribute('cx',(50+44*Math.cos(an)).toFixed(1));$('wSunDot').setAttribute('cy',(48-44*Math.sin(an)).toFixed(1));$('wSunDot').classList.toggle('nt',nm<r||nm>st)}
+    // avvisi delle prossime 6 ore
+    const A=[],six=idx.slice(0,6),hh=k=>h.time[k].slice(11,16);
+    const rainNow=/rain|storm/.test(wxKind(c.weather_code))&&c.weather_code>=51,firstRain=six.find(k=>pp(k)>=50||(h.weather_code[k]>=51&&h.weather_code[k]<70)||h.weather_code[k]>=80);
+    if(c.temperature_2m<=3||Math.min(...six.map(k=>h.temperature_2m[k]))<=1)A.push(['ice','Possibile ghiaccio: strade scivolose, aumenta la distanza']);
+    if(six.some(k=>h.weather_code[k]>=95))A.push(['bad','Temporale previsto alle '+hh(six.find(k=>h.weather_code[k]>=95))]);
+    if(rainNow)A.push(['rain','Sta piovendo: rallenta e accendi gli anabbaglianti']);else if(firstRain!=null)A.push(['rain',`Pioggia in arrivo dalle ${hh(firstRain)} (${pp(firstRain)}%)`]);
+    {const sn=six.find(k=>wxKind(h.weather_code[k])==='snow');if(sn!=null)A.push(['ice','Neve prevista dalle '+hh(sn)])}
+    {const fg=six.find(k=>h.weather_code[k]===45||h.weather_code[k]===48);if(fg!=null)A.push(['fog','Nebbia dalle '+hh(fg)+': luci accese e distanza'])}
+    {const gk=six.reduce((m,k)=>h.wind_gusts_10m&&h.wind_gusts_10m[k]>(m==null?0:h.wind_gusts_10m[m])?k:m,null);if(gk!=null&&h.wind_gusts_10m[gk]>=50)A.push(['wind',`Raffiche di vento fino a ${Math.round(h.wind_gusts_10m[gk])} km/h alle ${hh(gk)}`])}
+    wxAlerts=A;renderWxAlerts();
     nightCheck(new Date());
     if(last&&last.alt==null)$('alt').textContent=Math.round(wxElev)+' m';
-  }catch(e){lastWx=Date.now()-9*60*1000;$('wxd').textContent='Meteo non disponibile'}
+    wxAheadCheck(lat,lon);
+  }catch(e){lastWx=Date.now()-9*60*1000;$('wxd').textContent='Meteo non disponibile';$('wD').textContent='Meteo non disponibile: serve la connessione'}
 }
+let wxAlerts=[];
+function renderWxAlerts(){const A=wxAlerts.slice();if(wxAhead)A.push(wxAhead);
+  const ic={ice:'❄',bad:'⚡',rain:'☂',fog:'≋',wind:'➶',ahead:'➜',ok:'✓'};
+  if(!A.length)A.push(['ok','Nessun avviso nelle prossime 6 ore']);
+  $('wAlerts').innerHTML=A.map(a=>`<div class="walert ${a[0]}"><i>${ic[a[0]]||'!'}</i><span>${a[1]}</span></div>`).join('')}
+// meteo più avanti nella direzione di marcia (circa 30 km)
+async function wxAheadCheck(lat,lon){
+  wxAhead=null;
+  if(typeof prevHd!=='number'||speed<30){renderWxAlerts();return}
+  const D=30,k=Math.PI/180,br=prevHd*k,la=lat*k,d=D/6371,la2=Math.asin(Math.sin(la)*Math.cos(d)+Math.cos(la)*Math.sin(d)*Math.cos(br)),lo2=lon*k+Math.atan2(Math.sin(br)*Math.sin(d)*Math.cos(la),Math.cos(d)-Math.sin(la)*Math.sin(la2));
+  try{const j=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${(la2/k).toFixed(3)}&longitude=${(lo2/k).toFixed(3)}&hourly=precipitation_probability,weather_code,wind_gusts_10m&forecast_days=1&timezone=auto`)).json(),h=j.hourly;
+    const eta=Math.round(D/Math.max(speed,30)*60),nowStr=new Date().toISOString().slice(0,13);let i=h.time.findIndex(x=>x.slice(0,13)>=nowStr);if(i<0)i=0;
+    const ks=[i,i+1].filter(x=>x<h.time.length),dir=DIRS[Math.round(prevHd/45)%8].toLowerCase();
+    const rn=ks.find(x=>h.precipitation_probability[x]>=50||h.weather_code[x]>=61),sn=ks.find(x=>wxKind(h.weather_code[x])==='snow'),gs=ks.find(x=>h.wind_gusts_10m&&h.wind_gusts_10m[x]>=50);
+    if(sn!=null)wxAhead=['ahead',`Più avanti verso ${dir} (30 km, circa ${eta} min): neve`];
+    else if(rn!=null)wxAhead=['ahead',`Più avanti verso ${dir} (30 km, circa ${eta} min): pioggia (${h.precipitation_probability[rn]}%)`];
+    else if(gs!=null)wxAhead=['ahead',`Più avanti verso ${dir} (30 km, circa ${eta} min): vento forte, raffiche ${Math.round(h.wind_gusts_10m[gs])} km/h`];
+  }catch(e){}
+  renderWxAlerts()}
 // Attenua lo schermo dopo il tramonto
 function nightCheck(n){
   const m=car.night||'auto';
+  document.body.classList.toggle('sun',m==='sun');
   if(m!=='auto'){document.body.classList.toggle('night',m==='night');return}
   if(!sun)return;
   const hm=n.toTimeString().slice(0,5);
@@ -1823,7 +2136,7 @@ function canDecode(type,hex){
   mcuSet('CAN tipo 0x'+(type>>>0).toString(16)+' dati',hex,'can');return true}
 function blinkState(){const n=Date.now(),l=n-(canLast.blL||0)<1200,r=n-(canLast.blR||0)<1200;return l&&r?'quattro':l?'sx':r?'dx':''}
 window.__blink=blinkState;
-function blinkUpd(){const st=blinkState(),el=$('blink');if(!el)return;el.className=st;el.hidden=!st;el.title=st==='quattro'?'Quattro frecce':st==='sx'?'Freccia sinistra':st==='dx'?'Freccia destra':''}
+function blinkUpd(){const st=blinkState(),el=$('blink');const B=document.body.classList;B.toggle('blk-sx',st==='sx');B.toggle('blk-dx',st==='dx');B.toggle('blk-q',st==='quattro');if(!el)return;el.className=st;el.hidden=!st;el.title=st==='quattro'?'Quattro frecce':st==='sx'?'Freccia sinistra':st==='dx'?'Freccia destra':''}
 setInterval(blinkUpd,400);
 function mcuIngest(list){list.forEach(e=>{mcuSeq=Math.max(mcuSeq,e.i);
   if(e.s==='bc'&&e.v&&typeof e.v==='object'){const ks=Object.keys(e.v);if(!ks.length)mcuSet(e.k,1,'bc');ks.forEach(x=>mcuSet(e.k+' › '+x,e.v[x],'bc'))}
@@ -1884,6 +2197,120 @@ fs.addEventListener('click',async()=>{
   keepAwake();
 });
 document.addEventListener('fullscreenchange',()=>{fs.textContent=document.fullscreenElement?'Esci':'Schermo intero'});
+/* ---------- v3.1: OBD2 con adattatore ELM327 Bluetooth (letto dall'app, decodificato qui) ---------- */
+const DTC_IT={P0100:'Debimetro (sensore massa aria): guasto al circuito',P0101:'Debimetro: valori fuori dal normale (sporco o difettoso, perdite di aria)',P0102:'Debimetro: segnale troppo basso',P0103:'Debimetro: segnale troppo alto',
+P0105:'Sensore pressione collettore/turbo: guasto al circuito',P0106:'Sensore pressione collettore: valori non plausibili',P0110:'Sensore temperatura aria aspirata: guasto',P0112:'Temperatura aria aspirata: segnale basso',P0113:'Temperatura aria aspirata: segnale alto',
+P0115:'Sensore temperatura liquido di raffreddamento: guasto',P0116:'Temperatura liquido di raffreddamento: valori non plausibili',P0117:'Temperatura liquido: segnale basso',P0118:'Temperatura liquido: segnale alto (sensore o cavo)',
+P0128:'Il motore resta freddo: termostato probabilmente bloccato aperto',P0087:'Pressione del gasolio troppo bassa (filtro gasolio, pompa)',P0088:'Pressione del gasolio troppo alta',P0089:'Regolatore pressione gasolio: prestazioni',P0093:'Perdita di gasolio rilevata: controlla subito',
+P0190:'Sensore pressione gasolio: guasto',P0191:'Sensore pressione gasolio: valori non plausibili',P0200:'Iniettori: guasto al circuito',P0201:'Iniettore cilindro 1: guasto al circuito',P0202:'Iniettore cilindro 2: guasto al circuito',P0203:'Iniettore cilindro 3: guasto al circuito',P0204:'Iniettore cilindro 4: guasto al circuito',
+P0234:'Turbo: pressione troppo alta (sovralimentazione), spesso valvola o geometria variabile bloccata',P0235:'Sensore pressione turbo: guasto',P0236:'Sensore pressione turbo: valori non plausibili',P0237:'Sensore pressione turbo: segnale basso',P0238:'Sensore pressione turbo: segnale alto',
+P0299:'Turbo: pressione troppo bassa (manicotti, perdite, turbina)',P0300:'Mancate accensioni in più cilindri',P0301:'Mancata accensione cilindro 1',P0302:'Mancata accensione cilindro 2',P0303:'Mancata accensione cilindro 3',P0304:'Mancata accensione cilindro 4',
+P0335:'Sensore giri motore (albero motore): guasto',P0340:'Sensore albero a camme: guasto',P0341:'Sensore albero a camme: segnale non plausibile',P0380:'Candelette: guasto al circuito',P0381:'Spia candelette: guasto',
+P0400:'Valvola EGR: guasto',P0401:'Valvola EGR: portata insufficiente (spesso valvola sporca)',P0402:'Valvola EGR: portata eccessiva',P0403:'Valvola EGR: guasto al circuito',P0404:'Valvola EGR: posizione non plausibile',P0405:'Sensore valvola EGR: segnale basso',P0406:'Sensore valvola EGR: segnale alto',
+P0420:'Catalizzatore: efficienza bassa',P0470:'Sensore pressione gas di scarico: guasto',P0471:'Sensore pressione gas di scarico: valori non plausibili',P0480:'Ventola radiatore: guasto al comando',P0500:'Sensore velocità veicolo: guasto',P0501:'Sensore velocità veicolo: valori non plausibili',
+P0560:'Tensione impianto elettrico: non plausibile',P0562:'Tensione batteria bassa (batteria o alternatore)',P0563:'Tensione batteria alta (regolatore alternatore)',P0600:'Comunicazione tra centraline: errore',P0601:'Centralina motore: errore di memoria',P0606:'Centralina motore: errore interno',
+P0670:'Centralina candelette: guasto',P0671:'Candeletta cilindro 1: guasto',P0672:'Candeletta cilindro 2: guasto',P0673:'Candeletta cilindro 3: guasto',P0674:'Candeletta cilindro 4: guasto',P0683:'Centralina candelette: comunicazione',
+P0700:'Cambio automatico: errore (leggi la centralina del cambio)',P0705:'Cambio: sensore posizione leva',P0715:'Cambio: sensore giri ingresso',P0720:'Cambio: sensore giri uscita',P0730:'Cambio: rapporto non corretto',
+P2002:'Filtro antiparticolato (DPF): efficienza bassa',P2452:'Sensore pressione filtro antiparticolato: guasto',P2453:'Sensore pressione filtro antiparticolato: valori non plausibili',P2463:'Filtro antiparticolato intasato: serve rigenerazione',
+P2015:'Collettore aspirazione: sensore posizione deflettori',P2279:'Perdita di aria nell\'aspirazione',P2563:'Turbo: sensore posizione geometria variabile',P3081:'Il motore resta freddo (temperatura non plausibile)',
+U0100:'Persa comunicazione con la centralina motore',U0101:'Persa comunicazione con la centralina del cambio',U0121:'Persa comunicazione con l\'ABS',U0155:'Persa comunicazione con il quadro strumenti'};
+const DTC_SYS={P0:{0:'Aria, carburante ed emissioni',1:'Misura aria e carburante',2:'Iniettori e alimentazione',3:'Accensione, candelette e giri motore',4:'Controllo emissioni (EGR, DPF)',5:'Velocità, minimo e ingressi',6:'Centralina e uscite',7:'Cambio',8:'Cambio',9:'Cambio'},P1:'Codice specifico Volkswagen (motore)',P2:'Motore ed emissioni',P3:'Motore (riservato al costruttore)',C:'Telaio (freni, ABS, sterzo)',B:'Carrozzeria (airbag, clima, luci)',U:'Comunicazione tra centraline'};
+function dtcText(c){if(DTC_IT[c])return DTC_IT[c];const t=c[0],d=c[1];if(t==='P'&&d==='0')return 'Sistema: '+(DTC_SYS.P0[c[2]]||'motore');if(t==='P')return DTC_SYS['P'+d]||'Motore';return DTC_SYS[t]||'Codice non riconosciuto'}
+function obdBytes(raw,pid){if(!raw)return null;const t=raw.toUpperCase().replace(/[\r\n]+/g,' ').split(/\s+/).filter(Boolean);
+  for(let i=0;i<t.length-1;i++)if(t[i]==='41'&&t[i+1]===pid){const b=[];for(let k=i+2;k<t.length&&/^[0-9A-F]{2}$/.test(t[k]);k++)b.push(parseInt(t[k],16));return b.length?b:null}
+  const m=raw.toUpperCase().replace(/\s+/g,'').match(new RegExp('41'+pid+'((?:[0-9A-F]{2})+)'));if(m){return m[1].match(/../g).map(x=>parseInt(x,16))}return null}
+function obdDtcs(raw,mode){if(!raw)return [];const out=[];raw.toUpperCase().split(/[\r\n]+/).forEach(line=>{let t=line.trim().split(/\s+/).filter(x=>/^[0-9A-F]{2}$/.test(x));const i=t.indexOf(mode);if(i<0)return;t=t.slice(i+1);if(t.length%2===1)t=t.slice(1);
+  for(let k=0;k+1<t.length;k+=2){const b1=parseInt(t[k],16),b2=parseInt(t[k+1],16);if(!b1&&!b2)continue;const c='PCBU'[b1>>6]+((b1>>4)&3)+(b1&15).toString(16).toUpperCase()+t[k+1];if(!out.includes(c))out.push(c)}});return out}
+let obdSt=null,obdV={},obdTimer=0,obdOpen=false,obdTrip=load('passat-obd-trip',{l:0,km:0,t:0}),obdLastT=0,obdWarned={},obdIdle=null,obdConnTried=false;
+const hasObd=()=>!!(window.PassatApp&&PassatApp.obdState);
+function setH(el,h){if(el._h!==h){el._h=h;el.innerHTML=h}}
+function obdDecode(st){const R=st&&st.resp||{},now=st&&st.now||Date.now(),v={},g=(pid,max)=>{const x=R['01'+pid];if(!x||now-x.t>(max||5000))return null;return obdBytes(x.r,pid)};let b;
+  if(b=g('0C'))v.rpm=Math.round(((b[0]<<8)|b[1])/4);
+  if(b=g('0D'))v.kmh=b[0];
+  if(b=g('04'))v.load=Math.round(b[0]*100/255);
+  if(b=g('05',30000))v.cool=b[0]-40;
+  if(b=g('0F',30000))v.iat=b[0]-40;
+  if(b=g('33',60000))v.baro=b[0];
+  if(b=g('0B'))v.map=b[0];
+  if(v.map!=null)v.boost=Math.max(-.2,(v.map-(v.baro||101))/100);
+  if(b=g('10'))v.maf=((b[0]<<8)|b[1])/100;
+  if(b=g('5E',30000))v.lphEcu=((b[0]<<8)|b[1])/20;
+  if(b=g('42',30000))v.volt=((b[0]<<8)|b[1])/1000;
+  if(b=g('46',60000))v.amb=b[0]-40;
+  if(b=g('2F',60000))v.fuelPct=Math.round(b[0]*100/255);
+  if(b=g('01',60000)){v.mil=!!(b[0]&128);v.ndtc=b[0]&127}
+  // gasolio: dalla centralina se lo dà (PID 5E), altrimenti dall'aria aspirata con il rapporto aria/gasolio stimato dal carico
+  if(v.lphEcu!=null)v.lph=v.lphEcu;else if(v.maf!=null){const L=(v.load==null?30:v.load)/100,afr=17+28*Math.pow(1-L,2);v.lph=(v.rpm===0?0:v.maf/afr*3600/832)}
+  return v}
+function obdFresh(){return obdSt&&obdSt.state==='connesso'&&obdV.rpm!=null}
+function obdFuelRate(){return obdFresh()&&obdV.lph!=null?obdV.lph:null}
+const OG=[['cool','Acqua','°C',40,130,105],['rpm','Giri','giri/min',0,5000,4200],['load','Carico','%',0,100,null],['boost','Turbo','bar',0,2,1.7],['iat','Aria aspirata','°C',-10,80,60],['volt','Batteria','V',10,16,15]];
+function obdGaugesInit(){$('obGauges').innerHTML=OG.map(([k,n,u,mn,mx])=>`<div class="obgg" id="og-${k}"><svg viewBox="0 0 120 74"><path class="t" d="M10 66 A50 50 0 0 1 110 66" pathLength="100"/><path class="f" d="M10 66 A50 50 0 0 1 110 66" pathLength="100" stroke-dasharray="0 100"/></svg><b>—</b><small>${u}</small><span>${n}</span></div>`).join('')}
+function obdWarnings(v){const W=[];const mv=(v.kmh||speed)>5;
+  if(v.cool!=null&&v.cool>=108)W.push(['bad','Temperatura acqua troppo alta ('+v.cool+'°): fermati appena puoi in sicurezza e spegni il motore']);
+  else if(v.cool!=null&&v.cool>=104)W.push(['warn','Temperatura acqua alta ('+v.cool+'°): controlla il liquido di raffreddamento']);
+  else if(v.cool!=null&&v.cool<60&&v.rpm>0)W.push(['info','Motore ancora freddo ('+v.cool+'°): evita i giri alti'+(v.rpm>3000?' (adesso sei a '+v.rpm+' giri)':'')]);
+  if(v.volt!=null&&v.rpm>500&&v.volt<12.6)W.push(['warn','Tensione bassa a motore acceso ('+n1(v.volt,1)+' V): alternatore o batteria']);
+  if(v.volt!=null&&v.volt>15.2)W.push(['warn','Tensione troppo alta ('+n1(v.volt,1)+' V): regolatore dell\'alternatore']);
+  if(v.boost!=null&&v.boost>1.7)W.push(['warn','Turbo: pressione molto alta ('+n1(v.boost,2)+' bar)']);
+  if(v.boost!=null&&v.load>85&&v.rpm>2200&&v.boost<.5)W.push(['warn','Turbo: pressione bassa sotto sforzo ('+n1(v.boost,2)+' bar): possibili perdite dai manicotti']);
+  if(v.iat!=null&&v.iat>65)W.push(['info','Aria aspirata molto calda ('+v.iat+'°): il motore rende meno']);
+  if(v.mil)W.push(['bad','Spia motore accesa'+(v.ndtc?' ('+v.ndtc+' errori)':'')+': apri Diagnosi']);
+  return W}
+function obdRender(){const st=obdSt,v=obdV,on=obdFresh(),s=st?st.state:'spento';
+  $('obSt').className='obst '+(on?'on':/errore/.test(s)?'err':s==='spento'?'off':'wait');
+  $('obStT').textContent=!hasObd()?'serve l\'app Passat B6':on?'collegato · '+(st.dev||'ELM327'):s==='spento'?'non collegato':s;
+  $('obConn').textContent=st&&s!=='spento'?'Scollega':'Collega';
+  if(obdOpen){
+    OG.forEach(([k,n,u,mn,mx,wr])=>{const el=$('og-'+k);if(!el)return;const x=v[k];el.querySelector('b').textContent=x==null?'—':k==='boost'?n1(x,2):k==='volt'?n1(x,1):x;
+      el.querySelector('.f').setAttribute('stroke-dasharray',x==null?'0 100':Math.max(1,Math.min(100,(x-mn)/(mx-mn)*100)).toFixed(1)+' 100');
+      el.classList.toggle('hot',x!=null&&wr!=null&&x>=wr);el.classList.toggle('cold',k==='cool'&&x!=null&&x<60)});
+    const W=on?obdWarnings(v):[];setH($('obWarn'),(W.length?W:[[on?'ok':'info',on?'Tutto regolare':'Collega l\'adattatore OBD per vedere i dati del motore']]).map(w=>`<div class="obw ${w[0]}">${w[1]}</div>`).join(''));
+    // consumo
+    const sp=v.kmh!=null?v.kmh:speed;
+    if(v.lph!=null){if(sp>3){const l=Math.min(40,v.lph/sp*100);$('ocI').textContent=n1(l);$('ocIU').textContent='l/100 km';$('ocIB').style.width=Math.min(100,l/20*100)+'%'}else{$('ocI').textContent=n1(v.lph);$('ocIU').textContent='l/h da fermo';$('ocIB').style.width='0'}}else{$('ocI').textContent='—'}
+    const avg=obdTrip.km>.3?obdTrip.l/obdTrip.km*100:null;$('ocA').textContent=avg==null?'—':n1(avg);$('ocAB').style.width=avg==null?'0':Math.min(100,avg/20*100)+'%';
+    $('ocL').textContent=n1(obdTrip.l,2);$('ocK').textContent=n1(obdTrip.km);$('ocE').textContent=n1(obdTrip.l*car.price,2)+' €';$('ocH').textContent=obdIdle==null?'—':n1(obdIdle,2);
+    $('ocNote').textContent=on?(v.lphEcu!=null?'Consumo letto dalla centralina.':'Consumo calcolato dall\'aria aspirata (debimetro) e dal carico: precisione indicativa del 10-15%.')+' Prezzo del gasolio '+n1(car.price,3)+' €/l (Impostazioni auto).':'Collega l\'adattatore OBD: il consumo reale arriva dalla centralina.';
+    // diagnosi
+    if(st){const mil=obdBytes(st.mil,'01');$('odMil').className='obmil'+(mil&&mil[0]&128?' on':'');$('odMil').textContent=mil?(mil[0]&128?'Spia motore ACCESA':'Spia motore spenta')+' · '+(mil[0]&127)+' errori memorizzati':'Spia motore: —';
+      $('odRead').disabled=$('odClear').disabled=!on||st.busy;
+      if(st.busy)setH($('odList'),'<p class="obnote">Lettura della centralina in corso…</p>');
+      else if(st.dtcAt){const a=obdDtcs(st.dtc,'43'),p=obdDtcs(st.pend,'47');
+        setH($('odList'),(a.length||p.length)?a.map(c=>`<div class="odc"><b>${c}</b><span>${dtcText(c)}</span><em>memorizzato</em></div>`).join('')+p.map(c=>`<div class="odc pend"><b>${c}</b><span>${dtcText(c)}</span><em>in attesa di conferma</em></div>`).join('')+'<p class="obnote">Le spiegazioni sono indicative: per i codici specifici VW (P1…) serve una diagnosi in officina.</p>':'<div class="obw ok">Nessun errore memorizzato nella centralina motore</div>'+(st.clear==='ok'?'<p class="obnote">Errori cancellati.</p>':''))}}
+  }
+  // schermata di guida: temperatura acqua e consumo reale
+  const dw=$('dwat');dw.hidden=!on||v.cool==null;if(on&&v.cool!=null){dw.textContent='acqua '+v.cool+'°';dw.className=v.cool>=104?'hot':v.cool<60?'cold':''}
+  const em=document.querySelector('#eco em');if(em)em.textContent=on&&v.lph!=null?'OBD':'stima';
+}
+function obdPoll(){if(!hasObd())return;try{obdSt=JSON.parse(PassatApp.obdState())}catch(e){return}
+  obdV=obdDecode(obdSt);const now=Date.now(),dt=obdLastT?(now-obdLastT)/1000:0;obdLastT=now;
+  if(obdFresh()&&dt>0&&dt<5){const sp=obdV.kmh!=null?obdV.kmh:speed;if(obdV.lph!=null){obdTrip.l+=obdV.lph*dt/3600;if(sp<3&&obdV.rpm>0)obdIdle=obdIdle==null?obdV.lph:obdIdle*.9+obdV.lph*.1}obdTrip.km+=sp*dt/3600;if(now-(obdTrip.t||0)>15000){obdTrip.t=now;store('passat-obd-trip',obdTrip)}
+    const W=obdWarnings(obdV).filter(w=>w[0]==='bad');W.forEach(w=>{const k=w[1].slice(0,12);if(!obdWarned[k]||now-obdWarned[k]>10*60000){obdWarned[k]=now;if(!alertKind){showAlert('obd',w[1]);try{beep('warn')}catch(e){}}}})}
+  obdRender()}
+function obdLoop(){clearInterval(obdTimer);obdTimer=setInterval(obdPoll,obdOpen?500:1000)}
+function obdShow(t){document.querySelectorAll('#obd .obt button').forEach(b=>b.classList.toggle('on',b.dataset.o===t));document.querySelectorAll('#obd .obp').forEach(p=>p.classList.toggle('on',p.id==='ob-'+t))}
+function obdPick(){const pk=$('obPick');pk.hidden=false;let d;try{d=JSON.parse(PassatApp.obdDevices())}catch(e){d={bt:'errore',list:[]}}
+  const L=(d.list||[]).slice().sort((a,b)=>b.obd-a.obd);
+  $('obPkTxt').textContent=d.bt!=='acceso'?'Il Bluetooth dello stereo è '+d.bt+': accendilo, associa l\'ELM327 (PIN 1234 oppure 0000) e torna qui.':L.length?'Scegli l\'adattatore. Se non c\'è, associalo nelle impostazioni Bluetooth (PIN 1234 oppure 0000).':'Nessun dispositivo associato: associa l\'ELM327 nelle impostazioni Bluetooth dello stereo (PIN 1234 oppure 0000).';
+  $('obPkList').innerHTML=L.map(x=>`<button type="button" class="obdev${x.obd?' likely':''}" data-a="${x.addr}">${x.name||x.addr}<small>${x.addr}${x.obd?' · sembra un OBD':''}</small></button>`).join('')}
+$('obdBtn').addEventListener('click',e=>{e.preventDefault();obdOpen=true;$('obd').classList.add('on');if(!$('obGauges').children.length)obdGaugesInit();obdLoop();obdPoll();obdRender();
+  if(hasObd()){let st;try{st=JSON.parse(PassatApp.obdState())}catch(err){}if(st&&st.state==='spento')obdPick()}});
+$('obClose').addEventListener('click',()=>{obdOpen=false;$('obd').classList.remove('on');$('obPick').hidden=true;obdLoop()});
+document.querySelectorAll('#obd .obt button').forEach(b=>b.addEventListener('click',()=>obdShow(b.dataset.o)));
+$('obConn').addEventListener('click',()=>{if(!hasObd()){$('obStT').textContent='l\'OBD funziona solo nell\'app Passat B6 installata sullo stereo';return}
+  if(obdSt&&obdSt.state!=='spento'){PassatApp.obdDisconnect();setTimeout(obdPoll,200)}else obdPick()});
+$('obPkList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;PassatApp.obdConnect(b.dataset.a);store('passat-obd-addr',b.dataset.a);$('obPick').hidden=true;setTimeout(obdPoll,300)});
+$('obPkX').addEventListener('click',()=>{$('obPick').hidden=true});
+$('obBt').addEventListener('click',()=>{try{PassatApp.openBtSettings()}catch(e){}});
+$('odRead').addEventListener('click',()=>{try{PassatApp.obdReadDtc();setTimeout(obdPoll,200)}catch(e){}});
+$('odClear').addEventListener('click',()=>{if(!confirmClear){confirmClear=true;$('odClear').textContent='Tocca ancora per confermare';setTimeout(()=>{confirmClear=false;$('odClear').textContent='Cancella errori'},4000);return}
+  confirmClear=false;$('odClear').textContent='Cancella errori';try{PassatApp.obdClearDtc();setTimeout(obdPoll,200)}catch(e){}});
+var confirmClear=false;
+$('ocReset').addEventListener('click',()=>{obdTrip={l:0,km:0,t:Date.now()};store('passat-obd-trip',obdTrip);obdRender()});
+// all'avvio si ricollega da solo all'ultimo adattatore usato
+if(hasObd()){const a=load('passat-obd-addr',null);try{const st=JSON.parse(PassatApp.obdState());if(a&&st.state==='spento')PassatApp.obdConnect(a)}catch(e){}obdLoop()}
+window.__obd={decode:obdDecode,dtcs:obdDtcs,text:dtcText};
 }
 </script>
 </body>

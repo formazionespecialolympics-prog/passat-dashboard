@@ -59,6 +59,7 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   ok('avviso freno a mano tirato in movimento (dal finto CANBUS)', /Freno a mano/.test(await js("const a=document.getElementById('alert');return a.hidden?'':a.textContent")), await js("const a=document.getElementById('alert');return a.hidden?'nessun avviso':a.textContent"));
   await sleep(5000);
   ok('meteo scaricato', /\d/.test(await text('#temp')), (await text('#temp')) + ' ' + (await text('#wxd')));
+  ok('meteo: 12 ore, prossimi giorni e avvisi', await js("return document.querySelectorAll('#wHours #hours > div').length===12&&document.querySelectorAll('#wDays .wday').length===5&&document.querySelectorAll('#wAlerts .walert').length>0&&!!document.querySelector('#wIco svg')"), await js("return document.querySelectorAll('#wHours #hours > div').length+' ore, '+document.querySelectorAll('#wDays .wday').length+' giorni · '+document.getElementById('wAlerts').textContent"));
   const OV = `const els=[...document.querySelectorAll('button,a,select,#dspd,.dlim,#eco,.drng,.hud span,#time,#wxnow')].filter(e=>{const r=e.getBoundingClientRect(),st=getComputedStyle(e);return r.width>0&&r.height>0&&st.visibility!=='hidden'&&!e.closest('dialog:not([open])')&&!e.closest('#adas:not(.on)')&&!e.closest('[hidden]')&&!e.closest('.pane')&&!e.closest('#alert')});
     const out=[];for(let i=0;i<els.length;i++)for(let j=i+1;j<els.length;j++){const a=els[i],c=els[j];if(a.contains(c)||c.contains(a))continue;const r=a.getBoundingClientRect(),s=c.getBoundingClientRect();const x=Math.min(r.right,s.right)-Math.max(r.left,s.left),y=Math.min(r.bottom,s.bottom)-Math.max(r.top,s.top);if(x>2&&y>2)out.push((a.id||a.textContent.trim().slice(0,15))+' × '+(c.id||c.textContent.trim().slice(0,15)))}
     document.querySelectorAll('button,a').forEach(e=>{if(e.offsetParent&&e.scrollWidth>e.clientWidth+2)out.push('testo tagliato: '+(e.id||e.textContent.trim().slice(0,20)))});return out`;
@@ -109,6 +110,30 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   ok('vista reale con video della telecamera', await js("const v=document.getElementById('camVid');return !!v&&v.parentElement&&v.parentElement.id==='hero'&&v.videoWidth>0"), await js("const v=document.getElementById('camVid');return v?(v.parentElement&&v.parentElement.id)+' '+v.videoWidth+'x'+v.videoHeight:'nessun video'"));
   await click('#viewBtn'); await sleep(1500); shot('09-vista-virtuale');
   ok('Passat visibile nella vista virtuale', await js("const h=document.getElementById('hero').getBoundingClientRect();const e=document.elementFromPoint(h.left+h.width/2,h.top+h.height*.8);return !!(e&&e.closest('#scene'))"), await js("const h=document.getElementById('hero').getBoundingClientRect();const e=document.elementFromPoint(h.left+h.width/2,h.top+h.height*.8);return e?(e.id||e.tagName):'niente'"));
+  // OBD2: finto ELM327 dentro l'app di prova (l'emulatore non ha il Bluetooth)
+  await click('#obdBtn'); await sleep(1500); shot('11a-obd-scelta');
+  const devs = await js("return [...document.querySelectorAll('.obdev')].map(b=>b.textContent).join(' | ')");
+  ok('OBD: elenco adattatori associati', /OBDII \(finto\)/.test(devs), devs + ' · ' + await text('#obPkTxt'));
+  await js("[...document.querySelectorAll('.obdev')].find(b=>/finto/.test(b.textContent)).click();return 1");
+  await sleep(10000); shot('11b-obd-motore');
+  const og = await js("return ['cool','rpm','load','boost','iat','volt'].map(k=>k+' '+document.querySelector('#og-'+k+' b').textContent).join(', ')");
+  ok('OBD: collegato e dati motore letti (acqua, giri, carico, turbo, aria, batteria)', /collegato/.test(await text('#obStT')) && /cool \d+/.test(og) && /rpm \d{4}/.test(og) && /boost \d/.test(og) && /volt 14/.test(og), (await text('#obStT')) + ' · ' + og + ' · ' + await text('#obWarn'));
+  await click('[data-o=cons]'); await sleep(5000); shot('11c-obd-consumo');
+  ok('OBD: consumo reale', /^\d+,\d$/.test((await text('#ocI')).trim()) && parseFloat((await text('#ocL')).replace(',', '.')) >= 0, (await text('#ocI')) + ' ' + (await text('#ocIU')) + ' · litri ' + (await text('#ocL')) + ' · ' + (await text('#ocE')));
+  await click('[data-o=diag]'); await sleep(300); await click('#odRead'); await sleep(5000); shot('11d-obd-diagnosi');
+  const dl = await text('#odList');
+  ok('OBD: errori letti e spiegati in italiano', /P0401/.test(dl) && /EGR/.test(dl) && /P0234/.test(dl) && /Spia motore ACCESA/.test(await text('#odMil')), (await text('#odMil')) + ' · ' + dl.slice(0, 200));
+  await click('#odClear'); await sleep(300); await click('#odClear'); await sleep(6000);
+  ok('OBD: cancellazione errori', /Nessun errore/.test(await text('#odList')) && /spenta/.test(await text('#odMil')), (await text('#odMil')) + ' · ' + (await text('#odList')).slice(0, 120));
+  shot('11e-obd-errori-cancellati');
+  await click('#obClose'); await sleep(2500); shot('11f-guida-con-obd');
+  ok('temperatura acqua dall\'OBD nella schermata di guida', /acqua \d+°/.test(await text('#dwat')) && await js("return !document.getElementById('dwat').hidden"), await text('#dwat'));
+  // modalità Sole
+  for (let i = 0; i < 4 && !/Sole/.test(await text('#night')); i++) { await click('#night'); await sleep(300); }
+  await sleep(1500); shot('12-modalita-sole');
+  ov = await js(OV); ok('modalità Sole attiva e senza sovrapposizioni', await js("return document.body.classList.contains('sun')") && !ov.length, (await text('#night')) + ' ' + ov.join('; '));
+  await click('#t-meteo'); await sleep(900); shot('12b-sole-meteo'); await click('#tabClose'); await sleep(500);
+  for (let i = 0; i < 4 && !/auto/.test(await text('#night')); i++) { await click('#night'); await sleep(300); }
   ok('versione mostrata', /v\d/.test(await text('#ver')), await text('#ver'));
   await js("window.sendReport();return 1"); await sleep(4000); shot('10-invia-rapporto');
   const top = sh('adb shell dumpsys activity activities | grep -iE "mResumedActivity|ResumedActivity" || true');

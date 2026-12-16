@@ -31,6 +31,7 @@ public class MainActivity extends Activity {
     static final String HOST = "formazionespecialolympics-prog.github.io";
     WebView web;
     Mcu mcu;
+    Obd obd;
     boolean usbAttached = false;
     DvrCam dvr;
     static final int REQ_TREE = 77;
@@ -89,6 +90,8 @@ public class MainActivity extends Activity {
         WebView.setWebContentsDebuggingEnabled(true); // serve per le prove automatiche sull'emulatore // lo stereo ingrandisce i caratteri: la pagina ha già le sue misure
         DvrCam.fake = BuildConfig.FAKE;
         dvr = new DvrCam(this);
+        Obd.fake = BuildConfig.FAKE;
+        obd = new Obd(this);
         mcu = new Mcu(this);
         mcu.start();
         try {
@@ -325,7 +328,14 @@ public class MainActivity extends Activity {
             if (!ok[0]) { Intent q = new Intent(Intent.ACTION_MAIN); q.setPackage(pkg); ok[0] = !getPackageManager().queryIntentActivities(q, 0).isEmpty(); }
             return ok[0];
         }
-        @JavascriptInterface public String version() { return "9"; }
+        @JavascriptInterface public String version() { return "10"; }
+        @JavascriptInterface public String obdDevices() { return obd.devices(); }
+        @JavascriptInterface public String obdConnect(String addr) { return obd.connect(addr); }
+        @JavascriptInterface public void obdDisconnect() { obd.disconnect(); }
+        @JavascriptInterface public String obdState() { return obd.stateJson(); }
+        @JavascriptInterface public void obdReadDtc() { obd.readDtc(); }
+        @JavascriptInterface public void obdClearDtc() { obd.clearDtc(); }
+        @JavascriptInterface public void openBtSettings() { try { startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { } }
         @JavascriptInterface public String info() {
             try {
                 JSONObject o = new JSONObject();

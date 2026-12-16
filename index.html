@@ -253,8 +253,14 @@ main{grid-template-columns:minmax(0,.5fr) minmax(0,1.5fr)}
 #gm{position:static;width:auto;display:flex;align-items:center;gap:8px}
 #gm svg{width:56px;height:56px}
 #gpsmsg{font-size:12px;line-height:1.3}
-#alert{position:fixed;top:64px;left:50%;transform:translateX(-50%)}
+#alert{position:fixed;top:auto;bottom:90px;left:62%;transform:translateX(-50%)}
 @media(prefers-reduced-motion:reduce){#digi.over .dlim span{animation:none}}
+
+#hero .bc{top:auto;bottom:10px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:8px}
+body.demo #hero .bc{display:flex}
+#hero .bc span{color:var(--ink);font-weight:600;font-size:15px;background:rgba(5,8,12,.8)}
+#demoStop{min-height:44px;border-radius:999px;border:1px solid var(--edge);background:rgba(5,8,12,.8);color:var(--ink);font:500 14px Inter,sans-serif;padding:0 14px}
+#auto .btns{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -319,6 +325,7 @@ main{grid-template-columns:minmax(0,.5fr) minmax(0,1.5fr)}
       <canvas id="roadC"></canvas>
       <svg id="scene" viewBox="0 0 360 150" preserveAspectRatio="xMidYMax meet" aria-label="Vista ADAS"><defs><linearGradient id="paint2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe3e7"/><stop offset=".4" stop-color="#a3aab1"/><stop offset="1" stop-color="#4a5057"/></linearGradient><linearGradient id="glass2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a4a5c"/><stop offset="1" stop-color="#0a0f15"/></linearGradient></defs><g id="objs"></g><g id="me"></g></svg>
       <div class="hud tl"><span id="sceneT">ADAS spento</span></div>
+      <div class="hud bc" id="demoBox"><span id="demoCap"></span><button id="demoStop" type="button">Ferma simulazione</button></div>
       <div class="hud tr"><span>viaggio <b id="hkm">0,0</b> km</span><span id="htown" hidden>—</span></div>
       <div hidden><svg id="side" viewBox="0 0 360 128" aria-label="Passat B6 berlina grigia">
         <defs>
@@ -423,6 +430,7 @@ main{grid-template-columns:minmax(0,.5fr) minmax(0,1.5fr)}
           <button id="openFill" type="button">Rifornimento</button>
           <a id="stations" href="https://www.google.com/maps/search/?api=1&amp;query=distributore%20carburante" target="_blank" rel="noopener">Distributori vicini</a>
           <button id="openSet" type="button">Impostazioni auto</button>
+          <button id="demoBtn" type="button">Simulazione ADAS</button>
         </div>
         <div id="fills"></div>
       </div>
@@ -527,6 +535,7 @@ main{grid-template-columns:minmax(0,.5fr) minmax(0,1.5fr)}
 <script>
 {
 const $=id=>document.getElementById(id);
+var demoOn=false;
 const fmtT=new Intl.DateTimeFormat('it-IT',{hour:'2-digit',minute:'2-digit'});
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -550,7 +559,7 @@ function setSpeed(k){
   $('needle').style.transform=`rotate(${ang(speed)}deg)`;
   const over=limit!=null&&speed>limit+3;
   $('gauge').classList.toggle('over',over);
-  if(over&&!wasOver){trip.over++;}
+  if(over&&!wasOver&&!demoOn){trip.over++;}
   wasOver=over;
 }
 function setLimit(v){
@@ -930,7 +939,7 @@ function carRear(x,y,s,col,stroke){ // veicolo generico visto da dietro
   const w=44*s,h=30*s;
   return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><rect x="${-w/2}" y="${-h}" width="${w}" height="${h}" rx="${6*s}" fill="${col}" stroke="${stroke}" stroke-width="${1.5}"/><rect x="${-w*.36}" y="${-h*.92}" width="${w*.72}" height="${h*.34}" rx="${3*s}" fill="#0d141c"/><rect x="${-w*.47}" y="${-h*.45}" width="${w*.18}" height="${h*.12}" rx="1" fill="#ff2b1c"/><rect x="${w*.29}" y="${-h*.45}" width="${w*.18}" height="${h*.12}" rx="1" fill="#ff2b1c"/></g>`;
 }
-const ME=`<g transform="translate(180 144) scale(.68)">
+const ME=`<g transform="translate(180 147) scale(.56)">
   <defs>
     <linearGradient id="bp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4e8ec"/><stop offset=".18" stop-color="#b9c0c7"/><stop offset=".5" stop-color="#848c94"/><stop offset=".8" stop-color="#656d75"/><stop offset="1" stop-color="#4a5158"/></linearGradient>
     <linearGradient id="bs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset=".18" stop-color="#000" stop-opacity="0"/><stop offset=".82" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient>
@@ -1018,10 +1027,10 @@ function roadFrame(ts){
   if(seenL&&seenR&&!sceneBad){X.beginPath();X.moveTo(xw(-1+off*2,.05),y(.05));X.lineTo(xw(1+off*2,.05),y(.05));X.lineTo(xw(1+off*2,1.15),y(1.15));X.lineTo(xw(-1+off*2,1.15),y(1.15));g=X.createLinearGradient(0,H0,0,H1);g.addColorStop(0,'transparent');g.addColorStop(1,blue+'2a');X.fillStyle=g;X.fill()}
   dashes(-1+off*2,cl,.07,false);dashes(1+off*2,cr,.07,false);
   // veicoli rilevati, dal più lontano
-  if(stream&&video.videoWidth){
-    const vw=video.videoWidth,vh=video.videoHeight;
+  if((stream&&video.videoWidth)||demoOn){
+    const vw=demoOn?1280:video.videoWidth,vh=demoOn?720:video.videoHeight;
     dets.slice().sort((a,b)=>(a.bbox[1]+a.bbox[3])-(b.bbox[1]+b.bbox[3])).forEach(d=>{
-      const yb=(d.bbox[1]+d.bbox[3])/vh,t=lerp(.12,.62,Math.max(0,Math.min(1,(yb-.5)/.5))),cx=((d.bbox[0]+d.bbox[2]/2)/vw-.5)*3.2,x=xw(cx,t),yy=y(t);
+      const yb=(d.bbox[1]+d.bbox[3])/vh,t=lerp(.08,.4,Math.max(0,Math.min(1,(yb-.5)/.4))),cx=((d.bbox[0]+d.bbox[2]/2)/vw-.5)*3.2,x=xw(cx,t),yy=y(t);
       if(d.class==='person'){X.fillStyle='#ffb020';X.beginPath();X.arc(x,yy-26*t*1.6,5*t*1.6,0,7);X.fill();X.fillRect(x-4*t*1.6,yy-20*t*1.6,8*t*1.6,20*t*1.6);return}
       const big=d.class==='truck'||d.class==='bus',w=(big?1.25:1)*HW*.62*t,h=w*(big?.9:.62);
       X.fillStyle='rgba(0,0,0,.55)';X.beginPath();X.ellipse(x,yy,w*.62,w*.06,0,0,7);X.fill();
@@ -1037,7 +1046,7 @@ requestAnimationFrame(roadFrame);
 function scene(){
   sceneBad=!!(lanes&&lanes.off!=null&&Math.abs(lanes.off)>.22&&speed>50);
   $('hero').classList.toggle('bad',sceneBad);
-  $('sceneT').textContent=!autoOn&&camState!=='attiva'?'ADAS spento · tocca per attivare':(camState!=='attiva'?'Camera '+camState:(sceneBad?'Fuori corsia':(lanes&&lanes.off!=null?'Corsia ok':(laneOn?'Cerco le linee…':'ADAS attivo'))));
+  $('sceneT').textContent=demoOn?(sceneBad?'Fuori corsia':'Simulazione ADAS'):!autoOn&&camState!=='attiva'?'ADAS spento · tocca per attivare':(camState!=='attiva'?'Camera '+camState:(sceneBad?'Fuori corsia':(lanes&&lanes.off!=null?'Corsia ok':(laneOn?'Cerco le linee…':'ADAS attivo'))));
 }
 setInterval(scene,300);
 $('cameraBtn').addEventListener('click',async e=>{e.preventDefault();open=true;cam.classList.add('on');try{audio=audio||new (window.AudioContext||window.webkitAudioContext)()}catch(err){}if(await start(load('passat-cam-id',null)))draw()});
@@ -1048,7 +1057,48 @@ $('tCar').addEventListener('click',()=>{carOn=!carOn;store('passat-cam-car',carO
 $('tAuto').addEventListener('click',()=>{autoOn=!autoOn;store('passat-cam-auto',autoOn);setBtn();scene()});
 $('tCal').addEventListener('click',()=>{if(lanes&&lanes.off!=null){calib+=lanes.off;store('passat-cam-cal',calib);msg.hidden=false;msg.textContent='Centro corsia calibrato';setTimeout(()=>msg.hidden=true,1500)}else{msg.hidden=false;msg.textContent='Calibra quando vedi entrambe le linee della corsia';setTimeout(()=>msg.hidden=true,2000)}});
 // tocco sulla vista ADAS: apre la camera
-$('scene').addEventListener('click',()=>$('cameraBtn').click());
+$('scene').addEventListener('click',()=>{if(!demoOn)$('cameraBtn').click()});
+/* ---------- Simulazione ADAS (demo) ---------- */
+let demoT0=0,demoTimer=0,demoSaved=null;
+const DEMO=[ // [secondi, didascalia]
+ [0,'Simulazione: partenza'],[6,'Velocità di crociera'],[9,'Nuovo limite: 70'],[13,'L\'auto esce a sinistra'],[19,'Auto davanti che frena'],[26,'Fermi in coda'],[30,'L\'auto davanti riparte'],[34,'Pedone a destra'],[39,'Fine simulazione']];
+const ease=(a,b,t0,t1,t)=>t<=t0?a:t>=t1?b:a+(b-a)*(t-t0)/(t1-t0);
+function demoStep(){
+  const t=(Date.now()-demoT0)/1000;
+  if(t>41){stopDemo();return}
+  let v=t<6?ease(0,90,0,6,t):t<19?90:t<26?ease(90,0,19,25,t):t<31?0:ease(0,40,31,38,t);
+  setSpeed(v);
+  setLimit(t<9?90:t<26?70:50);
+  const off=t<13?0:t<16?ease(0,.34,13,16,t):t<19?ease(.34,0,16,19,t):0;
+  lanes={l:{a:-1,b:0},r:{a:1,b:0},off:off};
+  // auto davanti: distanza come punto basso del riquadro (0..720) e larghezza
+  let yb=t<19?430:t<25?ease(430,640,19,25,t):t<30?640:t<34?ease(640,450,30,34,t):ease(450,410,34,40,t);
+  const w=ease(120,520,430,640,yb);
+  dets=[{class:'car',bbox:[640-w/2,yb-w*.7,w,w*.7]}];
+  if(t>=34&&t<39)dets.push({class:'person',bbox:[1040+ease(0,-120,34,39,t),300,60,ease(260,300,34,39,t)]});
+  if(t>=6&&t<18)dets.push({class:'truck',bbox:[180,350,150,130]});
+  // stessi avvisi del sistema vero
+  if(off>.22&&v>50)warn('Stai uscendo a sinistra');
+  const a=w*w*.7/(1280*720),now=Date.now();front.push({t:now,a});front=front.filter(x=>now-x.t<2500);
+  if(front.length>3){const a0=front[0].a,a1=front[front.length-1].a;
+    if(v<3&&a0>.04&&a1<a0*.7)warn('Il veicolo davanti è ripartito');
+    if(v>25&&a1>.09&&a1>a0*1.3)warn('Attenzione: veicolo davanti vicino');}
+  if(t>=34&&t<39&&!lastWarn.startsWith('Pedone'))warn('Pedone vicino alla strada');
+  if(Date.now()>warnUntil){warnEl.classList.remove('on');hideAlert('adas')}
+  const cap=DEMO.filter(x=>x[0]<=t).pop();$('demoCap').textContent=cap?cap[1]:'';
+}
+function startDemo(){
+  if(demoOn)return;demoOn=true;demoSaved={camState,laneOn};camState='attiva';laneOn=true;front=[];lastWarn='';
+  document.body.classList.add('demo');demoT0=Date.now();demoTimer=setInterval(demoStep,100);demoStep();
+}
+function stopDemo(){
+  if(!demoOn)return;clearInterval(demoTimer);demoOn=false;camState=demoSaved.camState;laneOn=demoSaved.laneOn;
+  lanes=null;dets=[];front=[];document.body.classList.remove('demo');setSpeed(0);setLimit(null);hideAlert('adas');warnEl.classList.remove('on');
+}
+$('demoBtn').addEventListener('click',startDemo);
+$('demoStop').addEventListener('click',e=>{e.stopPropagation();stopDemo()});
+if(location.hash==='#demo')setTimeout(startDemo,1200);
+
 // avvio automatico in sottofondo
 if(autoOn)setTimeout(()=>start(load('passat-cam-id',null)),800);
 }
@@ -1138,8 +1188,8 @@ async function road(p){
     if(w){
       const name=[w.ref,w.name].filter(Boolean).join(' · ');
       $('road').textContent=name||'Strada senza nome';
-      setLimit(parseMax(w.maxspeed));
-    }else{setLimit(null)}
+      if(!demoOn)setLimit(parseMax(w.maxspeed));
+    }else if(!demoOn){setLimit(null)}
   }catch(e){}
   roadBusy=false;
 }
@@ -1171,7 +1221,7 @@ function onPos(p){
   v=v||0;
   if(c.accuracy<50&&v<300)trip.max=Math.max(trip.max,v);
   prev=cur;last=cur;
-  setSpeed(v);showTrip();store('passat-trip',trip);
+  if(!demoOn)setSpeed(v);showTrip();store('passat-trip',trip);
   if(hd!=null&&v>3){
     // la rosa gira al contrario: la freccia indica sempre la direzione di marcia
     let target=-hd;while(target-rose>180)target-=360;while(target-rose<-180)target+=360;rose=target;

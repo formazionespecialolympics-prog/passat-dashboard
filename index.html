@@ -513,6 +513,13 @@ body.sun #dlim{color:#333}
 body.sun .pl{background:#fff;border-color:#bfcad6}body.sun #fuel .bar,body.sun .mi .bar{background:#d3dbe3}body.sun #fuel{background:transparent}body.sun #custom,body.sun #mcuEv,body.sun #mcuScan,body.sun pre{background:#f3f6f9;color:#0a1017;border-color:#bfcad6}
 #gpsmsg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 #pbrake{position:absolute;right:0;top:0;z-index:2;width:36px;height:36px;border-radius:50%;border:3px solid #ff2b1c;color:#ff2b1c;font:800 13px/30px Inter,sans-serif;text-align:center;background:rgba(255,43,28,.12);box-shadow:0 0 12px rgba(255,43,28,.5)}#pbrake[hidden]{display:none}#fs[hidden]{display:none!important}
+
+/* v3.2: km totali più leggibili, staccati dal resto */
+#bar .brand{align-items:center;gap:14px}
+#bar .brand>span{display:inline-flex;align-items:baseline;gap:5px;padding:4px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--edge);font-size:14px;color:var(--dim)}
+#bar .brand>span b{font:700 19px "Inter Tight",sans-serif;color:var(--ink);letter-spacing:.01em}
+body.sun #bar .brand>span{background:#fff;border-color:#bfcad6;color:#3c4a5c}
+#ver{margin-left:2px;font-size:11px;opacity:.85}
 </style>
 </head>
 <body>

@@ -10,5 +10,7 @@ cd test
 export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 npm init -y >/dev/null
 npm i --no-save playwright@1.49.1 >/dev/null 2>&1
-node emu.js || echo "TEST FALLITO"
+timeout 900 node emu.js || echo "TEST FALLITO"
+adb exec-out screencap -p > shots/99-fine.png || true
+adb logcat -d | grep -iE 'chromium|passat|AndroidRuntime' | tail -80 > shots/logcat.txt || true
 ls -la shots

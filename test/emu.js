@@ -6,12 +6,21 @@ const res = { passi: [] };
 const ok = (nome, esito, dett) => { res.passi.push({ nome, esito: esito ? 'OK' : 'FALLITO', dett }); console.log(esito ? 'OK ' : 'NO ', nome, dett || ''); };
 (async () => {
   fs.mkdirSync('shots', { recursive: true });
-  const [dev] = await _android.devices();
+  console.log('cerco il dispositivo');
+  const devs = await _android.devices();
+  console.log('dispositivi', devs.length);
+  const dev = devs[0];
   const shot = async n => { try { await dev.screenshot({ path: `shots/${n}.png` }); } catch (e) { console.log('screenshot', n, e.message); } };
   await dev.shell('am force-stop it.passat.dashboard');
   await dev.shell('am start -n it.passat.dashboard/.MainActivity');
+  console.log('app avviata');
+  await sleep(8000);
+  try { await dev.screenshot({ path: 'shots/00-subito.png' }); } catch (e) { console.log('shot0', e.message); }
+  console.log('socket', (await dev.shell('cat /proc/net/unix | grep -a devtools')).toString());
   const wv = await dev.webView({ pkg: 'it.passat.dashboard' }, { timeout: 90000 });
+  console.log('webview trovata');
   const pg = await wv.page();
+  console.log('pagina', pg.url());
   pg.on('pageerror', e => ok('errore JavaScript', false, e.message));
   await pg.waitForSelector('#dspd', { timeout: 90000 });
   await sleep(4000);

@@ -32,6 +32,37 @@ public class MainActivity extends Activity {
     WebView web;
     Mcu mcu;
     boolean usbAttached = false;
+    volatile String lastLoc = "";
+    android.location.LocationListener locL;
+
+    /** GPS letto direttamente dall'app: sugli stereo il GPS del browser a volte non arriva. */
+    void startGps() {
+        if (locL != null || !has(Manifest.permission.ACCESS_FINE_LOCATION)) return;
+        try {
+            android.location.LocationManager lm = (android.location.LocationManager) getSystemService(LOCATION_SERVICE);
+            locL = new android.location.LocationListener() {
+                public void onLocationChanged(android.location.Location l) {
+                    try {
+                        JSONObject o = new JSONObject();
+                        o.put("lat", l.getLatitude()); o.put("lon", l.getLongitude());
+                        o.put("spd", l.hasSpeed() ? (Object) (double) l.getSpeed() : JSONObject.NULL);
+                        o.put("hd", l.hasBearing() ? (Object) (double) l.getBearing() : JSONObject.NULL);
+                        o.put("alt", l.hasAltitude() ? (Object) l.getAltitude() : JSONObject.NULL);
+                        o.put("acc", l.hasAccuracy() ? (double) l.getAccuracy() : 30.0);
+                        o.put("t", System.currentTimeMillis());
+                        o.put("src", l.getProvider());
+                        lastLoc = o.toString();
+                    } catch (Exception e) { }
+                }
+                public void onStatusChanged(String p, int s, Bundle b) { }
+                public void onProviderEnabled(String p) { }
+                public void onProviderDisabled(String p) { }
+            };
+            for (String pr : new String[]{android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER}) {
+                try { if (lm.getAllProviders().contains(pr)) lm.requestLocationUpdates(pr, 1000, 0, locL); } catch (Exception e) { }
+            }
+        } catch (Exception e) { locL = null; }
+    }
     PermissionRequest pendingCam;
     GeolocationPermissions.Callback pendingGeo;
     String pendingGeoOrigin;
@@ -52,7 +83,8 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setTextZoom(100); // lo stereo ingrandisce i caratteri: la pagina ha già le sue misure
+        s.setTextZoom(100);
+        WebView.setWebContentsDebuggingEnabled(true); // serve per le prove automatiche sull'emulatore // lo stereo ingrandisce i caratteri: la pagina ha già le sue misure
         mcu = new Mcu(this);
         mcu.start();
         web.addJavascriptInterface(new Bridge(), "PassatApp");
@@ -65,19 +97,20 @@ public class MainActivity extends Activity {
             public void onPermissionRequest(final PermissionRequest r) {
                 runOnUiThread(new Runnable() { public void run() {
                     if (has(Manifest.permission.CAMERA)) r.grant(r.getResources());
-                    else { pendingCam = r; ask(new String[]{Manifest.permission.CAMERA}, 1); }
+                    else { pendingCam = r; if (!asking) ask(new String[]{Manifest.permission.CAMERA}, 1); }
                 }});
             }
             @Override
             public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
-                if (has(Manifest.permission.ACCESS_FINE_LOCATION)) cb.invoke(origin, true, false);
-                else { pendingGeo = cb; pendingGeoOrigin = origin; ask(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 2); }
+                if (has(Manifest.permission.ACCESS_FINE_LOCATION)) cb.invoke(origin, true, true);
+                else { pendingGeo = cb; pendingGeoOrigin = origin; }
             }
         });
         if (b != null) web.restoreState(b); else web.loadUrl(URL);
         // aperta perché è stata collegata la webcam: la pagina accende la telecamera
         if (getIntent() != null && "android.hardware.usb.action.USB_DEVICE_ATTACHED".equals(getIntent().getAction())) usbAttached = true;
-        ask(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.CAMERA}, 0);
+        if (has(Manifest.permission.ACCESS_FINE_LOCATION) && has(Manifest.permission.CAMERA)) startGps();
+        else ask(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.CAMERA}, 0);
     }
 
     boolean handle(String url) {
@@ -151,11 +184,11 @@ public class MainActivity extends Activity {
             if (!ok[0]) { Intent q = new Intent(Intent.ACTION_MAIN); q.setPackage(pkg); ok[0] = !getPackageManager().queryIntentActivities(q, 0).isEmpty(); }
             return ok[0];
         }
-        @JavascriptInterface public String version() { return "4"; }
+        @JavascriptInterface public String version() { return "5"; }
         @JavascriptInterface public String info() {
             try {
                 JSONObject o = new JSONObject();
-                o.put("app", "4");
+                o.put("app", "5");
                 o.put("scala_testo", getResources().getConfiguration().fontScale);
                 o.put("densita", getResources().getDisplayMetrics().density);
                 o.put("schermo", getResources().getDisplayMetrics().widthPixels + "x" + getResources().getDisplayMetrics().heightPixels);
@@ -196,21 +229,25 @@ public class MainActivity extends Activity {
                 startActivity(ch);
             } catch (Exception e) { }
         }
+        @JavascriptInterface public String location() { return lastLoc; }
         @JavascriptInterface public boolean usbAttached() { boolean v = usbAttached; usbAttached = false; return v; }
         @JavascriptInterface public String mcuScan() { return mcu.scan(); }
         @JavascriptInterface public String mcuEvents(int since) { return mcu.since(since); }
     }
 
     boolean has(String p) { return Build.VERSION.SDK_INT < 23 || checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
-    void ask(String[] p, int code) { if (Build.VERSION.SDK_INT >= 23) requestPermissions(p, code); }
+    boolean asking = false;
+    void ask(String[] p, int code) { if (Build.VERSION.SDK_INT >= 23) { asking = true; requestPermissions(p, code); } }
 
     @Override
     public void onRequestPermissionsResult(int code, String[] p, int[] res) {
-        if (pendingCam != null && (code == 1 || code == 0)) {
+        asking = false;
+        startGps();
+        if (pendingCam != null) {
             if (has(Manifest.permission.CAMERA)) pendingCam.grant(pendingCam.getResources()); else pendingCam.deny();
             pendingCam = null;
         }
-        if (pendingGeo != null && (code == 2 || code == 0)) {
+        if (pendingGeo != null) {
             pendingGeo.invoke(pendingGeoOrigin, has(Manifest.permission.ACCESS_FINE_LOCATION), false);
             pendingGeo = null;
         }

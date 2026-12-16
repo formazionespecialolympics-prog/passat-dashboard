@@ -1,0 +1,46 @@
+name: Prova su emulatore Android 10
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', 'test/**', 'index.html', '.github/workflows/test.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Compila APK
+        working-directory: android
+        run: gradle --no-daemon assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../passat-dashboard.apk
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Attesa pubblicazione pagina
+        run: sleep 90
+      - name: Abilita KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulatore e prove
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
+          script: bash test/run.sh
+      - name: Pubblica screenshot
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release view test >/dev/null 2>&1 || gh release create test --title "Prove automatiche" --notes "Screenshot delle prove su emulatore" --prerelease
+          ls test/shots || true
+          gh release upload test test/shots/* --clobber || true

@@ -1635,9 +1635,12 @@ function onPos(p){
   weather(cur.lat,cur.lon);road(cur);town(cur);loadCams(cur);checkCams(cur,hd,v);ztl(cur);driveTick(v);showCar();if(Math.floor(car.odo)!==lastMk){lastMk=Math.floor(car.odo);showMaint()}
 }
 function onErr(e){
+  if(window.__nativeGps)return;
   $('gpsmsg').textContent=e.code===1?'Posizione negata: consenti la posizione al browser':'GPS non disponibile qui';
   $('wxd').textContent='Meteo: serve il GPS';
 }
+if(window.PassatApp&&PassatApp.location){let lastT=0;setInterval(()=>{try{const t=PassatApp.location();if(!t)return;const o=JSON.parse(t);if(o.t===lastT)return;lastT=o.t;window.__nativeGps=true;
+  onPos({timestamp:o.t,coords:{latitude:o.lat,longitude:o.lon,speed:o.spd,heading:o.hd,altitude:o.alt,accuracy:o.acc}})}catch(e){}},500)}
 if('geolocation' in navigator){try{navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:1000,timeout:20000})}catch(e){onErr({code:0})}}else onErr({code:0});
 
 /* ---------- Dati MCU / CANBUS (solo nell'app "Passat B6") ---------- */

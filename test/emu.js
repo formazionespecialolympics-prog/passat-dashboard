@@ -71,6 +71,8 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   await click('#viewBtn'); await sleep(8000); shot('08-vista-reale');
   ok('vista reale con video della telecamera', await js("const v=document.getElementById('camVid');return !!v&&v.parentElement&&v.parentElement.id==='hero'&&v.videoWidth>0"), await js("const v=document.getElementById('camVid');return v?(v.parentElement&&v.parentElement.id)+' '+v.videoWidth+'x'+v.videoHeight:'nessun video'"));
   await click('#viewBtn'); await sleep(1500); shot('09-vista-virtuale');
+  ok('Passat visibile nella vista virtuale', await js("const h=document.getElementById('hero').getBoundingClientRect();const e=document.elementFromPoint(h.left+h.width/2,h.top+h.height*.8);return !!(e&&e.closest('#scene'))"), await js("const h=document.getElementById('hero').getBoundingClientRect();const e=document.elementFromPoint(h.left+h.width/2,h.top+h.height*.8);return e?(e.id||e.tagName):'niente'"));
+  ok('versione mostrata', /v\d/.test(await text('#ver')), await text('#ver'));
   await js("window.sendReport();return 1"); await sleep(4000); shot('10-invia-rapporto');
   const top = sh('adb shell dumpsys activity activities | grep -iE "mResumedActivity|ResumedActivity" || true');
   ok('finestra di condivisione del rapporto', /chooser|Resolver/i.test(top), top.trim().split('\n')[0]);

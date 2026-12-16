@@ -50,7 +50,7 @@ body[data-c=verde]{--blue:#3ddc84;--glow:rgba(61,220,132,.4)}
 #hero #scene{display:none;max-height:150px}
 #hero.adas #scene{display:block}#hero.adas #side{display:none}
 #hero.adas{grid-template-columns:minmax(0,2fr) minmax(0,1fr);padding:4px 12px 4px 4px}
-#hero .name{font:700 clamp(22px,2.6vw,32px) "Inter Tight",sans-serif;letter-spacing:-.01em;line-height:1}
+#hero .name{font:700 32px "Inter Tight",sans-serif;font:700 clamp(22px,2.6vw,32px) "Inter Tight",sans-serif;letter-spacing:-.01em;line-height:1}
 #hero .sub{color:var(--dim);font-size:14px;margin:2px 0 8px}
 .chips{display:flex;flex-wrap:wrap;gap:5px}
 #hero{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
@@ -58,28 +58,28 @@ body[data-c=verde]{--blue:#3ddc84;--glow:rgba(61,220,132,.4)}
 .chips span{background:#0a0e14;border:1px solid #26313e;border-radius:999px;padding:3px 8px;font-size:13px;white-space:nowrap;color:var(--ink)}
 .chips b{color:var(--blue);font-weight:600}
 .top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px}
-#time{font-size:clamp(40px,5.8vw,80px);line-height:1;letter-spacing:-.02em}
-#date{color:var(--dim);font-size:clamp(15px,1.7vw,20px);margin-top:4px;text-transform:capitalize}
+#time{font-size:80px;font-size:clamp(40px,5.8vw,80px);line-height:1;letter-spacing:-.02em}
+#date{color:var(--dim);font-size:20px;font-size:clamp(15px,1.7vw,20px);margin-top:4px;text-transform:capitalize}
 #wxnow{display:flex;flex-direction:column;justify-content:center}
-#temp{font-size:clamp(38px,5vw,60px);line-height:1;color:var(--blue);text-shadow:0 0 12px var(--glow)}
-#wxd{font-size:clamp(15px,1.8vw,20px);margin-top:3px}
+#temp{font-size:60px;font-size:clamp(38px,5vw,60px);line-height:1;color:var(--blue);text-shadow:0 0 12px var(--glow)}
+#wxd{font-size:20px;font-size:clamp(15px,1.8vw,20px);margin-top:3px}
 #ice{color:var(--amber);font-weight:600;font-size:15px;display:none}
 #ice.on{display:block}
 /* Schede */
 #tabs{display:flex;flex-direction:column;padding:0;overflow:hidden;min-height:0}
 #tabbar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-bottom:1px solid var(--line);background:rgba(0,0,0,.2)}
-#tabbar button{background:none;border:0;color:var(--dim);font:600 clamp(14px,1.6vw,19px) "Inter Tight",sans-serif;padding:0 2px;min-height:46px;border-bottom:3px solid transparent}
+#tabbar button{background:none;border:0;color:var(--dim);font:600 19px "Inter Tight",sans-serif;font:600 clamp(14px,1.6vw,19px) "Inter Tight",sans-serif;padding:0 2px;min-height:46px;border-bottom:3px solid transparent}
 #tabbar button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--blue);text-shadow:0 0 10px var(--glow);background:linear-gradient(0deg,rgba(79,178,255,.12),transparent)}
 .pane{flex:1;padding:12px 16px;overflow:auto;display:none}
 .pane.on{display:block}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px 16px}
-.kv b{display:block;font:600 clamp(22px,2.6vw,34px) "Inter Tight",sans-serif;line-height:1.1;overflow-wrap:anywhere}
+.kv b{display:block;font:600 34px "Inter Tight",sans-serif;font:600 clamp(22px,2.6vw,34px) "Inter Tight",sans-serif;line-height:1.1;overflow-wrap:anywhere}
 .kv span{color:var(--dim);font-size:14px}
 #guida{display:none;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
 #guida.on{display:grid}
-#compass{width:clamp(110px,15vw,170px);height:auto}
+#compass{width:170px;width:clamp(110px,15vw,170px);height:auto}
 #rose{transition:transform .8s;transform-origin:60px 60px}
-#road{font:600 clamp(20px,2.3vw,28px) "Inter Tight",sans-serif;line-height:1.15}
+#road{font:600 28px "Inter Tight",sans-serif;font:600 clamp(20px,2.3vw,28px) "Inter Tight",sans-serif;line-height:1.15}
 #town{color:var(--dim);font-size:16px;margin-bottom:10px}
 #hours{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;text-align:center;margin-bottom:14px}
 #hours div{background:#0b0f15;border-radius:12px;padding:8px 2px}
@@ -92,22 +92,22 @@ body[data-c=verde]{--blue:#3ddc84;--glow:rgba(61,220,132,.4)}
 #park{color:var(--dim);font-size:15px;margin-top:10px}
 /* Scorciatoie */
 #apps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
-#apps a{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(180deg,#18202b,#0c1117);border:1px solid #26313e;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 6px 16px rgba(0,0,0,.4);border-radius:18px;color:var(--ink);text-decoration:none;font:600 clamp(15px,1.7vw,22px) "Inter Tight",sans-serif;min-height:62px;padding:0 6px;text-align:center;white-space:nowrap}
+#apps a{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(180deg,#18202b,#0c1117);border:1px solid #26313e;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 6px 16px rgba(0,0,0,.4);border-radius:18px;color:var(--ink);text-decoration:none;font:600 22px "Inter Tight",sans-serif;font:600 clamp(15px,1.7vw,22px) "Inter Tight",sans-serif;min-height:62px;padding:0 6px;text-align:center;white-space:nowrap}
 #apps a:first-child{border-color:var(--blue);box-shadow:0 0 14px var(--glow) inset}
 #apps a:active{background:var(--line);border-color:var(--blue)}
-#apps a{gap:7px;font-size:clamp(14px,1.6vw,20px)}
-#apps svg{width:clamp(20px,2.2vw,28px);height:clamp(20px,2.2vw,28px);flex:none;filter:drop-shadow(0 0 5px var(--glow))}
+#apps a{gap:7px;font-size:20px;font-size:clamp(14px,1.6vw,20px)}
+#apps svg{width:28px;width:clamp(20px,2.2vw,28px);height:28px;height:clamp(20px,2.2vw,28px);flex:none;filter:drop-shadow(0 0 5px var(--glow))}
 #apps .gear{position:absolute;top:2px;right:6px;font:500 12px Inter,sans-serif;color:var(--dim);padding:4px}
 a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 #fs{position:fixed;left:12px;top:12px;background:var(--line);color:var(--ink);border:0;border-radius:14px;padding:10px 16px;font:500 15px Inter,sans-serif;min-height:44px;opacity:.7}
-#alert{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,#3a0c08,#1d0604);border:2px solid var(--red);border-radius:16px;padding:10px 14px 10px 18px;font:600 clamp(17px,2vw,22px) "Inter Tight",sans-serif;box-shadow:0 0 24px rgba(255,43,28,.45);max-width:92%}
+#alert{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,#3a0c08,#1d0604);border:2px solid var(--red);border-radius:16px;padding:10px 14px 10px 18px;font:600 22px "Inter Tight",sans-serif;font:600 clamp(17px,2vw,22px) "Inter Tight",sans-serif;box-shadow:0 0 24px rgba(255,43,28,.45);max-width:92%}
 #alert.pause{background:linear-gradient(180deg,#3a2a06,#1d1503);border-color:var(--amber);box-shadow:0 0 24px rgba(255,176,32,.4)}
 #alert[hidden]{display:none}
 #alert button{min-height:44px;min-width:60px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:var(--ink);font:600 16px Inter,sans-serif}
 #fuel{display:flex;align-items:center;gap:14px;margin-bottom:12px}
 #fuel .bar{flex:1;height:18px;border-radius:9px;background:#0a0e14;border:1px solid #26313e;overflow:hidden}
 #fuel .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff2b1c,#ffb020 25%,#4fb2ff 45%);border-radius:9px;transition:width .6s}
-#fuel b{font:700 clamp(26px,3vw,38px) "Inter Tight",sans-serif;line-height:1;white-space:nowrap}
+#fuel b{font:700 38px "Inter Tight",sans-serif;font:700 clamp(26px,3vw,38px) "Inter Tight",sans-serif;line-height:1;white-space:nowrap}
 #fuel span{color:var(--dim);font-size:14px;display:block}
 form.f{display:grid;gap:10px}
 form.f label{display:grid;gap:4px;color:var(--dim);font-size:14px}
@@ -116,7 +116,7 @@ form.f .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 form.f .chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px}
 form.f .chk input{width:24px;min-height:24px}
 #auto .grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 12px}
-#auto .kv b{font-size:clamp(18px,2vw,24px)}
+#auto .kv b{font-size:24px;font-size:clamp(18px,2vw,24px)}
 #auto .kv span{font-size:12px}
 #auto .btns{margin-top:10px;gap:8px}
 #auto .btns button,#auto .btns a{flex:1 1 0;min-height:48px;font-size:15px;padding:0 6px;text-align:center}
@@ -209,14 +209,14 @@ section{background:var(--card);border:1px solid var(--edge);border-radius:20px;b
 #hero.bad .tl span{color:#ff6a5c;border-color:var(--red)}
 #tabbar{background:rgba(0,0,0,.25)}
 #tabbar button{min-height:44px;font-size:15px}
-.kv b{font-size:clamp(20px,2.3vw,28px)}
+.kv b{font-size:28px;font-size:clamp(20px,2.3vw,28px)}
 #apps{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 #apps a{min-height:0;height:100%;border-radius:18px;background:var(--card);border:1px solid var(--edge);font-size:18px}
 #apps a:first-child{border-color:var(--blue)}
 @media(max-height:500px){body{grid-template-rows:42px minmax(0,1fr) 54px;padding:8px;gap:8px}#time{font-size:28px}#bar .brand span,#date{display:none}}
 #wxnow{flex-direction:row}#wxnow>span:last-child{display:flex;flex-direction:column;line-height:1.2}
 #ice{margin-left:0}
-#compass{width:clamp(90px,10vw,124px)}
+#compass{width:124px;width:clamp(90px,10vw,124px)}
 #guida .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px}
 #guida .kv b{font-size:22px}
 #road{font-size:22px}#town{margin-bottom:6px;font-size:14px}
@@ -249,7 +249,7 @@ main{grid-template-columns:minmax(0,.5fr) minmax(0,1.5fr)}
 #analog{display:none}
 #gauge{background:var(--card);border:1px solid var(--edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 12px 30px rgba(0,0,0,.5);justify-content:space-between;padding:14px 12px 10px;gap:8px}
 #digi{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%}
-#dspd{font:700 clamp(84px,11vw,132px) "Inter Tight",sans-serif;line-height:.9;letter-spacing:-.04em;color:var(--ink);text-shadow:0 0 24px var(--glow);font-variant-numeric:tabular-nums}
+#dspd{font:700 132px "Inter Tight",sans-serif;font:700 clamp(84px,11vw,132px) "Inter Tight",sans-serif;line-height:.9;letter-spacing:-.04em;color:var(--ink);text-shadow:0 0 24px var(--glow);font-variant-numeric:tabular-nums}
 .dunit{color:var(--dim);font-size:16px;margin-top:-2px}
 #dbar{position:relative;width:86%;height:10px;border-radius:5px;background:#141c26;margin:10px 0 6px}
 #dbarI{display:block;height:100%;width:0;border-radius:5px;background:linear-gradient(90deg,var(--blue),var(--blue));box-shadow:0 0 10px var(--glow);transition:width .5s}
@@ -267,7 +267,7 @@ main{grid-template-columns:minmax(0,.5fr) minmax(0,1.5fr)}
 #alert{position:fixed;top:auto;bottom:90px;left:62%;transform:translateX(-50%)}
 #gauge{overflow:hidden}
 #digi{gap:2px;justify-content:flex-start;padding-top:4px}
-#dspd{font-size:clamp(70px,9.5vw,112px)}
+#dspd{font-size:112px;font-size:clamp(70px,9.5vw,112px)}
 #dbar{margin:8px 0 6px}
 .drow{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;margin-top:2px}
 .drow .dlim{margin-top:0}.drow .dlim span{width:60px;height:60px;font-size:23px;border-width:6px}
@@ -310,7 +310,7 @@ body.braking #me rect[y="-126"]{fill:#ff5a3c}
 #ver{font-size:11px;color:var(--dim);margin-left:8px;border:1px solid var(--edge);border-radius:999px;padding:1px 7px;white-space:nowrap}
 #sceneT{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block}
 @media(max-width:760px){#tabbar button{font-size:13px!important}}
-#camC,#roadC{z-index:1}#hero>.hud,#hero .hud{z-index:2}#adas>*:not(video):not(canvas){z-index:2;position:absolute}
+#camC,#roadC{z-index:1}#hero #scene{z-index:1;position:absolute}#hero>.hud,#hero .hud{z-index:2}#adas>*:not(video):not(canvas){z-index:2;position:absolute}
 /* v23: navigazione a un livello */
 .side{grid-template-rows:minmax(0,1fr) auto!important}
 .side:not(.open) #tabs .pane{display:none!important}
@@ -341,7 +341,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </head>
 <body>
 <header id="bar">
-  <div class="brand"><b>Passat B6</b><span><b id="hodo">226.000</b> km</span><small id="ver">v2.4</small></div>
+  <div class="brand"><b>Passat B6</b><span><b id="hodo">226.000</b> km</span><small id="ver">v2.5</small></div>
   <div class="clock"><span class="big" id="time">--:--</span><span id="date"></span></div>
   <div class="right">
     <div id="wxnow"><span class="big" id="temp">--°</span><span><span id="wxd">Meteo…</span><span id="ice">Possibile ghiaccio</span></span><span id="hdrOut" hidden></span></div>
@@ -668,7 +668,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='2.4';
+var PAGE_VER='2.5';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo

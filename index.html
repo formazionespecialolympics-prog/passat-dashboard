@@ -1834,7 +1834,7 @@ function mcuIngest(list){list.forEach(e=>{mcuSeq=Math.max(mcuSeq,e.i);
   mcuEvLog.push(new Date(e.t).toLocaleTimeString('it-IT')+'  '+e.s+'  '+e.k+'  '+(typeof e.v==='object'?JSON.stringify(e.v):e.v));if(mcuEvLog.length>80)mcuEvLog.shift()});
   if(list.length)mcuApply()}
 function mcuApply(){
-  const got={};for(const k in mcuVals){const r=mcuRole(k);if(r&&!got[r])got[r]={k,v:mcuVals[k].v}}
+  const got={};for(const k of Object.keys(mcuVals).sort((a,b)=>(mcuVals[b].src==='can')-(mcuVals[a].src==='can'))){const r=mcuRole(k);if(r&&!got[r])got[r]={k,v:mcuVals[k].v}} // i dati decodificati dal box CAN hanno la precedenza
   // sensore di temperatura dello stereo come riserva per la temperatura esterna
   if(!got.out&&mcuVals['temperatura']&&mcuRole('temperatura')!=='')got.out={k:'temperatura',v:mcuVals['temperatura'].v};
   const chips=[];

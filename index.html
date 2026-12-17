@@ -527,6 +527,13 @@ body.sun #bar .brand>span{background:#fff;border-color:#bfcad6;color:#3c4a5c}
 #wxnow.nowx{flex:none;overflow:visible}
 #wxnow.nowx #wxd{display:block!important;max-width:none;font-size:13px;color:var(--dim);white-space:nowrap}
 @media(max-width:1000px){#wxnow.nowx #wxd{white-space:normal;width:62px;font-size:12px;line-height:1.15}}
+
+/* v3.2: gli avvisi restano dentro il riquadro ADAS (in alto al centro), anche con una scheda aperta */
+.side{position:relative}
+#alert,#alert:not([hidden]){position:absolute!important;top:54px!important;bottom:auto!important;left:50%!important;transform:translateX(-50%)!important;z-index:6;max-width:calc(100% - 24px);box-sizing:border-box;font-size:18px!important;padding:6px 8px 6px 14px;gap:10px;white-space:nowrap}
+#alert #alertT{overflow:hidden;text-overflow:ellipsis}
+#alert button{min-height:40px!important;min-width:56px!important}
+#alert:not([hidden]){animation:alIn2 .35s cubic-bezier(.2,.8,.2,1)}@keyframes alIn2{from{opacity:0;margin-top:-12px}}
 </style>
 </head>
 <body>
@@ -618,11 +625,11 @@ body.sun #bar .brand>span{background:#fff;border-color:#bfcad6;color:#3c4a5c}
       <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#0b0f15" stroke="#2a3442" stroke-width="2"/><circle cx="50" cy="50" r="23" fill="none" stroke="#2a3442" stroke-width="1.5"/><path d="M50 6V94M6 50H94" stroke="#2a3442" stroke-width="1"/><circle id="gdot" cx="50" cy="50" r="7" style="fill:var(--blue)"/></svg>
       <div>forze G · max <span id="gmax">0,00</span></div>
     </div>
-    <div id="alert" hidden role="alert"><span id="alertT"></span><button id="alertOk" type="button">OK</button></div>
     <div id="gpsmsg">In attesa del GPS…</div>
   </section>
 
   <div class="side">
+    <div id="alert" hidden role="alert"><span id="alertT"></span><button id="alertOk" type="button">OK</button></div>
     <section id="hero" class="adas">
       <canvas id="roadC"></canvas>
       <svg id="scene" viewBox="0 0 360 150" preserveAspectRatio="xMidYMax meet" aria-label="Vista ADAS"><defs><linearGradient id="paint2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe3e7"/><stop offset=".4" stop-color="#a3aab1"/><stop offset="1" stop-color="#4a5057"/></linearGradient><linearGradient id="glass2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a4a5c"/><stop offset="1" stop-color="#0a0f15"/></linearGradient></defs><g id="objs"></g><g id="me"></g></svg>

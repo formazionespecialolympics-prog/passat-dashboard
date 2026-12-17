@@ -2411,10 +2411,10 @@ async function town(p){
 }
 
 /* v3.5: velocità dall'auto quando c'è (OBD o box CAN): niente salti del GPS */
-let gpsSpd=0,gpsSpdT=0;
+let gpsSpd=0,gpsSpdT=0,canSpdOk=0;
 function carSpeed(){const now=Date.now();
   try{if(typeof obdFresh==='function'&&obdFresh()&&obdV.kmh!=null&&now-obdLastT<4000)return obdV.kmh}catch(e){}
-  try{const ci=canLast&&canLast.info;if(ci&&now-ci.at<3000&&ci.kmh!=null&&ci.kmh<300&&(ci.kmh>0||ci.rpm>0))return ci.kmh}catch(e){}
+  try{const ci=canLast&&canLast.info;if(ci&&now-ci.at<3000&&ci.kmh!=null&&ci.kmh<300){if(ci.kmh>3)canSpdOk=now;if(now-canSpdOk<60000)return ci.kmh}}catch(e){} // dal box CAN solo se ha già dato velocità vere (non sempre 0)
   return null}
 window.__carSpeed=carSpeed;
 setInterval(()=>{if(demoOn)return;const k=carSpeed();if(k!=null)setSpeed(k)},300);

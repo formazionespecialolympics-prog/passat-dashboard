@@ -560,7 +560,7 @@ body.sun #sign b{background:rgba(255,255,255,.95);color:#0a1017}body.sun #sign.h
     <div id="wxnow"><span id="wIcoS" class="wico s"></span><span class="big" id="temp">--°</span><span><span id="wxd">Meteo…</span><span id="ice">Possibile ghiaccio</span></span><span id="hdrOut" hidden></span></div>
     <button id="snd" type="button">Suoni: sì</button>
     <button id="night" type="button">Tema: auto</button>
-    <button id="fs" type="button">Schermo intero</button>
+    <button id="fs" type="button" hidden>Schermo intero</button>
   </div>
 </header>
 <main>
@@ -2506,7 +2506,7 @@ keepAwake();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake()});
 const fs=$('fs');
 /* nell'app per lo stereo il browser non può andare a schermo intero da solo: lo fa l'app nascondendo le barre di Android */
-const appFs=!!window.PassatApp;if(appFs)fs.hidden=true; /* l'app parte già a schermo intero: il tasto serve solo nel browser */
+const appFs=true;fs.hidden=true; /* tolto su richiesta: l app parte già a schermo intero */
 fs.addEventListener('click',async()=>{
   try{if(document.fullscreenElement)await document.exitFullscreen();else{await document.documentElement.requestFullscreen();try{await screen.orientation.lock('landscape')}catch(e){}}}
   catch(e){fs.textContent='Schermo intero non disponibile'}

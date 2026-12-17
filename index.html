@@ -554,6 +554,22 @@ body.sun #bar .brand>span{background:#fff;border-color:#bfcad6;color:#3c4a5c}
 @media(max-height:560px){#sign .sg{width:104px;height:104px}#sign b{font-size:14px}}
 #doors{position:absolute;right:14px;top:60px;z-index:4;width:54px;height:92px;pointer-events:none;filter:drop-shadow(0 3px 8px rgba(0,0,0,.6))}#doors[hidden]{display:none}#doors svg{width:100%;height:100%}
 body.sun #sign b{background:rgba(255,255,255,.95);color:#0a1017}body.sun #sign.hot b{background:#d11d10;color:#fff}
+/* v3.4: scritte leggibili dal posto di guida (minimo ~14-15 px) */
+#snd,#night{font-size:15px!important}
+.drng small,.dfuel small{font-size:14px!important;letter-spacing:0}
+#eco .erow span,#eco .erow em{font-size:13.5px!important}
+#ecoU{font-size:14px}
+#eco .erow #ecoTag{font-size:12.5px!important;margin-right:6px;letter-spacing:.04em}
+#wxd{font-size:15px!important}
+#hero .hud.tr>span,#hero .hud.tr>span b{font-size:15px!important}
+#sceneT{font-size:15px!important}
+#apps .gear{font-size:14px!important}
+
+/* v3.4: schermata Camera: tasti usati di rado sotto «Altro», avvisi come cartelli */
+#camBar .more{display:none}#camBar.moreOn .more{display:inline-block}
+#camWarn.sgn{background:none;border:0;padding:0;left:20px;top:auto;bottom:60px;transform:none;text-align:center;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))}
+#camWarn.sgn .sg{width:130px;height:130px;margin:0 auto 6px;animation:sgp .7s ease-in-out infinite alternate}#camWarn.sgn .sg svg{width:100%;height:100%;display:block}
+#camWarn.sgn b{display:inline-block;font:800 20px "Inter Tight",Inter,sans-serif;letter-spacing:.08em;color:#fff;background:#d11d10;border-radius:999px;padding:4px 14px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -941,14 +957,15 @@ body.sun #sign b{background:rgba(255,255,255,.95);color:#0a1017}body.sun #sign.h
   </div>
   <div id="camBar">
     <button id="camClose" type="button">Chiudi</button>
-    <select id="camSel" aria-label="Telecamera"></select>
+    <select id="camSel" class="more" aria-label="Telecamera"></select>
     <button id="tLane" type="button" aria-pressed="true">Corsie</button>
     <button id="tCar" type="button" aria-pressed="false">Veicoli</button>
     <button id="tCal" type="button">Calibra</button>
     <button id="tAuto" type="button" aria-pressed="false">Sempre attiva</button>
-    <button id="tRot" type="button">Ruota: auto</button>
-    <button id="tSnd" type="button">Prova suoni</button>
-    <button id="tDiag" type="button">Diagnosi</button>
+    <button id="tRot" class="more" type="button">Ruota: auto</button>
+    <button id="tSnd" class="more" type="button">Prova suoni</button>
+    <button id="tDiag" class="more" type="button">Diagnosi</button>
+    <button id="tMore" type="button" aria-pressed="false">Altro ▾</button>
     <span class="sp"><span id="camSpd">0</span> <small style="font-size:16px;color:var(--dim)">km/h</small></span>
   </div>
   <div id="diag"><h3>Diagnosi telecamera</h3><p>Se non vedi immagini: chiudi l'app DVR dello stereo, poi tocca una telecamera qui sotto. Per mandarmi i dettagli tocca «Invia rapporto».</p><div id="diagDev"></div><pre id="diagTxt"></pre><div class="act"><button type="button" id="diagSend">Invia rapporto</button><button type="button" id="diagRetry">Riprova</button><button type="button" id="diagClose">Chiudi diagnosi</button></div></div>
@@ -962,7 +979,7 @@ body.sun #sign b{background:rgba(255,255,255,.95);color:#0a1017}body.sun #sign.h
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='3.3';
+var PAGE_VER='3.4';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -1017,7 +1034,7 @@ function ringKick(){if(!ringRaf)ringRaf=requestAnimationFrame(ringDraw)}
 function ringLim(){const el=$('rLim');if(limit==null){el.style.opacity=0;return}const p=rP(111,limit);el.style.opacity=1;el.setAttribute('transform',`translate(${p[0].toFixed(1)} ${p[1].toFixed(1)}) rotate(${(rA(limit)*180/Math.PI).toFixed(1)})`)}
 function clusterTick(){const ci=canLast&&canLast.info,okc=ci&&Date.now()-ci.at<10000;
   $('drpm').hidden=!okc;if(okc)$('drpm').textContent=' · '+ci.rpm+' giri';
-  let lv=okc&&ci.fuelL>0?ci.fuelL:(fuel.level!=null?Math.max(0,fuel.level):(demoOn?car.tank*.6:null));
+  let lv=curLevel();
   $('dfuel').textContent=lv==null?'—':Math.round(lv)+' l';{const fs=$('dfuelS');if(fs)fs.textContent=okc&&ci.fuelL>0?'carburante · auto':fuel.level!=null?'carburante · stima':'carburante'}$('dfuelI').style.width=lv==null?'0':Math.min(100,lv/car.tank*100)+'%';
   $('dfuelI').parentNode.classList.toggle('low',lv!=null&&lv<car.tank*.12)}
 setInterval(()=>{try{clusterTick()}catch(e){}},1000);
@@ -1065,8 +1082,9 @@ function ecoShow(v){
   updRange();
 }
 function styleCons(){const b=typeof useCons==='function'?useCons():6.5;const c=demoOn?ecoRecD:ecoRec;return c==null?b:Math.max(2.5,c)}
-function rangeKm(){const lv=fuel.level!=null?Math.max(0,fuel.level):(demoOn?car.tank*.6:null);return lv==null?null:Math.round(lv/styleCons()*100)}
-function updRange(){if(typeof fuel==='undefined')return;const k=rangeKm();$('ecoR').textContent=k==null?'— km':k+' km';if(fuel.level!=null)$('range').textContent=k+' km'}
+function curLevel(){const ci=typeof canLast!=='undefined'&&canLast&&canLast.info;if(ci&&Date.now()-ci.at<10000&&ci.fuelL>0)return ci.fuelL;return fuel.level!=null?Math.max(0,fuel.level):(demoOn?car.tank*.6:null)}
+function rangeKm(){const lv=curLevel();return lv==null?null:Math.round(lv/styleCons()*100)}
+function updRange(){if(typeof fuel==='undefined')return;const k=rangeKm();$('ecoR').textContent=k==null?'— km':k+' km';$('range').textContent=k==null?'—':k+' km';const lv=curLevel();$('lev').textContent=lv==null?'—':n1(lv);$('fuelbar').style.width=lv==null?'0':Math.min(100,lv/car.tank*100)+'%'}
 function setLimit(v){
   limit=v;
   $('limT').textContent=v==null?'–':v;$('dlim').textContent=v==null?'–':v;$('digi').classList.toggle('nolim',v==null);$('dbarL').style.left=v==null?'-10px':(v/Math.max(v*1.3,60)*100)+'%';try{ringLim();ringKick()}catch(e){}
@@ -1088,6 +1106,9 @@ function show(id){tabs.forEach(x=>{$(x).classList.toggle('on',x===id);$('t-'+x).
 /* una scheda alla volta, a tutta altezza; si torna alla strada con ✕ o toccando di nuovo la stessa scheda */
 const sideEl=document.querySelector('.side'),sideOpen=()=>sideEl.classList.contains('open');
 function openTab(x){if(sideOpen()&&$(x).classList.contains('on')){closeTabs();return}sideEl.classList.add('open');show(x);$(x).scrollTop=0}
+let tabTouch=Date.now();sideEl.addEventListener('pointerdown',()=>{tabTouch=Date.now()},true);sideEl.addEventListener('scroll',()=>{tabTouch=Date.now()},true);
+setInterval(()=>{if(!sideOpen()){tabTouch=Date.now();return}if(speed<10)tabTouch=Date.now();if(speed>=10&&Date.now()-tabTouch>20000)closeTabs()},1000);
+{const m=$('tMore');if(m)m.addEventListener('click',()=>{const on=$('camBar').classList.toggle('moreOn');m.setAttribute('aria-pressed',on);m.textContent=on?'Altro ▴':'Altro ▾'})}
 function closeTabs(){sideEl.classList.remove('open');tabs.forEach(x=>$('t-'+x).setAttribute('aria-selected','false'))}
 tabs.forEach(x=>$('t-'+x).addEventListener('click',()=>openTab(x)));
 $('tabClose').addEventListener('click',closeTabs);
@@ -1193,13 +1214,7 @@ function showCar(){
   $('cons').textContent=n1(useCons());
   const rc=realCons();$('real').textContent=rc?n1(rc):'—';
   $('price').textContent=n1(car.price,3)+' €';
-  if(fuel.level==null){$('range').textContent='—';$('lev').textContent='—';$('fuelbar').style.width='0';}
-  else{
-    const lv=Math.max(0,fuel.level);
-    $('range').textContent=rangeKm()+' km';try{updRange()}catch(e){}
-    $('lev').textContent=n1(lv);
-    $('fuelbar').style.width=Math.min(100,lv/car.tank*100)+'%';
-  }
+  try{updRange()}catch(e){}
   $('fills').innerHTML=fuel.fills.length?'<b style="color:var(--ink)">Ultimi rifornimenti</b>'+fuel.fills.slice(-2).reverse().map(f=>`<div>${new Date(f.t).toLocaleDateString('it-IT')} · ${n1(f.l,2)} l${f.eur?' · '+n1(f.eur,2)+' €':''}${f.odo?' · '+f.odo+' km':''}${f.full?' · pieno':''}</div>`).join(''):'<div>Nessun rifornimento registrato: registra un pieno per vedere l\'autonomia.</div>';
   showTrip();
 }
@@ -1423,7 +1438,7 @@ function beep(kind,force){
 window.__beep=beep;
 function warn(t){
   if(t!==lastWarn||Date.now()>warnUntil)beep(/uscendo/.test(t)?'lane':/vicino/.test(t)&&!/Pedone/.test(t)?'coll':/ripartito/.test(t)?'go':/Pedone/.test(t)?'ped':'info');
-  lastWarn=t;warnUntil=Date.now()+2500;warnEl.textContent=t;warnEl.classList.add('on');
+  lastWarn=t;warnUntil=Date.now()+2500;{let sg=null;try{sg=signFor('adas',t)}catch(e){}if(sg){if(warnEl._k!==sg.w){warnEl._k=sg.w;warnEl.innerHTML='<div class="sg">'+sg.svg+'</div><b>'+sg.w+'</b>'}warnEl.classList.add('sgn');warnEl.title=t}else{warnEl._k='';warnEl.classList.remove('sgn');warnEl.textContent=t}}warnEl.classList.add('on');
   if(!open&&(!alertKind||alertKind==='adas'))showAlert('adas',t);
 }
 /* avvio telecamera robusto: prova più risoluzioni e più telecamere, controlla che arrivino davvero immagini */
@@ -2322,7 +2337,7 @@ async function weather(lat,lon){
     nightCheck(new Date());
     if(last&&last.alt==null)$('alt').textContent=Math.round(wxElev)+' m';
     wxAheadCheck(lat,lon);
-  }catch(e){lastWx=Date.now()-9*60*1000;$('wxd').textContent='Meteo assente';$('wxnow').classList.add('nowx');$('wD').textContent='Meteo non disponibile: serve la connessione'}
+  }catch(e){lastWx=Date.now()-9*60*1000;$('wxd').textContent='Meteo: senza rete';$('wxnow').classList.add('nowx');$('wD').textContent='Meteo non disponibile: serve la connessione'}
 }
 let wxAlerts=[];
 function renderWxAlerts(){const A=wxAlerts.slice();if(wxAhead)A.push(wxAhead);
@@ -2696,7 +2711,7 @@ const SGN=(()=>{
 let signT=0,signKind='';
 function signFor(kind,t){if(kind==='cam')return SGN.cam;if(kind==='ztl')return SGN.ztl;if(kind!=='adas')return null;
   if(/Freno a mano/i.test(t))return SGN.hb;if(/Porta aperta/i.test(t))return SGN.door;if(/uscendo|corsia/i.test(t))return SGN.lane;if(/Pedone/i.test(t))return SGN.ped;if(/ripartit/i.test(t))return SGN.go;if(/vicino|frena|distanza/i.test(t))return SGN.coll;return SGN.gen}
-function showSign(sg,ms,kind){const el=$('sign');if(!el)return;if(el._k!==sg.w){el._k=sg.w;el.querySelector('.sg').innerHTML=sg.svg;el.querySelector('b').textContent=sg.w}el.classList.toggle('hot',!!sg.hot);el.hidden=false;signKind=kind||'';signT=Date.now()+(ms||3000)}
+function showSign(sg,ms,kind){const el=$('sign');if(!el)return;if(el._k!==sg.w){el._k=sg.w;el.querySelector('.sg').innerHTML=sg.svg;el.querySelector('b').textContent=sg.w}el.classList.toggle('hot',!!sg.hot);el.hidden=false;signKind=kind||'';signT=Date.now()+(ms||3000);if(sg.hot&&kind!=='lim'&&typeof sideOpen==='function'&&sideOpen())closeTabs()}
 window.__sign=()=>{const el=$('sign');return el&&!el.hidden?el.querySelector('b').textContent:''};
 setInterval(()=>{const el=$('sign');if(!el)return;
   const over=limit&&speed>limit+3&&!demoOn?limit:demoOn&&speed>(limit||999)+3?limit:null;

@@ -159,7 +159,8 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   ok('OBD: cancellazione errori', /Nessun errore/.test(await text('#odList')) && /spenta/.test(await text('#odMil')), (await text('#odMil')) + ' · ' + (await text('#odList')).slice(0, 120));
   shot('11e-obd-errori-cancellati');
   await click('#obClose'); await sleep(2500); shot('11f-guida-con-obd');
-  ok('temperatura acqua dall\'OBD nella schermata di guida', /acqua \d+°/.test(await text('#dwat')) && await js("return !document.getElementById('dwat').hidden"), await text('#dwat'));
+  { const ss = await js("return JSON.stringify(window.__sens&&window.__sens())");
+    ok('v3.6: striscia sensori OBD visibile, acqua solo nella striscia (non sotto il tachimetro)', /"on":true/.test(ss) && /acqua\d+°/.test(ss) && /batteria/.test(ss) && /"dwat":false/.test(ss), ss); }
   // modalità Sole
   for (let i = 0; i < 4 && !/Sole/.test(await text('#night')); i++) { await click('#night'); await sleep(300); }
   await sleep(1500); shot('12-modalita-sole');

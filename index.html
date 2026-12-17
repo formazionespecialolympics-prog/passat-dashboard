@@ -547,6 +547,16 @@ body.sun #bar .brand>span{background:#fff;border-color:#bfcad6;color:#3c4a5c}
 /* v3.2: avvisi come cartelli stradali a sinistra nel riquadro ADAS */
 #sign{position:absolute;left:14px;top:auto;bottom:52px;transform:none;z-index:4;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))}
 #sign[hidden]{display:none}
+#sens{position:absolute;left:0;right:0;bottom:0;height:52px;z-index:5;display:flex;align-items:center;padding:0 10px;background:linear-gradient(180deg,#0d131b,#080c12);border-top:1px solid rgba(255,255,255,.08);font-family:"Inter Tight",Inter,sans-serif;overflow:hidden;cursor:pointer}
+#sens[hidden]{display:none}#hero.sens #roadC,#hero.sens #scene{height:calc(100% - 52px)!important}#hero.sens #sign{bottom:64px}
+#sens>span{margin-right:6px;flex:none}
+#sens .c{display:flex;align-items:baseline;padding:5px 10px;border-radius:10px;background:rgba(255,255,255,.05);white-space:nowrap}
+#sens .c small{font:500 13px Inter,sans-serif;color:#9fb0c3;margin-right:5px}#sens .c b{font-size:19px;color:#fff;font-variant-numeric:tabular-nums}#sens .c u{text-decoration:none;font-size:13px;color:#9fb0c3;margin-left:4px}
+#sens .c.bad{background:rgba(209,29,16,.25);box-shadow:inset 0 0 0 1.5px #ff3b24}#sens .c.bad b,#sens .c.bad u{color:#ff6a5a}#sens .c.cold b{color:#4fb2ff}
+#sens .w{white-space:nowrap;display:flex;align-items:center;padding:5px 10px;border-radius:10px;background:#d11d10;color:#fff;font:800 14px "Inter Tight",Inter,sans-serif;letter-spacing:.04em}#sens .w.am{background:#e8a200;color:#111}
+#sens .w svg{width:22px;height:22px;margin-right:6px}#sens .sp{flex:1 1 auto;margin:0}
+#sens .ok{white-space:nowrap;color:#3ddc84;font:600 13px Inter,sans-serif;margin-right:0}
+
 #sign .sg{width:104px;height:104px;margin-bottom:5px}#sign .sg svg{width:100%;height:100%;display:block}
 #sign b{font:800 17px "Inter Tight",Inter,sans-serif;letter-spacing:.08em;color:#fff;background:rgba(5,8,12,.85);border-radius:999px;padding:3px 12px;white-space:nowrap}
 #sign.hot .sg{animation:sgp .7s ease-in-out infinite alternate}@keyframes sgp{to{transform:scale(1.07)}}
@@ -994,7 +1004,7 @@ body.sun #sign b{background:rgba(255,255,255,.95);color:#0a1017}body.sun #sign.h
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='3.5';
+var PAGE_VER='3.6';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -1439,7 +1449,7 @@ let stream=null,raf=0,open=false,laneOn=load('passat-cam-lane',true),carOn=load(
 let lanes=null,model=null,modelLoading=false,dets=[],detT=0,front=[],audio=null,warnUntil=0,lastWarn='',camState='spenta';
 function setBtn(){$('tLane').setAttribute('aria-pressed',laneOn);$('tCar').setAttribute('aria-pressed',carOn);$('tAuto').setAttribute('aria-pressed',autoOn)}
 setBtn();
-const TONES={lane:[[740,.12],[0,.06],[740,.12]],coll:[[1200,.09],[0,.04],[1200,.09],[0,.04],[1200,.09]],go:[[660,.18],[880,.28]],ped:[[880,.14],[620,.2]],info:[[880,.2]]};
+const TONES={lane:[[740,.12],[0,.06],[740,.12]],coll:[[1200,.09],[0,.04],[1200,.09],[0,.04],[1200,.09]],go:[[660,.18],[880,.28]],ped:[[880,.14],[620,.2]],hot:[[520,.25],[0,.08],[520,.25],[0,.08],[520,.25]],info:[[880,.2]]};
 var sndLog={n:0,via:'',last:'',at:0};window.__snd=()=>sndLog;
 function beep(kind,force){
   if(car.sound===false&&!force)return;
@@ -2509,7 +2519,7 @@ function canDecode(type,hex){
     return true}
   if(type===0x41&&b[0]===1&&b.length>=2){const d=b[1],L=[];if(d&1)L.push('ant. sx');if(d&2)L.push('ant. dx');if(d&4)L.push('post. sx');if(d&8)L.push('post. dx');if(d&16)L.push('baule');if(d&32)L.push('cofano');
     mcuSet('CAN porte aperte',L.length?L.join(', '):'nessuna','can');canLast.doors={open:L,at:now};return true}
-  if(type===0x41&&b[0]===3&&b.length>=2){mcuSet('CAN avviso batteria bassa',b[1]&0x40?1:0,'can');mcuSet('CAN avviso riserva',b[1]&0x80?1:0,'can');return true}
+  if(type===0x41&&b[0]===3&&b.length>=2){canLast.warn={b:b[1],at:now};mcuSet('CAN avviso batteria bassa',b[1]&0x40?1:0,'can');mcuSet('CAN avviso riserva',b[1]&0x80?1:0,'can');return true}
   if(type===0x24&&b.length>=1){mcuSet('CAN retromarcia',b[0]&1?1:0,'can');mcuSet('CAN freno a mano',b[0]&2?1:0,'can');mcuSet('CAN luci anabbaglianti',b[0]&4?1:0,'can');canLast.state={b:b[0],at:now};return true}
   /* frecce (rapporto del 16/12 con frecce dx, sx e quattro frecce): tipo 0x7D sub 1, valori 80/c0/c4/c8/d0/d8.
      0x08 e 0x10 sono le due frecce (insieme = quattro frecce, d8). Il lato si può invertire dal tasto «Frecce» in Dati MCU. */
@@ -2675,7 +2685,7 @@ function obdRender(){const st=obdSt,v=obdV,on=obdFresh(),s=st?st.state:'spento';
         setH($('odList'),(a.length||p.length)?a.map(c=>`<div class="odc"><b>${c}</b><span>${dtcText(c)}</span><em>memorizzato</em></div>`).join('')+p.map(c=>`<div class="odc pend"><b>${c}</b><span>${dtcText(c)}</span><em>in attesa di conferma</em></div>`).join('')+'<p class="obnote">Le spiegazioni sono indicative: per i codici specifici VW (P1…) serve una diagnosi in officina.</p>':'<div class="obw ok">Nessun errore memorizzato nella centralina motore</div>'+(st.clear==='ok'?'<p class="obnote">Errori cancellati.</p>':''))}}
   }
   // schermata di guida: temperatura acqua e consumo reale
-  const dw=$('dwat');dw.hidden=!on||v.cool==null;if(on&&v.cool!=null){dw.textContent='acqua '+v.cool+'°';dw.className=v.cool>=104?'hot':v.cool<60?'cold':''}
+  const dw=$('dwat');dw.hidden=!on||v.cool==null||$('hero').classList.contains('sens');if(on&&v.cool!=null){dw.textContent='acqua '+v.cool+'°';dw.className=v.cool>=104?'hot':v.cool<60?'cold':''}
   const em=document.querySelector('#eco>.erow em');if(em)em.textContent=on&&v.lph!=null?'OBD':'stima';
   turboDraw(on,v);warmDraw(on,v);
 }
@@ -2751,7 +2761,7 @@ const SGN=(()=>{
 let signT=0,signKind='';
 function signFor(kind,t){if(kind==='cam')return SGN.cam;if(kind==='ztl')return SGN.ztl;if(kind!=='adas')return null;
   if(/Freno a mano/i.test(t))return SGN.hb;if(/Porta aperta/i.test(t))return SGN.door;if(/uscendo|corsia/i.test(t))return SGN.lane;if(/Pedone/i.test(t))return SGN.ped;if(/ripartit/i.test(t))return SGN.go;if(/vicino|frena|distanza/i.test(t))return SGN.coll;return SGN.gen}
-function showSign(sg,ms,kind){const el=$('sign');if(!el)return;if(el._k!==sg.w){el._k=sg.w;el.querySelector('.sg').innerHTML=sg.svg;el.querySelector('b').textContent=sg.w}el.classList.toggle('hot',!!sg.hot);el.hidden=false;signKind=kind||'';signT=Date.now()+(ms||3000);if(sg.hot&&kind!=='lim'&&typeof sideOpen==='function'&&sideOpen())closeTabs()}
+function showSign(sg,ms,kind){const el=$('sign');if(!el)return;if(signKind==='cool'&&kind!=='cool'&&!el.hidden&&Date.now()<signT)return;if(el._k!==sg.w){el._k=sg.w;el.querySelector('.sg').innerHTML=sg.svg;el.querySelector('b').textContent=sg.w}el.classList.toggle('hot',!!sg.hot);el.hidden=false;signKind=kind||'';signT=Date.now()+(ms||3000);if(sg.hot&&kind!=='lim'&&typeof sideOpen==='function'&&sideOpen())closeTabs()}
 window.__sign=()=>{const el=$('sign');return el&&!el.hidden?el.querySelector('b').textContent:''};
 setInterval(()=>{const el=$('sign');if(!el)return;
   const over=limit&&speed>limit+3&&!demoOn?limit:demoOn&&speed>(limit||999)+3?limit:null;
@@ -2772,6 +2782,41 @@ function doorsDraw(){const el=$('doors');if(!el)return;const cd=canLast.doors,o=
   <path d="M13 48 L${on('post. sx')?'2 58':'13 62'}" stroke="${on('post. sx')?R:D}" stroke-width="3.5" stroke-linecap="round"/><path d="M41 48 L${on('post. dx')?'52 58':'41 62'}" stroke="${on('post. dx')?R:D}" stroke-width="3.5" stroke-linecap="round"/>
   ${on('baule')?`<path d="M16 86 L38 86 L36 91 L18 91 Z" fill="${R}"/>`:''}${on('cofano')?`<path d="M16 6 L38 6 L36 1 L18 1 Z" fill="${R}"/>`:''}</svg>`}
 setInterval(doorsDraw,400);window.__doors=()=>{const e=$('doors');return e&&!e.hidden}
+
+/* v3.6: striscia sensori sotto la scena (OBD + box CAN). Mostra solo i valori che arrivano davvero; se non arriva niente la striscia sparisce.
+   Con la striscia visibile la temperatura dell'acqua sta solo qui (sotto il tachimetro torna solo senza striscia). Spie dal box CAN 0x41 sub3. */
+(function(){const hero=$('hero');if(!hero)return;const el=document.createElement('div');el.id='sens';el.hidden=true;hero.appendChild(el);
+  const ico=c=>'<svg viewBox="0 0 24 24" fill="none" stroke="'+c+'" stroke-width="2" stroke-linecap="round"><path d="M12 3v10"/><circle cx="12" cy="16" r="3"/><path d="M12 6h3M12 9h3"/><path d="M3 21c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/></svg>';
+  SGN.cool={svg:'<svg viewBox="0 0 120 120"><path d="M60 8 L114 104 Q116 110 110 110 H10 Q4 110 6 104 Z" fill="#fff" stroke="#d11d10" stroke-width="10" stroke-linejoin="round"/><g transform="translate(36 42) scale(2)" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v10"/><circle cx="12" cy="16" r="3"/><path d="M12 6h3M12 9h3"/><path d="M3 21c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/></g></svg>',w:'REFRIGERANTE',hot:1};
+  let hist=[],coolNext=0,coolSg=0,warnSeen={};
+  el.addEventListener('click',e=>{e.stopPropagation();const b=$('obdBtn');if(b)b.click()});
+  function coolState(v,now){const c=v.cool;if(c==null){hist=[];return null}
+    hist.push([now,c]);hist=hist.filter(h=>now-h[0]<90000);
+    const old=hist.filter(h=>now-h[0]>=40000),base=old.length?Math.min.apply(null,old.map(h=>h[1])):null;
+    const rising=base!=null&&c>=98&&c-base>=4;return {c,hot:c>=105,rising}}
+  let lastAny=0;
+  function draw(){const now=Date.now(),on=!!(obdSt&&obdSt.state==='connesso'&&obdV),v=on?obdV:{},o=[],w=[];
+    const cs=on?coolState(v,now):(hist=[],null);
+    // spie dal box CAN (0x41 sub3): solo se il messaggio è arrivato
+    const cw=canLast.warn,ci=canLast.info,canOn=ci&&now-ci.at<10000;
+    if(cw&&canOn){if(cw.b&0x40)w.push('<span class="w">BATTERIA</span>');if(cw.b&0x80)w.push('<span class="w am">RISERVA</span>')}
+    if(on&&v.mil)w.unshift('<span class="w am">MOTORE</span>');
+    if(cs&&(cs.hot||cs.rising))w.unshift('<span class="w">'+ico('#fff')+'REFRIGERANTE</span>');
+    if(cs)o.push('<span class="c'+(cs.hot||cs.rising?' bad':cs.c<60?' cold':'')+'"><small>acqua</small><b>'+cs.c+'°</b>'+(cs.rising?'<u>↑ sale</u>':'')+'</span>');
+    if(on&&v.boost!=null)o.push('<span class="c"><small>turbo</small><b>'+n1(Math.max(0,v.boost),1)+'</b><u>bar</u></span>');
+    if(on&&v.iat!=null)o.push('<span class="c"><small>aria</small><b>'+v.iat+'°</b></span>');
+    if(on&&v.load!=null)o.push('<span class="c"><small>carico</small><b>'+v.load+'%</b></span>');
+    const volt=on&&v.volt!=null?v.volt:canOn&&ci.volt>5?ci.volt:null;
+    if(volt!=null)o.push('<span class="c'+(volt<11.8||volt>15.2?' bad':'')+'"><small>batteria</small><b>'+n1(volt,1)+'</b><u>V</u></span>');
+    let any=o.length>0;if(any)lastAny=now;else if(now-lastAny<6000&&el._h)any=true; // niente sfarfallio se l'adattatore perde una risposta
+    let html=el._h||'';if(o.length){html=w.join('')+o.join('')+'<span class="sp"></span>'+(!w.length&&cw&&canOn?'<span class="ok">● spie ok</span>':'')}
+    if(el._h!==html){el._h=html;el.innerHTML=html}
+    if(el.hidden===any){el.hidden=!any;hero.classList.toggle('sens',any);try{obdRender()}catch(e){}}
+    // avviso refrigerante: cartello + suono, ripetuto ogni 2 minuti finché resta
+    if(cs&&(cs.hot||cs.rising)){if(now>=coolNext){coolNext=now+120000;showSign(SGN.cool,8000,'cool');try{beep('hot')}catch(e){}}else if(cs.hot&&now>=coolSg){showSign(SGN.cool,8000,'cool')}if(now>=coolSg)coolSg=now+30000}else if(cs&&cs.c<100)coolNext=coolSg=0;
+    // spie nuove dal box CAN: cartello + suono una volta quando si accendono
+    if(cw&&canOn){[[0x40,'BATTERIA'],[0x80,'RISERVA']].forEach(([m,t])=>{const a=!!(cw.b&m);if(a&&!warnSeen[t]){showSign({svg:SGN.gen.svg,w:t,hot:1},6000,'spia');try{beep('info')}catch(e){}}warnSeen[t]=a})}}
+  setInterval(draw,700);window.__sens=()=>({on:!el.hidden,text:el.textContent,dwat:!$('dwat').hidden});})();
 }
 </script>
 </body>

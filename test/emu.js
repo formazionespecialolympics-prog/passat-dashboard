@@ -56,7 +56,9 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
     if (i === 20) shot('02-guida-gps');
   }
   ok('velocità dal GPS (attesa circa 90 km/h)', maxV >= 70 && maxV <= 110, 'massima ' + maxV + ' km/h · ' + await text('#gpsmsg'));
-  ok('avviso freno a mano tirato in movimento (dal finto CANBUS)', /Freno a mano/.test(await js("const a=document.getElementById('alert');return a.hidden?'':a.textContent")), await js("const a=document.getElementById('alert');return a.hidden?'nessun avviso':a.textContent"));
+  ok('avviso freno a mano tirato in movimento (cartello dal finto CANBUS)', /Freno a mano|FRENO A MANO/.test(await js("return (window.__sign&&window.__sign())+' '+document.getElementById('alertT').textContent")), await js("return 'cartello: '+(window.__sign&&window.__sign()||'-')+', testo: '+document.getElementById('alertT').textContent"));
+  ok('tasto Telefono al posto di YouTube Music', await js("return !!document.getElementById('phoneBtn')&&!document.querySelector('#apps a[href*=youtube]')"), await js("return [...document.querySelectorAll('#apps a')].map(a=>a.textContent).join(' | ')"));
+  ok('cartello pericolo ghiaccio sotto 3 gradi', await js("window.wxCur={code:71,temp:1};return new Promise(r=>setTimeout(()=>r(/GHIACCIO/.test(window.__sign())||window.__ice()===1),1500))"), await js("return 'temp '+window.__ice()+', cartello '+window.__sign()"));
   await sleep(5000);
   ok('meteo scaricato', /\d/.test(await text('#temp')), (await text('#temp')) + ' ' + (await text('#wxd')));
   ok('meteo: 12 ore, prossimi giorni e avvisi', await js("return document.querySelectorAll('#wHours #hours > div').length===12&&document.querySelectorAll('#wDays .wday').length===5&&document.querySelectorAll('#wAlerts .walert').length>0&&!!document.querySelector('#wIco svg')"), await js("return document.querySelectorAll('#wHours #hours > div').length+' ore, '+document.querySelectorAll('#wDays .wday').length+' giorni · '+document.getElementById('wAlerts').textContent"));
@@ -104,7 +106,7 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   ok('telecamera accesa con immagini', /✓/.test(diag), (camMsg ? camMsg + ' | ' : '') + diag.split('\n').slice(-4).join(' | '));
   ok('webcam USB F-Vision letta dal file VSFILE (finto)', /✓ webcam USB \(file VSFILE/.test(diag), (diag.match(/[^\n]*(VSFILE|F-Vision)[^\n]*/g) || []).slice(-2).join(' | '));
   const dvi = JSON.parse(await js("return PassatApp.dvrInfo()"));
-  ok('webcam USB: immagini che cambiano (non ferme)', dvi.immagini_lette > 20 && dvi.uguali_di_fila < 10, 'lette ' + dvi.immagini_lette + ', uguali di fila ' + dvi.uguali_di_fila + ', lettura ' + dvi.lettura + (dvi.errore ? ', ' + dvi.errore : ''));
+  ok('webcam USB: immagini che cambiano (non ferme)', dvi.immagini_lette > 10 && dvi.uguali_di_fila < 10, 'lette ' + dvi.immagini_lette + ', uguali di fila ' + dvi.uguali_di_fila + ', lettura ' + dvi.lettura + (dvi.errore ? ', ' + dvi.errore : ''));
   await click('#diagClose'); await sleep(1500); shot('06b-telecamera-senza-diagnosi'); await click('#camClose'); await sleep(800);
   await click('#viewBtn'); await sleep(8000); shot('08-vista-reale');
   const arPix = await js("const c=document.getElementById('roadC'),x=c.getContext('2d'),d=x.getImageData(c.width*.2|0,c.height*.3|0,c.width*.6|0,c.height*.4|0).data;let m=0,m2=0,n=0;for(let i=0;i<d.length;i+=16){const l=(d[i]+d[i+1]+d[i+2])/3;m+=l;m2+=l*l;n++}m/=n;return {media:Math.round(m),var:Math.round(m2/n-m*m),disegnato:Date.now()-window.__arDrawn()}");

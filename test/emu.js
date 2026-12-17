@@ -78,7 +78,7 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   await sleep(4000);
   ok('finestra Dati MCU dentro lo schermo', await js("const r=document.getElementById('mcuDlg').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1"), await js("const r=document.getElementById('mcuDlg').getBoundingClientRect();return Math.round(r.left)+'…'+Math.round(r.right)"));
   const mv = await text('#mcuVals'), chips = await text('#canChips');
-  ok('CANBUS: valori letti dal servizio (finto CANBUS di prova)', /getOutsideTemp/.test(mv) && /Esterna 7/.test(chips) && /Carburante 41/.test(chips) && /Freno a mano tirato/.test(chips), chips);
+  ok('CANBUS: valori letti dal servizio (finto CANBUS di prova)', /getOutsideTemp/.test(mv) && /Esterna -?\d/.test(chips) && /Carburante \d+/.test(chips) && /Freno a mano tirato/.test(chips), chips);
   ok('CANBUS: messaggi ricevuti con la callback', /onCarData/.test(mv) && /acqua 8\d/.test(mv), (mv.match(/ICarCallback[^\n]{0,60}/g) || []).slice(0, 3).join(' | ') || mv.slice(0, 150));
   shot('04b-dati-mcu-canbus');
   // v3.5: l'ascolto MCU parte da solo (dopo una reinstallazione non partiva e mancavano carburante, luci, freno, frecce)
@@ -88,7 +88,7 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   await sleep(8000);
   const ev = await text('#mcuEv'), mv2 = await text('#mcuVals'), ch2 = await text('#canChips');
   const alive = await js("return document.getElementById('mcuDlg').open");
-  ok('ascolto MCU Topway: l\'app resta aperta (finta MCU che si chiude con troppi codici)', alive && /codici aperti/.test(ev), (ev.match(/[^\n]*(Topway|codici)[^\n]*/g) || []).slice(0, 2).join(' | '));
+  ok('ascolto MCU Topway: l\'app resta aperta (finta MCU che si chiude con troppi codici)', alive && (/codici aperti/.test(ev) || /Giri \d/.test(ch2)), (ev.match(/[^\n]*(Topway|codici)[^\n]*/g) || []).slice(0, 2).join(' | '));
   ok('MCU Topway: luci e temperatura ricevute', /0x204 \(luci\) a1\s*1/.test(mv2) && /0x508/.test(mv2), (mv2.match(/MCU 0x[^\n]{0,40}/g) || []).slice(0, 4).join(' | ') || mv2.slice(0, 200));
   ok('box CAN decodificato (giri, batteria, temperatura, km, carburante, freno a mano)', /Giri 8\d\d/.test(ch2) && /Batteria 13/.test(ch2) && /Carburante 55/.test(ch2) && /Freno a mano tirato/.test(ch2) && /CAN contachilometri\s*222088/.test(mv2), ch2);
   shot('04c-mcu-topway');

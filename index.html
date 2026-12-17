@@ -2435,7 +2435,7 @@ function onPos(p){
     const dt=(cur.t-prev.t)/1000,d=dist(prev,cur);
     trk.push(cur);while(trk.length>2&&cur.t-trk[1].t>=3000)trk.shift(); // velocità media sugli ultimi ~3 s: niente picchi se i punti arrivano a scatti
     const o0=trk[0],dt3=(cur.t-o0.t)/1000;
-    if(dt>=.5&&src!=='network'&&!(c.accuracy>20)){const vd=(dt3>=1.5&&dt3<=8?dist(o0,cur)/dt3:d/dt)*3600;if(vd<250&&(v==null||(v<2&&vd>8&&dt<10&&!(c.accuracy>50))))v=vd} // alcuni GPS danno velocità 0 anche in movimento
+    if(dt>=.5&&src!=='network'&&!(c.accuracy>30)){const vd=(dt3>=1.5&&dt3<=8?dist(o0,cur)/dt3:d/dt)*3600;if(vd<250&&(v==null||(v<2&&vd>8&&dt<10&&!(c.accuracy>50))))v=vd} // alcuni GPS danno velocità 0 anche in movimento
     if(hd==null&&d>0.01)hd=bearing(prev,cur);
     if(c.accuracy<50&&v>3&&dt<30){trip.km+=d;trip.sec+=dt;if(!trip.start)trip.start=Date.now();if(fuel.level!=null){fuel.level-=d*useCons()/100;store('passat-fuel',fuel)}car.odo+=d;store('passat-car',car);histAdd(d);if(Date.now()-histSaved>15000){histSaved=Date.now();store('passat-hist',hist);showHist()}}
   }

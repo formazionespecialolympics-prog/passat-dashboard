@@ -103,12 +103,14 @@ public class MainActivity extends Activity {
         // v12: accensione dello stereo dalla sospensione (schermo che si riaccende) e Bluetooth che torna: si riapre l'app e si ricollega l'OBD
         try {
             android.content.IntentFilter sf = new android.content.IntentFilter();
-            sf.addAction(Intent.ACTION_SCREEN_ON); sf.addAction(Intent.ACTION_USER_PRESENT); sf.addAction("android.bluetooth.adapter.action.STATE_CHANGED"); sf.addAction("android.bluetooth.device.action.ACL_CONNECTED");
+            sf.addAction(Intent.ACTION_SCREEN_ON); sf.addAction(Intent.ACTION_SCREEN_OFF); sf.addAction("android.bluetooth.adapter.action.STATE_CHANGED"); sf.addAction("android.bluetooth.device.action.ACL_CONNECTED");
             registerReceiver(new android.content.BroadcastReceiver() {
                 @Override public void onReceive(android.content.Context c, Intent i) {
                     String a = i.getAction() == null ? "" : i.getAction();
-                    if (a.equals(Intent.ACTION_SCREEN_ON) || a.equals(Intent.ACTION_USER_PRESENT)) { if (!resumed) AutoStart.launch(MainActivity.this, a.substring(a.lastIndexOf('.') + 1)); obd.kick(); }
-                    else obd.kick();
+                    if (a.equals(Intent.ACTION_SCREEN_OFF)) { screenOffAt = System.currentTimeMillis(); return; }
+                    // si riapre solo se lo schermo è rimasto spento più di un minuto (auto spenta), mai mentre Android chiede un permesso
+                    if (a.equals(Intent.ACTION_SCREEN_ON)) { if (!resumed && !asking && screenOffAt > 0 && System.currentTimeMillis() - screenOffAt > 60000) AutoStart.launch(MainActivity.this, "SCREEN_ON"); screenOffAt = 0; }
+                    obd.kick();
                 }
             }, sf);
         } catch (Exception e) { }
@@ -505,7 +507,7 @@ public class MainActivity extends Activity {
     @Override protected void onStart() { super.onStart(); if (offlineShown && online()) { offlineShown = false; web.loadUrl(URL); } }
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i != null && "android.hardware.usb.action.USB_DEVICE_ATTACHED".equals(i.getAction())) usbAttached = true; }
-    volatile boolean resumed = false;
+    volatile boolean resumed = false; volatile long screenOffAt = 0;
     @Override protected void onResume() { super.onResume(); resumed = true; web.onResume(); }
     @Override protected void onPause() { resumed = false; web.onPause(); super.onPause(); }
     @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }

@@ -32,6 +32,7 @@ public class AutoStart extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
         String a = i == null || i.getAction() == null ? "" : i.getAction();
+        if (a.endsWith("MY_PACKAGE_REPLACED")) return; // dopo un aggiornamento non si apre da sola
         launch(c, a.substring(a.lastIndexOf('.') + 1));
     }
 }

@@ -18,11 +18,12 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   sh('adb shell am start -n it.passat.dashboard/.MainActivity');
   await sleep(8000);
   // primo avvio: come sullo stereo, i permessi vanno concessi dalla finestra di Android
-  let asked = 0;
-  for (let i = 0; i < 6; i++) {
+  let asked = 0, miss = 0;
+  for (let i = 0; i < 12; i++) {
     let x = ''; try { sh('adb shell uiautomator dump /sdcard/ui.xml'); x = sh('adb shell cat /sdcard/ui.xml'); } catch (e) { }
     const m = x.match(/resource-id="com\.android\.permissioncontroller:id\/(permission_allow_foreground_only_button|permission_allow_button)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
-    if (!m) { if (asked) break; await sleep(2000); continue; }
+    if (!m) { if (asked && ++miss >= 3) break; await sleep(2000); continue; }
+    miss = 0;
     if (!asked) shot('00-permessi');
     asked++; sh(`adb shell input tap ${(+m[2] + +m[4]) >> 1} ${(+m[3] + +m[5]) >> 1}`); await sleep(2500);
   }

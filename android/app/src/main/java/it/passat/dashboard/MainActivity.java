@@ -508,7 +508,15 @@ public class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i != null && "android.hardware.usb.action.USB_DEVICE_ATTACHED".equals(i.getAction())) usbAttached = true; }
     volatile boolean resumed = false; volatile long screenOffAt = 0;
-    @Override protected void onResume() { super.onResume(); resumed = true; web.onResume(); }
+    int permTries = 0;
+    @Override protected void onResume() {
+        super.onResume(); resumed = true; web.onResume();
+        // v12: se una finestra dei permessi si è persa (posizione, camera, memoria), la si richiede ancora (al massimo 3 volte)
+        if (!asking && permTries < 3 && Build.VERSION.SDK_INT >= 23 && (!has(Manifest.permission.ACCESS_FINE_LOCATION) || !has(Manifest.permission.CAMERA) || !has(Manifest.permission.READ_EXTERNAL_STORAGE))) {
+            permTries++;
+            web_post(new Runnable() { public void run() { if (!asking && resumed) ask(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.CAMERA, Manifest.permission.READ_EXTERNAL_STORAGE}, 0); } }, 1500);
+        }
+    }
     @Override protected void onPause() { resumed = false; web.onPause(); super.onPause(); }
     @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
 }

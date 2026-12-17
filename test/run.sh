@@ -17,4 +17,5 @@ npm i --no-save ws@8 >/dev/null 2>&1
 timeout 900 node emu.js || echo "TEST FALLITO"
 adb exec-out screencap -p > shots/99-fine.png || true
 adb logcat -d | grep -iE 'chromium|passat|AndroidRuntime' | tail -80 > shots/logcat.txt || true
+adb logcat -d | grep -E 'GrantPermissions|ActivityTaskManager|AutoStart|PermissionController|ActivityManager: (Start|Kill)' | tail -120 > shots/logcat-permessi.txt || true
 ls -la shots

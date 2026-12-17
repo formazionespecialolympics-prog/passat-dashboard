@@ -34,6 +34,8 @@ public class MainActivity extends Activity {
     Obd obd;
     boolean usbAttached = false;
     DvrCam dvr;
+    Detector det;
+    String pageHtml;
     static final int REQ_TREE = 77;
     volatile String lastLoc = "";
     android.location.LocationListener locL;
@@ -94,6 +96,22 @@ public class MainActivity extends Activity {
         obd = new Obd(this);
         mcu = new Mcu(this);
         mcu.start();
+        det = new Detector(this, dvr);
+        // v12: l'OBD si ricollega da solo all'ultimo adattatore, senza aspettare la pagina
+        final String lastObd = obd.prefs.getString("addr", "");
+        if (!lastObd.isEmpty()) web_post(new Runnable() { public void run() { if ("spento".equals(obd.state)) obd.connect(lastObd); } }, 2500);
+        // v12: accensione dello stereo dalla sospensione (schermo che si riaccende) e Bluetooth che torna: si riapre l'app e si ricollega l'OBD
+        try {
+            android.content.IntentFilter sf = new android.content.IntentFilter();
+            sf.addAction(Intent.ACTION_SCREEN_ON); sf.addAction(Intent.ACTION_USER_PRESENT); sf.addAction("android.bluetooth.adapter.action.STATE_CHANGED"); sf.addAction("android.bluetooth.device.action.ACL_CONNECTED");
+            registerReceiver(new android.content.BroadcastReceiver() {
+                @Override public void onReceive(android.content.Context c, Intent i) {
+                    String a = i.getAction() == null ? "" : i.getAction();
+                    if (a.equals(Intent.ACTION_SCREEN_ON) || a.equals(Intent.ACTION_USER_PRESENT)) { if (!resumed) AutoStart.launch(MainActivity.this, a.substring(a.lastIndexOf('.') + 1)); obd.kick(); }
+                    else obd.kick();
+                }
+            }, sf);
+        } catch (Exception e) { }
         try {
             ((android.hardware.camera2.CameraManager) getSystemService(CAMERA_SERVICE)).registerAvailabilityCallback(new android.hardware.camera2.CameraManager.AvailabilityCallback() {
                 @Override public void onCameraAvailable(String id) { unavailable.remove(id); mcu.push("cam", "camera " + id + " libera", 1); }
@@ -109,7 +127,7 @@ public class MainActivity extends Activity {
                     String t = (i.getAction().endsWith("ATTACHED") ? "collegato " : "scollegato ") + (d == null ? "?" : d.getProductName() + " vid " + Integer.toHexString(d.getVendorId()) + " pid " + Integer.toHexString(d.getProductId()) + " · " + usbIfs(d));
                     synchronized (usbLog) { usbLog.put(new java.text.SimpleDateFormat("HH:mm:ss").format(new java.util.Date()) + " " + t); }
                     mcu.push("usb", t, 1);
-                    if (i.getAction().endsWith("ATTACHED")) usbAttached = true;
+                    if (i.getAction().endsWith("ATTACHED")) { usbAttached = true; dvr.path = null; }
                 }
             }, uf);
         } catch (Exception e) { }
@@ -119,7 +137,12 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView v, String url) { return handle(url); }
             /* immagini della webcam F-Vision servite alla pagina come se venissero dal sito (così l'ADAS può analizzarle) */
             @Override
-            public android.webkit.WebResourceResponse shouldInterceptRequest(WebView v, android.webkit.WebResourceRequest req) { return dvrResponse(req); }
+            public android.webkit.WebResourceResponse shouldInterceptRequest(WebView v, android.webkit.WebResourceRequest req) { android.webkit.WebResourceResponse r = dvrResponse(req); return r != null ? r : offlineResponse(req); }
+            /* v12: senza internet la pagina si apre lo stesso dalla copia salvata nell'app (stesso indirizzo, quindi stesse impostazioni) */
+            @Override
+            public void onReceivedError(WebView v, android.webkit.WebResourceRequest req, android.webkit.WebResourceError e) {
+                if (req.isForMainFrame() && HOST.equals(req.getUrl().getHost()) && loadOffline()) return;
+            }
         });
         // le richieste che passano dal service worker della pagina arrivano qui
         if (Build.VERSION.SDK_INT >= 24) try {
@@ -291,6 +314,32 @@ public class MainActivity extends Activity {
     }
 
 
+    boolean online() {
+        try { android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE); android.net.NetworkInfo n = cm.getActiveNetworkInfo(); return n != null && n.isConnected(); } catch (Exception e) { return true; }
+    }
+    String assetPage() {
+        if (pageHtml != null) return pageHtml;
+        try { java.io.InputStream in = getAssets().open("www/index.html"); pageHtml = new String(DvrCam.readAll(in, 8 << 20), "UTF-8"); in.close(); } catch (Exception e) { pageHtml = null; }
+        return pageHtml;
+    }
+    boolean offlineShown = false;
+    boolean loadOffline() {
+        final String h = assetPage(); if (h == null || offlineShown) return false;
+        offlineShown = true;
+        runOnUiThread(new Runnable() { public void run() { web.loadDataWithBaseURL(URL, h, "text/html", "utf-8", URL); } });
+        return true;
+    }
+    android.webkit.WebResourceResponse offlineResponse(android.webkit.WebResourceRequest req) {
+        Uri u = req.getUrl();
+        if (u == null || !HOST.equals(u.getHost()) || !"GET".equals(req.getMethod())) return null;
+        String p = u.getPath() == null ? "" : u.getPath();
+        if (!(p.equals("/passat-dashboard/") || p.equals("/passat-dashboard") || p.equals("/passat-dashboard/index.html"))) return null;
+        if (online()) return null;
+        String h = assetPage(); if (h == null) return null;
+        try { return new android.webkit.WebResourceResponse("text/html", "utf-8", new java.io.ByteArrayInputStream(h.getBytes("UTF-8"))); } catch (Exception e) { return null; }
+    }
+    void web_post(Runnable r, long ms) { new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(r, ms); }
+
     /** Immagine della webcam F-Vision per la pagina (indirizzo finto /__dvr.jpg sullo stesso sito). */
     android.webkit.WebResourceResponse dvrResponse(android.webkit.WebResourceRequest req) {
         Uri u = req.getUrl();
@@ -331,14 +380,22 @@ public class MainActivity extends Activity {
             if (!ok[0]) { Intent q = new Intent(Intent.ACTION_MAIN); q.setPackage(pkg); ok[0] = !getPackageManager().queryIntentActivities(q, 0).isEmpty(); }
             return ok[0];
         }
-        @JavascriptInterface public String version() { return "11"; }
+        @JavascriptInterface public String version() { return "12"; }
+        @JavascriptInterface public String detPoll(float vx, float vy) { return det.poll(vx, vy); }
+        @JavascriptInterface public boolean autoStart() { return AutoStart.on(MainActivity.this); }
+        @JavascriptInterface public void setAutoStart(boolean on) { getSharedPreferences("app", 0).edit().putBoolean("autostart", on).apply(); }
+        @JavascriptInterface public boolean canOverlay() { return Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(MainActivity.this); }
+        @JavascriptInterface public void askOverlay() { try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception x) { } } }
+        @JavascriptInterface public String lastAuto() { return getSharedPreferences("app", 0).getString("lastAuto", ""); }
+        @JavascriptInterface public boolean online() { return MainActivity.this.online(); }
+        @JavascriptInterface public boolean offlineCopy() { return offlineShown; }
         @JavascriptInterface public boolean fullscreen(final boolean on) { barsHidden = on; runOnUiThread(new Runnable() { public void run() { hideBars(); } }); return on; }
         @JavascriptInterface public boolean isFullscreen() { return barsHidden; }
         @JavascriptInterface public void tone(String spec, float vol) { Tone.play(MainActivity.this, spec, vol); }
         @JavascriptInterface public String toneState() { return Tone.played + "|" + Tone.last; }
         @JavascriptInterface public String obdDevices() { return obd.devices(); }
         @JavascriptInterface public String obdConnect(String addr) { return obd.connect(addr); }
-        @JavascriptInterface public void obdDisconnect() { obd.disconnect(); }
+        @JavascriptInterface public void obdDisconnect() { obd.disconnect(); obd.userOff = true; }
         @JavascriptInterface public String obdState() { return obd.stateJson(); }
         @JavascriptInterface public void obdReadDtc() { obd.readDtc(); }
         @JavascriptInterface public void obdClearDtc() { obd.clearDtc(); }
@@ -445,9 +502,11 @@ public class MainActivity extends Activity {
     }
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) { try { mcu.key(e); } catch (Exception x) { } return super.dispatchKeyEvent(e); }
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) hideBars(); }
+    @Override protected void onStart() { super.onStart(); if (offlineShown && online()) { offlineShown = false; web.loadUrl(URL); } }
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i != null && "android.hardware.usb.action.USB_DEVICE_ATTACHED".equals(i.getAction())) usbAttached = true; }
-    @Override protected void onResume() { super.onResume(); web.onResume(); }
-    @Override protected void onPause() { web.onPause(); super.onPause(); }
+    volatile boolean resumed = false;
+    @Override protected void onResume() { super.onResume(); resumed = true; web.onResume(); }
+    @Override protected void onPause() { resumed = false; web.onPause(); super.onPause(); }
     @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
 }

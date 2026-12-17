@@ -826,6 +826,7 @@ body.sun #sign b{background:rgba(255,255,255,.95);color:#0a1017}body.sun #sign.h
     <label class="chk"><input id="sSnd" type="checkbox"> Suoni degli avvisi</label>
     <div class="two"><label>Volume avvisi<input id="sVol" type="range" min="0" max="1" step="0.1" style="min-height:44px;padding:0"></label><div class="act" style="align-self:end"><button type="button" id="sTest">Prova suono</button></div></div>
     <label class="chk"><input id="sLite" type="checkbox"> Modalità leggera (senza bagliori, se lo stereo rallenta)</label>
+    <div id="autoBox" hidden><label class="chk"><input id="sAuto" type="checkbox"> Apri l'app da sola quando accendi lo stereo</label><div class="act" id="ovBox" hidden><button type="button" id="sOverlay">Concedi il permesso «Mostra sopra le altre app»</button></div><p class="obnote" id="autoNote"></p></div>
     <div class="act"><button type="submit">Salva</button><button type="button" class="close">Annulla</button></div>
   </form>
 </dialog>
@@ -961,7 +962,7 @@ body.sun #sign b{background:rgba(255,255,255,.95);color:#0a1017}body.sun #sign.h
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='3.2';
+var PAGE_VER='3.3';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -1217,11 +1218,17 @@ $('sEng').innerHTML=ENGINES.map(([n,t,c])=>`<option value="${n}">${n} ${t} · ci
 $('sEng').addEventListener('change',()=>{const e=ENGINES.find(x=>x[0]===$('sEng').value);if(e){$('sCons').value=nIt(e[2]);const d=e[3]||[+(e[2]*1.35).toFixed(1),+(e[2]*.8).toFixed(1),e[2]];$('sDU').value=nIt(d[0]);$('sDE').value=nIt(d[1]);$('sDM').value=nIt(d[2])}});
 function openD(d){try{d.showModal()}catch(err){d.setAttribute('open','')}}
 document.querySelectorAll('dialog .close').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
-$('openSet').addEventListener('click',()=>{$('sEng').value=car.eng;$('sCons').value=nIt(car.cons);$('sTank').value=car.tank;$('sPrice').value=String(car.price).replace('.',',');$('sLite').checked=!!car.lite;$('sSnd').checked=car.sound!==false;$('sVol').value=car.vol==null?.6:car.vol;$('sCol').value=car.col||'';$('sNight').value=car.night||'auto';{const d=declOf();$('sDU').value=nIt(d[0]);$('sDE').value=nIt(d[1]);$('sDM').value=nIt(d[2])}openD(setDlg)});
+$('openSet').addEventListener('click',()=>{autoUI();$('sEng').value=car.eng;$('sCons').value=nIt(car.cons);$('sTank').value=car.tank;$('sPrice').value=String(car.price).replace('.',',');$('sLite').checked=!!car.lite;$('sSnd').checked=car.sound!==false;$('sVol').value=car.vol==null?.6:car.vol;$('sCol').value=car.col||'';$('sNight').value=car.night||'auto';{const d=declOf();$('sDU').value=nIt(d[0]);$('sDE').value=nIt(d[1]);$('sDM').value=nIt(d[2])}openD(setDlg)});
 $('setForm').addEventListener('submit',e=>{e.preventDefault();
   car={eng:$('sEng').value,cons:num($('sCons').value)>0?num($('sCons').value):car.cons,tank:num($('sTank').value)>=5?Math.round(num($('sTank').value)):car.tank,price:num($('sPrice').value)>0?num($('sPrice').value):car.price,lite:$('sLite').checked,sound:$('sSnd').checked,vol:+$('sVol').value,odo:car.odo,col:$('sCol').value,night:$('sNight').value};{const e=ENGINES.find(x=>x[0]===car.eng),d0=e&&e[3];[['dU','sDU',0],['dE','sDE',1],['dM','sDM',2]].forEach(([k,id,i])=>{const x=num($(id).value);if(x>1&&x<30&&!(d0&&Math.abs(d0[i]-x)<.05))car[k]=x})}applyLook();document.body.classList.toggle('lite',!!(car.lite||perfLite));
   if(fuel.level!=null&&fuel.level>car.tank){fuel.level=car.tank;store('passat-fuel',fuel)}
-  store('passat-car',car);setDlg.close();showCar()});
+  store('passat-car',car);try{if(window.PassatApp&&PassatApp.setAutoStart)PassatApp.setAutoStart($('sAuto').checked)}catch(e){}setDlg.close();showCar()});
+/* app 12: avvio automatico all'accensione dello stereo */
+function autoUI(){const A=window.PassatApp;const ok=!!(A&&A.autoStart);$('autoBox').hidden=!ok;if(!ok)return;$('sAuto').checked=A.autoStart();const ov=A.canOverlay();$('ovBox').hidden=ov;const la=A.lastAuto();
+  $('autoNote').textContent=(ov?'':'Per aprirsi da sola Android chiede il permesso qui sopra: toccalo e attiva «Passat B6». ')+(la?'Ultima apertura automatica: '+la:'')}
+$('sOverlay').addEventListener('click',()=>{try{PassatApp.askOverlay()}catch(e){}});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&setDlg.open)autoUI()});
+/* senza internet: quando la rete torna si aggiornano subito meteo e limiti */
+window.addEventListener('online',()=>{lastWx=0;try{lastRoad=null}catch(e){}});
 $('openFill').addEventListener('click',()=>{$('fillForm').reset();$('fFull').checked=false;$('fO').value=Math.round(car.odo);openD(fillDlg)});
 $('fillForm').addEventListener('submit',e=>{e.preventDefault();
   const f={t:Date.now(),l:num($('fL').value),eur:num($('fE').value)||0,odo:+$('fO').value||0,full:$('fFull').checked};
@@ -1687,7 +1694,10 @@ function ldwCheck(L){
   const a=Math.abs(L.off);if(a<.15){ldwArmed=true;ldwSince=0;return false}
   if(a>.25&&ldwArmed){if(!ldwSince)ldwSince=Date.now();if(Date.now()-ldwSince>400){ldwArmed=false;return true}}
   return false}
+/* v3.3 (app 12): con la webcam F-Vision il riconoscimento lo fa l'app (TensorFlow Lite): la pagina non carica TensorFlow.js ed è più fluida */
+function nativeDet(){return !!(window.PassatApp&&PassatApp.detPoll&&dvrCanvas&&vsrc()===dvrCanvas&&!rotNow())}
 async function loadModel(){
+  if(nativeDet()){model='app';return}
   if(model||modelLoading)return;modelLoading=true;
   const add=src=>new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=ko;document.head.appendChild(s)});
   try{
@@ -1698,7 +1708,7 @@ async function loadModel(){
   modelLoading=false;
 }
 const VEH={car:'auto',truck:'camion',bus:'bus',motorcycle:'moto',bicycle:'bici',person:'pedone'};
-let busy=false,detMs=150,frontDet=null,frontTTC=null,fHist=[],passN=0,dFull=[],dCrop=[],dFullT=0,dCropT=0;const CR=document.createElement('canvas'),CRX=CR.getContext('2d');
+let nat=null;window.__nat=()=>nat;let busy=false,detMs=150,frontDet=null,frontTTC=null,fHist=[],passN=0,dFull=[],dCrop=[],dFullT=0,dCropT=0;const CR=document.createElement('canvas'),CRX=CR.getContext('2d');
 /* distanza indicativa: altezza della telecamera 1,25 m, campo visivo orizzontale circa 100°, dalla riga del punto di fuga */
 function distOf(d){if(d.tail)return d.dist;const vw=fw(),vh=fh(),yb=d.bbox[1]+d.bbox[3],dy=yb-cal.vy*vh;if(dy<4)return null;const f=(vw/2)/Math.tan(50*Math.PI/180),m=1.25*f/dy;return m>80?null:Math.round(m)}
 /* il veicolo davanti è quello dentro la nostra corsia (dalle linee trovate, o da un corridoio verso il punto di fuga) */
@@ -1709,11 +1719,13 @@ var prevDets=[];
 async function detect(){
   // intervallo adattivo: il riconoscimento non occupa mai più di circa un terzo del tempo, così i tocchi restano immediati
   const every=Math.max(car.lite||perfLite?700:(open?250:400),detMs*3);
+  if(model==='app'&&!nativeDet()){model=null;loadModel();return}
   if(!model||busy||detT>Date.now())return;busy=true;const t0=performance.now();
   // due passate alternate: immagine intera (vicino) e riquadro centrale ingrandito verso il punto di fuga (lontano, oggetti piccoli)
   const vw0=fw(),vh0=fh();passN++;
   try{
-    if(passN%2){dFull=(await model.detect(frame(),10,car.adasHQ?.4:.45)).filter(d=>VEH[d.class]);dFullT=Date.now()}
+    if(model==='app'){const r=JSON.parse(PassatApp.detPoll(cal.vx,cal.vy));nat=r;if(r.ok){const n=Date.now();dFull=(r.full||[]).filter(d=>VEH[d.class]);dFullT=n-r.fullAge;dCrop=(r.crop||[]).filter(d=>VEH[d.class]);dCropT=n-r.cropAge}else{model=null;nat={ok:false,err:r.err};busy=false;loadModel();return}}
+    else if(passN%2){dFull=(await model.detect(frame(),10,car.adasHQ?.4:.45)).filter(d=>VEH[d.class]);dFullT=Date.now()}
     else{const cw=Math.round(vw0*.5),ch=Math.round(Math.min(vh0,cw*.75)),cx=Math.round(Math.max(0,Math.min(vw0-cw,cal.vx*vw0-cw/2))),cy=Math.round(Math.max(0,Math.min(vh0-ch,cal.vy*vh0-ch*.35)));
       if(CR.width!==cw||CR.height!==ch){CR.width=cw;CR.height=ch}CRX.drawImage(frame(),cx,cy,cw,ch,0,0,cw,ch);
       dCrop=(await model.detect(CR,10,car.adasHQ?.38:.42)).filter(d=>VEH[d.class]).map(d=>({class:d.class,score:d.score,bbox:[d.bbox[0]+cx,d.bbox[1]+cy,d.bbox[2],d.bbox[3]]}));dCropT=Date.now()}
@@ -1723,7 +1735,7 @@ async function detect(){
   dets=[];for(const d of all)if(!dets.some(x=>iou(x.bbox,d.bbox)>.45))dets.push(d);
   // riquadri più fermi: si fondono con quelli di prima dello stesso oggetto
   dets=dets.map(d=>{const p=prevDets.find(x=>x.class===d.class&&iou(x.bbox,d.bbox)>.3);return p?{class:d.class,score:d.score,bbox:d.bbox.map((v,i)=>p.bbox[i]*.55+v*.45)}:d});prevDets=dets;
-  detMs=detMs*.7+(performance.now()-t0)*.3;detT=Date.now()+every;busy=false;
+  detMs=detMs*.7+(performance.now()-t0)*.3;detT=Date.now()+(model==='app'?90:every);busy=false;
   const vw=fw(),vh=fh(),now=Date.now();
   const f=dets.filter(d=>d.class!=='person'&&inEgo(d)).sort((a,b)=>(b.bbox[1]+b.bbox[3])-(a.bbox[1]+a.bbox[3]))[0]||null;
   // stesso veicolo di prima? (sovrapposizione), altrimenti si ricomincia la storia

@@ -38,6 +38,9 @@ public class Obd {
     Thread th; Link link;
     boolean[] sup = new boolean[0x61]; boolean supKnown = false;
     static boolean fake = false;
+    final Object kickLock = new Object(); int fails = 0; volatile boolean userOff = false;
+    /** v12: riprova subito (stereo riacceso, Bluetooth tornato) invece di aspettare. */
+    void kick() { synchronized (kickLock) { kickLock.notifyAll(); } if ("spento".equals(state) && !userOff) { String a = prefs.getString("addr", ""); if (!a.isEmpty()) connect(a); } }
 
     Obd(Context c) { ctx = c; prefs = c.getSharedPreferences("obd", 0); }
 
@@ -66,6 +69,7 @@ public class Obd {
 
     synchronized String connect(final String addr) {
         disconnect();
+        userOff = false;
         devAddr = addr; run = true; state = "connessione";
         prefs.edit().putString("addr", addr).apply();
         th = new Thread(new Runnable() { public void run() { loop(); } }, "obd");
@@ -182,7 +186,7 @@ public class Obd {
                 if (sup[0x20]) supported(q("0120", 3000), 0x20);
                 if (sup[0x40]) supported(q("0140", 3000), 0x40);
                 proto = q("ATDPN", 1500).replace("\n", " ");
-                state = "connesso"; L("connesso, protocollo " + proto);
+                state = "connesso"; fails = 0; L("connesso, protocollo " + proto);
                 String[] fast = {"010C", "010D", "0104", "010B", "0110"};
                 String[] slow = {"0105", "010F", "0133", "015E", "0142", "0146", "012F", "0101"};
                 int n = 0, miss = 0;
@@ -210,7 +214,8 @@ public class Obd {
                 state = "errore: " + e.getMessage(); L(state);
                 if (link != null) try { link.close(); } catch (Exception x) { }
                 link = null;
-                try { Thread.sleep(5000); } catch (InterruptedException x) { break; }
+                fails++; long wait = Math.min(30000, 4000L * fails); // riprova sempre, sempre più distanziato (massimo 30 s)
+                try { synchronized (kickLock) { kickLock.wait(wait); } } catch (InterruptedException x) { break; }
             }
         }
         if (link != null) try { link.close(); } catch (Exception x) { }

@@ -15,6 +15,12 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
+      - name: Modello riconoscimento veicoli e copia della pagina dentro l'app
+        run: |
+          mkdir -p android/app/src/main/assets/www
+          curl -sSLo /tmp/m.zip https://storage.googleapis.com/download.tensorflow.org/models/tflite/coco_ssd_mobilenet_v1_1.0_quant_2018_06_29.zip
+          unzip -o -j /tmp/m.zip detect.tflite -d android/app/src/main/assets/
+          cp index.html android/app/src/main/assets/www/index.html
       - name: Compila APK
         working-directory: android
         run: gradle --no-daemon assembleDebug

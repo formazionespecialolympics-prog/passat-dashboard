@@ -107,7 +107,12 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   ok('webcam USB F-Vision letta dal file VSFILE (finto)', /✓ webcam USB \(file VSFILE/.test(diag), (diag.match(/[^\n]*(VSFILE|F-Vision)[^\n]*/g) || []).slice(-2).join(' | '));
   const dvi = JSON.parse(await js("return PassatApp.dvrInfo()"));
   ok('webcam USB: immagini che cambiano (non ferme)', dvi.immagini_lette > 10 && dvi.uguali_di_fila < 10, 'lette ' + dvi.immagini_lette + ', uguali di fila ' + dvi.uguali_di_fila + ', lettura ' + dvi.lettura + (dvi.errore ? ', ' + dvi.errore : ''));
-  await click('#diagClose'); await sleep(1500); shot('06b-telecamera-senza-diagnosi'); await click('#camClose'); await sleep(800);
+  await click('#diagClose'); await sleep(1500);
+  // app 12: riconoscimento veicoli fatto dall'app (TensorFlow Lite) sulle immagini della webcam F-Vision
+  await js("const b=document.getElementById('tCar');if(b.getAttribute('aria-pressed')!=='true')b.click();return 1"); await sleep(7000);
+  const nat = await js("return JSON.stringify(window.__nat&&window.__nat())");
+  ok('veicoli riconosciuti dall\'app (TensorFlow Lite, non nella pagina)', /"ok":true/.test(nat) && /"runs":[1-9]/.test(nat), String(nat).slice(0, 200));
+  shot('06b-telecamera-senza-diagnosi'); await click('#camClose'); await sleep(800);
   await click('#viewBtn'); await sleep(8000); shot('08-vista-reale');
   const arPix = await js("const c=document.getElementById('roadC'),x=c.getContext('2d'),d=x.getImageData(c.width*.2|0,c.height*.3|0,c.width*.6|0,c.height*.4|0).data;let m=0,m2=0,n=0;for(let i=0;i<d.length;i+=16){const l=(d[i]+d[i+1]+d[i+2])/3;m+=l;m2+=l*l;n++}m/=n;return {media:Math.round(m),var:Math.round(m2/n-m*m),disegnato:Date.now()-window.__arDrawn()}");
   ok('vista reale: immagine della webcam disegnata nella scena (non nera)', arPix.media > 15 && arPix.var > 40 && arPix.disegnato < 2000, JSON.stringify(arPix));
@@ -159,12 +164,35 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   ok('tasto schermo intero tolto nell\'app (parte già a schermo intero)', await js("return document.getElementById('fs').hidden&&!document.getElementById('fs').offsetWidth"), '');
   const hdr = await js("const ids=['.brand>b','#hodo','#ver','#time','#wx','#snd','#night'];const B=ids.map(q=>{const e=document.querySelector(q);if(!e||!e.offsetWidth)return null;const r=e.getBoundingClientRect();return [q,r.left,r.right,r.top,r.bottom,e.scrollWidth>e.clientWidth+1]}).filter(Boolean);const bad=[];for(let i=0;i<B.length;i++){if(B[i][5])bad.push(B[i][0]+' tagliato');for(let j=i+1;j<B.length;j++){const a=B[i],b=B[j];if(a[1]<b[2]-1&&b[1]<a[2]-1&&a[3]<b[4]-1&&b[3]<a[4]-1)bad.push(a[0]+' sopra '+b[0])}}return document.getElementById('hodo').textContent+' · '+(bad.join(', ')||'nessuna sovrapposizione')");
   ok('barra in alto: km totali (6 cifre) leggibili e senza sovrapposizioni', /^\d{3}\.\d{3} · nessuna/.test(hdr), hdr);
-  ok('versione mostrata', /v\d/.test(await text('#ver')), await text('#ver'));
+  ok('versione mostrata', /v\d.*app 12/.test(await text('#ver')), await text('#ver'));
+  // app 12: impostazione avvio automatico presente
+  await click('#openSet'); await sleep(800); shot('13-impostazioni-avvio');
+  ok('impostazione avvio automatico', await js("return !document.getElementById('autoBox').hidden&&document.getElementById('sAuto').checked"), await text('#autoNote'));
+  await js("document.getElementById('setDlg').close();return 1");
   await js("window.sendReport();return 1"); await sleep(4000); shot('10-invia-rapporto');
   const top = sh('adb shell dumpsys activity activities | grep -iE "mResumedActivity|ResumedActivity" || true');
   ok('finestra di condivisione del rapporto', /chooser|Resolver/i.test(top), top.trim().split('\n')[0]);
   sh('adb shell input keyevent 4'); await sleep(800);
   ok('nessun errore JavaScript', !errs.length, errs.join(' || '));
+  // app 12: senza internet la pagina si apre lo stesso (copia salvata)
+  try {
+    sh('adb shell svc wifi disable'); sh('adb shell svc data disable'); await sleep(3000);
+    await cdp('Page.reload', {}); await sleep(9000);
+    const off = await js("return !!document.getElementById('dspd')+' · '+(document.getElementById('ver')||{}).textContent+' · online '+navigator.onLine");
+    shot('14-senza-internet');
+    ok('senza internet: la dashboard si apre lo stesso', /^true/.test(off), off);
+  } catch (e) { ok('senza internet: la dashboard si apre lo stesso', false, String(e).slice(0, 200)); }
+  finally { try { sh('adb shell svc wifi enable'); sh('adb shell svc data enable'); } catch (e) { } }
+  // app 12: avvio automatico (permesso "mostra sopra le altre app" concesso come farebbe Alfonso)
+  try {
+    sh('adb shell appops set it.passat.dashboard SYSTEM_ALERT_WINDOW allow');
+    sh('adb shell input keyevent 3'); await sleep(3000);
+    const away = sh('adb shell dumpsys activity activities | grep -E "mResumedActivity" || true');
+    sh('adb shell am broadcast -a android.intent.action.QUICKBOOT_POWERON -n it.passat.dashboard/.AutoStart'); await sleep(5000);
+    const back = sh('adb shell dumpsys activity activities | grep -E "mResumedActivity" || true');
+    shot('15-avvio-automatico');
+    ok('avvio automatico all\'accensione', !/passat/.test(away) && /it\.passat\.dashboard/.test(back), 'prima: ' + away.trim().slice(0, 90) + ' | dopo: ' + back.trim().slice(0, 90));
+  } catch (e) { ok('avvio automatico all\'accensione', false, String(e).slice(0, 200)); }
   fs.writeFileSync('shots/risultati.json', JSON.stringify(res, null, 1));
   process.exit(0);
 })().catch(e => { console.log('ERRORE', e); res.errore = String(e); fs.writeFileSync('shots/risultati.json', JSON.stringify(res, null, 1)); process.exit(1); });

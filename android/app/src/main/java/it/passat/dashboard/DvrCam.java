@@ -141,6 +141,7 @@ public class DvrCam {
             jpgSize = jpg.length; readSize = Math.min(1 << 20, Math.max(256 << 10, ((jpgSize * 3) + 4095) & ~4095));
             long h = java.util.Arrays.hashCode(jpg);
             if (h == lastHash) same++; else { same = 0; lastHash = h; }
+            if (same > 400) { path = null; same = 0; } // v12: immagine ferma da troppo: si ricerca il file (webcam staccata e ricollegata)
             frames++;
             return jpg;
         } catch (Throwable t) { lastErr = String.valueOf(t); return null; }

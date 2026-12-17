@@ -585,6 +585,196 @@ body.sun #sign b{background:rgba(255,255,255,.95);color:#0a1017}body.sun #sign.h
 #camWarn.sgn b{display:inline-block;font:800 20px "Inter Tight",Inter,sans-serif;letter-spacing:.08em;color:#fff;background:#d11d10;border-radius:999px;padding:4px 14px;white-space:nowrap}
 #sceneT{display:inline-block;max-width:calc(100vw - 760px);min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
 </style>
+<style id="v4css">/* v4.0 leggibilità in marcia: ADAS più piccolo, tachimetro più grande, schede stile OBD */
+body.v4 main{grid-template-columns:330px minmax(0,1fr)!important;transition:grid-template-columns .25s}
+body.v4 #sring{max-width:296px}
+body.v4 #sring #dspd{font-size:108px}
+body.v4 #sring .dunit{font-size:18px}
+body.v4 #sring .dlim span{width:66px;height:66px;font-size:27px;border-width:7px}
+body.v4 #gauge #eco:not(.tv)>svg,body.v4 #gauge #eco:not(.tv)>.erow{display:none!important}
+body.v4 #gauge #eco{max-width:none;margin-top:8px}
+body.v4 .drow{margin-top:10px;gap:10px}
+body.v4 .drow>div{padding:8px 12px;border-radius:14px}
+body.v4 .drng small,body.v4 .dfuel small{font-size:15px}
+body.v4 .drng b,body.v4 .dfuel b{font-size:32px}
+body.v4 .dfuel .fb{height:9px;border-radius:5px}
+/* destra: ADAS + riquadri veloci + schede */
+body.v4 .side:not(.open){grid-template-rows:minmax(0,1fr) auto auto!important}
+body.v4 #quick{display:grid;grid-template-columns:1.05fr 1fr 1.25fr;gap:10px}
+body.v4 .side.open #quick,body.v4.adasBig #quick{display:none}
+body.v4 #quick>div{background:linear-gradient(180deg,#121922,#0b1016);border:1px solid var(--edge);border-radius:14px;padding:8px 14px 10px;min-width:0}
+body.v4 #quick small{display:block;color:var(--dim);font:500 15px Inter,sans-serif}
+body.v4 #quick b{display:block;font:700 42px "Inter Tight",sans-serif;line-height:1.05;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.v4 #quick b u{text-decoration:none;font:500 15px Inter,sans-serif;color:var(--dim);margin-left:5px}
+body.v4 #quick .qr b{font-size:26px;line-height:1.2;padding-top:4px}
+body.v4 #quick .qbar{height:9px;border-radius:5px;background:#16212d;margin-top:6px;overflow:hidden}
+body.v4 #quick .qbar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#3ddc84 0,#9be15d 30%,#ffb020 60%,#ff2b1c 100%);background-size:var(--bs,300px) 100%;transition:width .6s}
+body.v4 #quick .qbar.blue i{background:#4fb2ff}
+body.v4 #quick .qsub{display:block;color:var(--dim);font:500 15px Inter,sans-serif;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.v4 #quick .qsub b{display:inline;font:700 17px Inter,sans-serif;color:var(--ink)}
+body.v4.adasBig #hero{box-shadow:0 0 0 2px #ff2b1c,0 0 24px rgba(255,43,28,.35)}
+/* scheda aperta: tachimetro compatto, scheda larga */
+body.v4.tabOpen main{grid-template-columns:214px minmax(0,1fr)!important}
+body.v4.tabOpen #sring{max-width:196px}
+body.v4.tabOpen #sring #dspd{font-size:72px}
+body.v4.tabOpen #sring .dunit{font-size:14px}
+body.v4.tabOpen #sring .dlim span{width:48px;height:48px;font-size:19px;border-width:5px}
+body.v4.tabOpen .drow{flex-direction:column}
+body.v4.tabOpen .drng b,body.v4.tabOpen .dfuel b{font-size:28px}
+body.v4 #tabbar button{font-size:19px!important;font-weight:700}
+body.v4 #tabbar button[aria-selected=true]{color:#fff}
+/* stile OBD per tutti i valori: etichetta sopra, numero grande */
+body.v4 .side.open .pane .kv{display:flex;flex-direction:column-reverse;justify-content:flex-end;background:linear-gradient(180deg,#121922,#0b1016);border:1px solid var(--edge);border-radius:14px;padding:8px 14px 10px;min-width:0}
+body.v4 .side.open .pane .kv span{font-size:15px!important;color:var(--dim)}
+body.v4 .side.open .pane .kv b{font:700 44px "Inter Tight",sans-serif!important;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+/* Guida */
+body.v4 .side.open #guida.on{display:grid!important;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:start}
+body.v4 #guida #compass{width:150px;height:150px}
+body.v4 #guida #road{font:700 34px "Inter Tight",sans-serif;line-height:1.1}
+body.v4 #guida #town{font-size:18px;color:var(--dim);margin-bottom:10px}
+body.v4 #guida .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+body.v4 #guida .kv:nth-child(3){display:none!important}
+body.v4 #guida .kv .qbar{order:-1}
+/* Viaggio */
+body.v4 #viaggio .grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important}
+body.v4 #viaggio .kv:nth-child(n+5) b{font-size:30px!important}
+body.v4 #viaggio .btns{margin-top:10px}
+body.v4 #hist{gap:7px;margin-top:10px}
+body.v4 #hist>b{font:700 20px "Inter Tight",sans-serif}
+body.v4 #hist .h{grid-template-columns:54px minmax(0,1fr) 90px 80px;font-size:17px}
+body.v4 #hist .h i{height:16px;border-radius:8px;background:linear-gradient(90deg,#2ee6d6,#4fb2ff)}
+body.v4 #hist .h span:nth-child(3){color:var(--ink);font-weight:700}
+/* Meteo */
+body.v4 #meteo #wT{font:700 52px "Inter Tight",sans-serif!important;line-height:1}
+body.v4 #meteo .wtx span{font-size:17px}
+body.v4 #meteo #wind{font-size:36px!important}
+body.v4 #wHours #hours b{font-size:21px!important}
+body.v4 #wHours #hours span{font-size:14px!important}
+body.v4 #wDays .wday,body.v4 #wDays>div{font-size:17px}
+body.v4 #wDays b{font-size:21px}
+body.v4 #wAlerts>*{font-size:18px!important;font-weight:700}
+/* Auto */
+body.v4 #auto #fuel{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;background:linear-gradient(180deg,#121922,#0b1016);border:1px solid var(--edge);border-radius:14px;padding:10px 16px;margin-bottom:10px}
+body.v4 #auto #range{font:700 56px "Inter Tight",sans-serif!important;line-height:1}
+body.v4 #auto #lev{font:700 40px "Inter Tight",sans-serif!important}
+body.v4 #auto #fuel span{font-size:15px}
+body.v4 #auto #fuel .bar{height:16px;border-radius:8px}
+body.v4 #auto .grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
+body.v4 .side.open #auto .kv b{font-size:32px!important}
+body.v4 #auto .btns{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:10px}
+body.v4 #auto .btns>*{font-size:15px;min-height:52px}
+/* Scadenze */
+body.v4 #mlist .mi{padding:12px 12px 12px 16px}
+body.v4 #mlist .mi b{font-size:21px}
+body.v4 #mlist .mi small{font-size:15px}
+body.v4 #mlist .mi .bar{height:12px;border-radius:6px}
+body.v4 #mlist .mi .st{font-size:16px;font-weight:600}
+/* Luoghi */
+body.v4 .pl{min-height:86px;padding-left:18px}
+body.v4 .pl a{font-size:28px}
+body.v4 .pl a small{font-size:16px}
+body.v4 #luoghi .btns>*{min-height:64px;font-size:18px}
+body.v4 .side.open #auto .kv:first-child b{font-size:24px!important;white-space:normal;line-height:1.15}
+body.v4 #meteo .wsr,body.v4 #meteo .wtx small{font-size:15px!important}
+/* ---- giro 2: più contrasto, icone, colori di stato ---- */
+body.v4{--lab:#b4c3d3}
+body.v4 #quick small,body.v4 .side.open .pane .kv span,body.v4 .drng small,body.v4 .dfuel small{color:var(--lab)!important;font-weight:600!important;letter-spacing:.01em}
+body.v4 #quick small svg,body.v4 .kv span svg{width:17px;height:17px;vertical-align:-3px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body.v4 #quick>div,body.v4 .side.open .pane .kv{position:relative;overflow:hidden}
+body.v4 #quick>div:before,body.v4 .side.open .pane .kv:before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 3px 3px 0;background:var(--st,#2a3a4c)}
+body.v4 .s-ok{--st:#3ddc84}body.v4 .s-am{--st:#ffb020}body.v4 .s-red{--st:#ff2b1c}body.v4 .s-blue{--st:#4fb2ff}
+body.v4 .s-am b,body.v4 .s-am b span{color:#ffc54a!important}body.v4 .s-red b,body.v4 .s-red b span{color:#ff6a5c!important}body.v4 .s-ok>b,body.v4 .s-ok b span{color:#5ff0a0!important}
+body.v4 #quick .qsub.am b{color:#ffc54a}
+/* niente doppioni nella scena */
+body.v4 #hero .hud.tr>span{display:none!important}
+body.v4 #hero .hud span,body.v4 #viewBtn{font-size:14px}
+/* barra schede con icone */
+body.v4 #tabbar button{display:flex;align-items:center;justify-content:center;gap:7px}
+body.v4 #tabbar button svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body.v4 .side:not(.open) #tabbar button{flex-direction:column;gap:2px;font-size:16px!important;min-height:66px!important}
+body.v4 .side:not(.open) #tabbar button svg{width:24px;height:24px;color:#4fb2ff}
+body.v4 .side.open #tabbar button[aria-selected=true]{background:#1d4f86!important;border-bottom-color:#4fb2ff;color:#fff;text-shadow:none}
+body.v4 .side.open #tabbar button{font-size:17px!important}
+body.v4 .side.open #tabClose{background:#4a1a16!important;color:#fff!important;font-size:18px!important;font-weight:800}
+/* Guida */
+body.v4 #guida #road{font-size:42px}
+body.v4 #guida #town{font-size:20px}
+body.v4 .side.open #guida .kv b{font-size:48px!important}
+/* Viaggio: storico solo se c'è */
+body.v4 #hist.empty{display:none}
+body.v4 #viaggio .kv:nth-child(-n+4) b{font-size:52px!important}
+body.v4 #park{font-size:16px;color:var(--lab)}
+/* Meteo */
+body.v4 #wHours #hours b{font-size:24px!important}
+body.v4 #wHours #hours span{font-size:15px!important;color:var(--lab)}
+body.v4 #meteo .wsec{font-size:14px!important;color:var(--lab)!important}
+/* Scadenze: una per riga, stato grande a colori */
+body.v4 #mlist{grid-template-columns:1fr!important;gap:8px!important}
+body.v4 #mlist .mi{grid-template-columns:minmax(0,1fr) 260px auto!important;padding:10px 10px 10px 18px;position:relative;overflow:hidden}
+body.v4 #mlist .mi>*:nth-child(2){grid-column:auto!important;grid-row:auto!important}
+body.v4 #mlist .mi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:#3ddc84}
+body.v4 #mlist .mi.warn:before{background:#ffb020}body.v4 #mlist .mi.due:before{background:#ff2b1c}body.v4 #mlist .mi.nd:before{background:#3a4654}
+body.v4 #mlist .mi .bar i{background:#3ddc84}body.v4 #mlist .mi.warn .bar i{background:#ffb020}body.v4 #mlist .mi.due .bar i{background:#ff2b1c}
+body.v4 #mlist .mi .st{font-size:19px!important;font-weight:800;color:#5ff0a0}body.v4 #mlist .mi.warn .st{color:#ffc54a}body.v4 #mlist .mi.due .st{color:#ff6a5c}body.v4 #mlist .mi.nd .st{color:var(--lab);font-size:15px!important;font-weight:600}
+body.v4 #tagliandi .note{display:none}
+body.v4 .side:not(.open) #tabClose{display:none!important}
+body.v4 .side.open #tabbar button{font-size:16px!important;gap:5px}
+body.v4 .side.open #tabbar button svg{width:19px;height:19px}
+/* ---- OBD: stesso stile, senza stravolgere ---- */
+body.v4 #obd .obt button{display:flex;align-items:center;justify-content:center;gap:8px;font-size:19px;min-height:54px}
+body.v4 #obd .obt button svg,body.v4 #obd .obgg span svg,body.v4 #obd .obmil svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body.v4 #obd .obt button.on{background:#1d4f86;color:#fff;box-shadow:inset 0 -3px 0 #4fb2ff}
+body.v4 #obd .obst{font-size:15px;color:var(--lab)}
+body.v4 #ob-mot.on{display:flex;flex-direction:column;flex:1;min-height:0;gap:10px}
+body.v4 #obd .obg{flex:1;grid-template-rows:1fr 1fr}
+body.v4 #obd .obgg{position:relative;overflow:hidden;justify-content:flex-start;padding:10px 12px 8px}
+body.v4 #obd .obgg:before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:5px;border-radius:0 3px 3px 0;background:var(--st,#2a3a4c)}
+body.v4 #obd .obgg span{order:-1;align-self:flex-start;display:flex;align-items:center;gap:7px;margin:0 0 2px 4px;font-size:18px;font-weight:700;color:var(--lab)}
+body.v4 #obd .obgg svg{max-width:250px}
+body.v4 #obd .obgg b{top:auto;bottom:34px;font-size:54px;line-height:1}
+body.v4 #obd .obgg small{top:auto;bottom:12px;font-size:16px;color:var(--lab)}
+body.v4 #obd .obgg .f{stroke:var(--st,#4fb2ff);filter:drop-shadow(0 0 6px var(--st,#4fb2ff))}
+body.v4 #obd .obgg.s-am b{color:#ffc54a}body.v4 #obd .obgg.s-red b{color:#ff6a5c}body.v4 #obd .obgg.s-blue b{color:#9fd3ff}
+body.v4 #obd .obw{font-size:20px;padding:12px 16px;font-weight:700}
+body.v4 #obd .obw.ok:before{content:"✓  "}body.v4 #obd .obw.warn:before,body.v4 #obd .obw.bad:before{content:"⚠  "}
+/* consumo */
+body.v4 #ob-cons.on{display:flex;flex-direction:column;flex:1;min-height:0}
+body.v4 #obd .obc{flex:1;min-height:0;grid-template-rows:minmax(0,1fr) minmax(0,1fr) 116px}
+body.v4 #obd .obcard{position:relative;overflow:hidden}
+body.v4 #obd .obcard:before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:5px;border-radius:0 3px 3px 0;background:var(--st,#2a3a4c)}
+body.v4 #obd .obcard span{font-size:17px;font-weight:700;color:var(--lab)}
+body.v4 #obd .obcard small{font-size:16px;color:var(--lab)}
+body.v4 #obd .obcard b{font-size:46px}
+body.v4 #obd .obcard.obbig b{font-size:96px}
+body.v4 #obd .obcard.s-ok b{color:#5ff0a0}body.v4 #obd .obcard.s-am b{color:#ffc54a}body.v4 #obd .obcard.s-red b{color:#ff6a5c}
+body.v4 #obd .obbar{height:16px;border-radius:8px;margin-top:12px}
+body.v4 #obd .obbar i{border-radius:8px}
+body.v4 #obd .obnote{font-size:15px;color:var(--lab)}
+/* diagnosi */
+body.v4 #obd .obmil{display:flex;align-items:center;gap:10px;font-size:22px;padding:14px 16px;border-left:6px solid #3ddc84}
+body.v4 #obd .obmil.on{border-left-color:#ffb020;background:rgba(255,176,32,.1)}
+body.v4 #obd .odc{grid-template-columns:120px 1fr auto;padding:14px 16px;border-left-width:6px}
+body.v4 #obd .odc b{font-size:28px}
+body.v4 #obd .odc span{font-size:19px;line-height:1.3}
+body.v4 #obd .odc em{font-size:14px;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(255,176,32,.16);color:#ffc54a}
+body.v4 #obd .odc.pend em{background:rgba(79,178,255,.16);color:#9fd3ff}
+body.v4 #obd #odRead,body.v4 #obd #odClear{min-height:58px;font-size:17px}
+body.v4 #obd .obcard.obbig b{font-size:88px}body.v4 #ob-cons .obrow{margin-top:8px}
+body.v4.warmOn:not(.tabOpen) #sring{max-width:228px}
+body.v4.warmOn:not(.tabOpen) #sring #dspd{font-size:84px}
+body.v4.warmOn .drow{margin-top:6px}
+body.v4 #warm{margin-top:4px}
+@media (max-height:520px),(max-width:900px){
+body.v4 main{grid-template-columns:250px minmax(0,1fr)!important}
+body.v4 #sring{max-width:200px}body.v4 #sring #dspd{font-size:74px}
+body.v4 .drng b,body.v4 .dfuel b{font-size:22px}body.v4 .drow>div{padding:5px 8px}
+body.v4 #quick{gap:6px}body.v4 #quick>div{padding:5px 9px 6px}
+body.v4 #quick small,body.v4 #quick .qsub{font-size:12px}body.v4 #quick b{font-size:28px}body.v4 #quick .qr b{font-size:19px}
+body.v4 .side:not(.open) #tabbar button{min-height:52px!important;font-size:13px!important}
+body.v4.tabOpen main{grid-template-columns:170px minmax(0,1fr)!important}body.v4.tabOpen #sring{max-width:150px}body.v4.tabOpen #sring #dspd{font-size:54px}
+body.v4 .side.open .pane .kv b,body.v4 #viaggio .kv:nth-child(-n+4) b,body.v4 .side.open #guida .kv b{font-size:30px!important}body.v4 .side.open #tabbar button svg{display:none}
+}
+</style>
 </head>
 <body>
 <header id="bar">
@@ -1012,7 +1202,7 @@ body.sun #sign b{background:rgba(255,255,255,.95);color:#0a1017}body.sun #sign.h
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='3.9.1';
+var PAGE_VER='4.0';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -3101,6 +3291,67 @@ body.lights #me .tg{opacity:.32}body.lights #me .lensR{opacity:.32}
   },1000);
 })();
 }
+</script>
+<script>(function(){/* v4.0 leggibilità in marcia */
+var $=function(i){return document.getElementById(i)};document.body.classList.add('v4');
+var side=document.querySelector('.side'),hero=$('hero');
+var q=document.createElement('div');q.id='quick';
+q.innerHTML='<div class="qc"><small>consumo adesso</small><b><span id="qC">—</span><u>l/100</u></b><div class="qbar"><i id="qCb"></i></div></div>'+
+ '<div class="qt"><small>viaggio</small><b><span id="qK">0,0</span><u>km</u></b><span class="qsub"><b id="qT">0:00</b> in marcia</span></div>'+
+ '<div class="qr"><small>strada</small><b id="qR">—</b><span class="qsub">autovelox <b id="qV">—</b></span></div>';
+hero.parentNode.insertBefore(q,hero.nextSibling);
+var g=$('guida').querySelector('.kv:nth-child(5)');if(g){var d=document.createElement('div');d.className='qbar';d.innerHTML='<i id="qP"></i>';g.appendChild(d)}
+function t(i){var e=$(i);return e?e.textContent.trim():''}
+function upd(){
+ document.body.classList.toggle('tabOpen',side.classList.contains('open'));
+ var sg=$('sign');document.body.classList.toggle('adasBig',hero.classList.contains('bad')||(sg&&!sg.hidden));
+ var c=t('ecoI');$('qC').textContent=c||'—';var n=parseFloat((c||'').replace(',','.'));var w=isFinite(n)?Math.min(100,n/20*100):0;
+ var b=$('qCb');b.style.width=w+'%';b.style.setProperty('--bs',(w>0?100/w*100:100)+'%');
+ $('qK').textContent=t('tkm')||'0,0';$('qT').textContent=t('ttime')||'0:00';
+ $('qR').textContent=t('road')||'—';var v=t('cam');$('qV').textContent=(v&&v!=='—')?v:'nessuno';
+ var p=$('qP');if(p){var m=t('drive').split(':'),min=(+m[0]||0)*60+(+m[1]||0),pw=Math.min(100,min/120*100);p.style.width=pw+'%';p.parentNode.className='qbar'+(pw<60?' blue':'');p.style.setProperty('--bs',(pw>0?100/pw*100:100)+'%')}
+}
+
+var I={guida:'<path d="M12 2l3 7-3-1.5L9 9z"/><circle cx="12" cy="13" r="8"/>',meteo:'<path d="M7 18a4 4 0 010-8 5 5 0 019.6-1.4A3.5 3.5 0 0117 18z"/>',viaggio:'<path d="M4 20l5-16M20 20L15 4M12 6v2M12 11v2M12 16v2"/>',auto:'<path d="M3 15l2-6h14l2 6v4H3zM7 19v2M17 19v2"/><circle cx="7.5" cy="15" r="1"/><circle cx="16.5" cy="15" r="1"/>',luoghi:'<path d="M12 22s7-6.5 7-12a7 7 0 00-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',tagliandi:'<path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>'};
+Object.keys(I).forEach(function(k){var b=$('t-'+k);if(b&&!b.querySelector('svg'))b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24">'+I[k]+'</svg>')});
+var QI={c:'<path d="M4 20V6a2 2 0 012-2h6a2 2 0 012 2v14M3 20h12M14 9h2a2 2 0 012 2v5a1.5 1.5 0 003 0V8l-3-3"/>',t:'<path d="M4 20l5-16M20 20L15 4M12 6v2M12 11v2M12 16v2"/>',r:'<path d="M12 22s7-6.5 7-12a7 7 0 00-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>'};
+['c','t','r'].forEach(function(k){var e=q.querySelector('.q'+k+' small');e.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24">'+QI[k]+'</svg>')});
+function cls(e,c){if(!e)return;e.classList.remove('s-ok','s-am','s-red','s-blue');if(c)e.classList.add(c)}
+function upd2(){
+ var wm=$('warm');document.body.classList.toggle('warmOn',!!wm&&!wm.hidden);
+ var n=parseFloat(t('ecoI').replace(',','.'));cls(q.querySelector('.qc'),!isFinite(n)?'':n<7?'s-ok':n<12?'s-am':'s-red');
+ cls(q.querySelector('.qt'),'s-blue');
+ var v=t('cam'),near=v&&v!=='—'&&!/nessun/.test(v);cls(q.querySelector('.qr'),near?'s-am':'s-blue');q.querySelector('.qr .qsub').classList.toggle('am',!!near);
+ var a=$('alt');if(a&&/NaN/.test(a.textContent))a.textContent='—';
+ var ov=$('tover');if(ov)cls(ov.parentNode,+ov.textContent>0?'s-am':'s-ok');
+ ['tkm','ttime','tavg','tmax'].forEach(function(i){cls($(i)&&$(i).parentNode,'s-blue')});
+ var h=$('hist');if(h){var any=[].some.call(h.querySelectorAll('.h span:nth-child(3)'),function(s){return parseFloat(s.textContent.replace(',','.'))>0});h.classList.toggle('empty',!any)}
+ [].forEach.call(document.querySelectorAll('#mlist .mi'),function(m){var st=m.querySelector('.st');m.classList.toggle('nd',!!st&&/tocca/.test(st.textContent))});
+ var dr=$('drive');if(dr){var mm=dr.textContent.split(':'),mi=(+mm[0]||0)*60+(+mm[1]||0);cls(dr.parentNode,mi>=120?'s-red':mi>=90?'s-am':'s-ok')}
+ var c2=$('cam');if(c2)cls(c2.parentNode,near?'s-am':'s-ok');
+ var rg=$('range');if(rg){var r=parseFloat(rg.textContent.replace('.',''));cls($('fuel'),r<80?'s-red':r<150?'s-am':'s-ok')}
+}
+setInterval(function(){upd();upd2()},300);upd();upd2();
+/* OBD: icone e colori di stato */
+var OI={mot:'<path d="M4 10h3l2-3h6v3h3v8h-3l-2 2H8l-2-3H4z"/>',cons:'<path d="M4 20V6a2 2 0 012-2h6a2 2 0 012 2v14M3 20h12M14 9h2a2 2 0 012 2v5a1.5 1.5 0 003 0V8l-3-3"/>',diag:'<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/>'};
+[].forEach.call(document.querySelectorAll('#obd .obt button'),function(b){var k=b.dataset.o;if(OI[k]&&!b.querySelector('svg'))b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24">'+OI[k]+'</svg>')});
+var GI={cool:'<path d="M12 3v11M9 6h3M9 9h3"/><circle cx="12" cy="17" r="3"/><path d="M4 21c2-1 3-1 4 0s3 1 4 0 3-1 4 0 3 1 4 0"/>',rpm:'<circle cx="12" cy="13" r="8"/><path d="M12 13l4-4"/>',load:'<path d="M4 20h16M7 16v-4M12 16V8M17 16v-6"/>',boost:'<circle cx="12" cy="12" r="8"/><path d="M12 12c0-3 2-5 5-5M12 12c3 0 5 2 5 5M12 12c0 3-2 5-5 5M12 12c-3 0-5-2-5-5"/>',iat:'<path d="M3 8h11a3 3 0 10-3-3M3 12h15a3 3 0 11-3 3M3 16h8"/>',volt:'<rect x="3" y="7" width="18" height="12" rx="2"/><path d="M7 7V5M17 7V5M7 13h3M15 11v4M13 13h4"/>'};
+function obdSt(){
+ Object.keys(GI).forEach(function(k){var el=$('og-'+k);if(!el)return;var sp=el.querySelector('span');if(sp&&!sp.querySelector('svg'))sp.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24">'+GI[k]+'</svg>');
+  var x=parseFloat(el.querySelector('b').textContent.replace(',','.')),c='';
+  if(isFinite(x)){if(k==='cool')c=x>=105?'s-red':x>=100?'s-am':x<60?'s-blue':x<80?'s-am':'s-ok';
+   else if(k==='rpm')c=x>=4200?'s-red':x>=3500?'s-am':'s-ok';else if(k==='load')c=x>=90?'s-am':'s-blue';
+   else if(k==='boost')c=x>=1.7?'s-red':'s-ok';else if(k==='iat')c=x>=60?'s-red':x>=45?'s-am':'s-ok';
+   else if(k==='volt')c=x<12.2||x>15.2?'s-red':x<13&&x>12.6?'s-am':'s-ok'}
+  cls(el,c)});
+ var ci=parseFloat(t('ocI').replace(',','.')),ca=parseFloat(t('ocA').replace(',','.'));var cc=$('ocI')&&$('ocI').parentNode,cav=$('ocA')&&$('ocA').parentNode;
+ function lv(v){return !isFinite(v)?'':v<6?'s-ok':v<10?'s-am':'s-red'}cls(cc,lv(ci));cls(cav,lv(ca));
+ ['ocL','ocK','ocE','ocH'].forEach(function(i){cls($(i)&&$(i).parentNode,'s-blue')});
+ var m=$('odMil');if(m&&!m.querySelector('svg')){m.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24">'+OI.mot+'</svg>')}
+}
+setInterval(obdSt,300);
+
+})();
 </script>
 </body>
 </html>

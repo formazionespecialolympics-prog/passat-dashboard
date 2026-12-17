@@ -2354,7 +2354,7 @@ async function weather(lat,lon){
     nightCheck(new Date());
     if(last&&last.alt==null)$('alt').textContent=Math.round(wxElev)+' m';
     wxAheadCheck(lat,lon);
-  }catch(e){lastWx=Date.now()-9*60*1000;$('wxd').textContent='Meteo: senza rete';$('wxnow').classList.add('nowx');$('wD').textContent='Meteo non disponibile: serve la connessione'}
+  }catch(e){lastWx=Date.now()-9*60*1000;$('wxd').textContent=navigator.onLine===false?'Meteo: senza rete':'Meteo non disponibile';$('wxnow').classList.add('nowx');$('wD').textContent='Meteo non disponibile: serve la connessione'}
 }
 let wxAlerts=[];
 function renderWxAlerts(){const A=wxAlerts.slice();if(wxAhead)A.push(wxAhead);
@@ -2755,7 +2755,8 @@ setInterval(()=>{const el=$('sign');if(!el)return;
   if(Date.now()>signT){if(over){showSign(SGN.lim(over),600,'lim')}else el.hidden=true}},250);
 /* v3.2: pericolo ghiaccio: temperatura esterna (box CAN o meteo) a 3 °C o meno, in marcia: cartello all'avvio e ogni 5 minuti */
 let iceNext=0;function iceTemp(){const c=canLast.info;if(c&&c.t!=null&&Date.now()-c.at<60000)return c.t;const w=window.wxCur;return w&&w.temp!=null?w.temp:null}
-setInterval(()=>{const t=iceTemp(),now=Date.now();if(t==null||t>3||speed<5){if(t!=null&&t>4)iceNext=0;return}
+setInterval(()=>{const t=iceTemp(),now=Date.now();if(t!=null){const ie=$('ice');if(ie)ie.classList.toggle('on',t<=3)} // la scritta in alto segue la stessa temperatura (box CAN prima del meteo)
+  if(t==null||t>3||speed<5){if(t!=null&&t>4)iceNext=0;return}
   if(now>=iceNext&&now>signT){showSign(SGN.ice,6000,'ice');iceNext=now+300000;if(typeof beep==='function'&&car.sound!==false)try{beep('lane')}catch(e){}}},1000);
 window.__ice=()=>iceTemp();
 

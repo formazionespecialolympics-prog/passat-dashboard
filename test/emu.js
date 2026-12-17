@@ -160,6 +160,14 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   shot('11e-obd-errori-cancellati');
   await click('#obClose'); await sleep(2500); shot('11f-guida-con-obd');
   { const ss = await js("return JSON.stringify(window.__sens&&window.__sens())");
+    ok('v3.7: saluto all\'avvio mostrato al primo avvio', !!(await js("return window.__greetShown||''")), await js("return window.__greetShown||'(nessuno)'"));
+    { const vs = await js("try{return PassatApp.voiceState()+' | voci: '+PassatApp.voices()+' | parla: '+PassatApp.speak('Prova voce',0.5)}catch(e){return 'errore '+e}");
+      ok('v3.7: voce (sintesi vocale Android) collegata alla pagina', /stato/.test(vs) && !/errore /.test(vs), vs); }
+    await js("window.__hud(true);return 1"); await sleep(1200); shot('13a-vista-head-up');
+    ok('v3.7: vista head-up si apre e si chiude', await js("return window.__hud()") && (await js("document.getElementById('hud').click();return window.__hud()")) === false, '');
+    await js("window.__showScore({t:Date.now(),km:12.3,min:21,cons:5.8,s:{acc:88,brk:91,rpm:64,cons:80},tot:81,tip:'Cambia marcia prima.'});return 1"); await sleep(800); shot('13b-stile-di-guida');
+    ok('v3.7: scheda stile di guida', /81/.test(await text('#scoreC')) && /Viaggio finito/.test(await text('#scoreC')), (await text('#scoreC')).slice(0,120));
+    await js("document.getElementById('scoreC').click();return 1");
     ok('v3.6: indicatore cambio marcia caricato', await js("return !!document.getElementById('gearH')&&!!window.__gear"), await js("return JSON.stringify(window.__gear&&window.__gear())"));
     ok('v3.6: striscia sensori OBD visibile, acqua solo nella striscia (non sotto il tachimetro)', /"on":true/.test(ss) && /acqua\d+°/.test(ss) && /batteria/.test(ss) && /"dwat":false/.test(ss), ss); }
   // modalità Sole
@@ -171,7 +179,7 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   ok('tasto schermo intero tolto nell\'app (parte già a schermo intero)', await js("return document.getElementById('fs').hidden&&!document.getElementById('fs').offsetWidth"), '');
   const hdr = await js("const ids=['.brand>b','#hodo','#ver','#time','#wx','#snd','#night'];const B=ids.map(q=>{const e=document.querySelector(q);if(!e||!e.offsetWidth)return null;const r=e.getBoundingClientRect();return [q,r.left,r.right,r.top,r.bottom,e.scrollWidth>e.clientWidth+1]}).filter(Boolean);const bad=[];for(let i=0;i<B.length;i++){if(B[i][5])bad.push(B[i][0]+' tagliato');for(let j=i+1;j<B.length;j++){const a=B[i],b=B[j];if(a[1]<b[2]-1&&b[1]<a[2]-1&&a[3]<b[4]-1&&b[3]<a[4]-1)bad.push(a[0]+' sopra '+b[0])}}return document.getElementById('hodo').textContent+' · '+(bad.join(', ')||'nessuna sovrapposizione')");
   ok('barra in alto: km totali (6 cifre) leggibili e senza sovrapposizioni', /^\d{3}\.\d{3} · nessuna/.test(hdr), hdr);
-  ok('versione mostrata', /v\d.*app 12/.test(await text('#ver')), await text('#ver'));
+  ok('versione mostrata', /v\d.*app 13/.test(await text('#ver')), await text('#ver'));
   // app 12: impostazione avvio automatico presente
   await click('#openSet'); await sleep(800); shot('13-impostazioni-avvio');
   ok('impostazione avvio automatico', await js("return !document.getElementById('autoBox').hidden&&document.getElementById('sAuto').checked"), await text('#autoNote'));

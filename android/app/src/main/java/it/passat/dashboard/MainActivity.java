@@ -76,6 +76,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        try { VoiceOut.init(this); } catch (Exception e) { }
         web = new WebView(this);
         setContentView(web);
         hideBars();
@@ -383,7 +384,11 @@ public class MainActivity extends Activity {
             if (!ok[0]) { Intent q = new Intent(Intent.ACTION_MAIN); q.setPackage(pkg); ok[0] = !getPackageManager().queryIntentActivities(q, 0).isEmpty(); }
             return ok[0];
         }
-        @JavascriptInterface public String version() { return "12"; }
+        @JavascriptInterface public String version() { return "13"; }
+        @JavascriptInterface public boolean speak(String t, float vol) { return VoiceOut.speak(MainActivity.this, t, vol); }
+        @JavascriptInterface public String voiceState() { VoiceOut.init(MainActivity.this); return VoiceOut.stateJson(); }
+        @JavascriptInterface public String voices() { return VoiceOut.voices(MainActivity.this); }
+        @JavascriptInterface public void setVoice(String n) { VoiceOut.setVoice(MainActivity.this, n); }
         @JavascriptInterface public String detPoll(float vx, float vy) { return det.poll(vx, vy); }
         @JavascriptInterface public boolean autoStart() { return AutoStart.on(MainActivity.this); }
         @JavascriptInterface public void setAutoStart(boolean on) { getSharedPreferences("app", 0).edit().putBoolean("autostart", on).apply(); }

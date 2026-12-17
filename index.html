@@ -275,13 +275,17 @@ main{grid-template-columns:minmax(0,.5fr) minmax(0,1.5fr)}
 .drng small{color:var(--dim);font-size:11px}
 .drng b{font:700 24px "Inter Tight",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;transition:color .4s}
 body:has(#eco.hi) .drng b{color:#ff8a7a}
-#eco{width:100%;max-width:200px;margin-top:8px}
+#eco{width:100%;max-width:200px;margin-top:8px;position:relative;cursor:pointer}#eco.tv>svg,#eco.tv>.erow{display:none}#eco.tv #turboG{display:block!important}
+#eco .et.tb,#eco .ef.tb{stroke:url(#tbGr)}#eco .ef.tb{filter:drop-shadow(0 0 5px rgba(46,230,214,.5))}#eco .tbpk{fill:none;stroke:#fff;stroke-width:12;stroke-linecap:butt;opacity:.85}
+#warm{position:absolute;left:0;right:0;top:0;bottom:0;z-index:2;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:linear-gradient(180deg,#0a2140,#081528);border:2px solid #4fb2ff;border-radius:16px;padding:6px 8px;box-sizing:border-box}#warm[hidden]{display:none}
+#warm b{font:900 19px 'Inter Tight',Inter,sans-serif;letter-spacing:.04em;color:#7cc6ff}#warm span{font-size:14px;font-weight:600;color:#dbe9f6;margin-top:3px;line-height:1.25}#warm .wb{width:86%;height:8px;border-radius:4px;background:rgba(255,255,255,.14);margin-top:8px;overflow:hidden}#warm .wb i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4fb2ff,#3ddc84);transition:width .8s}
+#warm.over{border-color:#ff2b1c;background:linear-gradient(180deg,#3a0b08,#1c0605);animation:wrmp .6s ease-in-out infinite alternate}#warm.over b{color:#ff6a55}@keyframes wrmp{to{box-shadow:0 0 18px rgba(255,43,28,.6)}}#warm.ok{border-color:#3ddc84;background:linear-gradient(180deg,#07301a,#05170d)}#warm.ok b{color:#5df0a0}
 #eco svg{display:block;width:100%;height:auto;overflow:visible}
 #eco .et{fill:none;stroke:url(#ecoG);stroke-width:9;stroke-linecap:round;opacity:.18}
 #eco .ef{fill:none;stroke:url(#ecoG);stroke-width:9;stroke-linecap:round;filter:drop-shadow(0 0 5px rgba(61,220,132,.45));transition:stroke-dasharray .6s ease}
 #eco.mid .ef{filter:drop-shadow(0 0 5px rgba(255,176,32,.5))}#eco.hi .ef{filter:drop-shadow(0 0 6px rgba(255,43,28,.6))}
 #ecoAvg circle{fill:#fff;stroke:#05080c;stroke-width:2.5}#ecoAvg{transition:transform .8s ease;opacity:0}#eco.avg #ecoAvg{opacity:1}
-#ecoI{font:700 34px "Inter Tight",sans-serif;fill:var(--ink);font-variant-numeric:tabular-nums}
+#ecoI,#tbV{font:700 34px "Inter Tight",sans-serif;fill:var(--ink);font-variant-numeric:tabular-nums}
 #eco .eu{font:500 11px Inter,sans-serif;fill:var(--dim)}#eco .es{font:500 10px Inter,sans-serif;fill:#4b5a6b}
 #eco .erow{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;color:var(--dim);margin-top:4px}
 #eco .erow b{color:var(--ink);font-variant-numeric:tabular-nums}
@@ -390,7 +394,7 @@ body.sun #rTicks .mn{stroke:#9aa7b4}body.sun #rTicks .mj{stroke:#2a3645}body.sun
 body.sun #rTip{fill:#0062c8}body.sun .dfuel .fb,body.sun #eco .et{opacity:.35}
 body.sun #hero .hud span,body.sun #hero .hud button,body.sun #viewBtn,body.sun #demoStop,body.sun #hero .bc span{background:rgba(255,255,255,.92);color:#0a1017;border-color:#9fb0c2}
 body.sun #tabbar{background:#f3f6f9}body.sun #tabbar button{background:none;color:#46566a}body.sun #tabbar button[aria-selected=true]{background:#e3eefb;color:#00408a}
-body.sun #eco .eu,body.sun #eco .es{fill:#46566a}body.sun #ecoI{fill:#0a1017}
+body.sun #eco .eu,body.sun #eco .es{fill:#46566a}body.sun #ecoI,body.sun #tbV{fill:#0a1017}
 body.sun #apps svg{filter:none}body.sun .num{filter:none}
 body.sun #dim{display:none}
 body.sun #alert,body.sun #alert *{color:#fff}body.sun #alert button{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.4)}
@@ -594,6 +598,12 @@ body.sun #sign b{background:rgba(255,255,255,.95);color:#0a1017}body.sun #sign.h
         <div class="dfuel"><small id="dfuelS">carburante</small><b id="dfuel">—</b><div class="fb"><i id="dfuelI"></i></div></div>
       </div>
       <div id="eco" aria-label="Consumo stimato">
+        <div id="turboG" hidden><svg viewBox="0 0 160 96" aria-hidden="true"><defs><linearGradient id="tbGr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2ee6d6"/><stop offset=".6" stop-color="#4fb2ff"/><stop offset=".85" stop-color="#ffb020"/><stop offset="1" stop-color="#ff2b1c"/></linearGradient></defs>
+          <path class="et tb" d="M14 86 A66 66 0 0 1 146 86" pathLength="100"/><path id="tbF" class="ef tb" d="M14 86 A66 66 0 0 1 146 86" pathLength="100" stroke-dasharray="0 100"/><path id="tbPk" class="tbpk" d="M14 86 A66 66 0 0 1 146 86" pathLength="100" stroke-dasharray="0 100"/>
+          <text x="80" y="64" id="tbV" text-anchor="middle">—</text><text x="80" y="82" class="eu" text-anchor="middle">bar turbo</text>
+          <text x="14" y="95" class="es">0</text><text x="146" y="95" class="es" text-anchor="end">2</text></svg>
+          <div class="erow"><span>aria <b id="tbIat">—</b></span><span>max <b id="tbMax">—</b></span><em>OBD</em></div></div>
+        <div id="warm" hidden><b id="warmH">MOTORE FREDDO</b><span id="warmT"></span><div class="wb"><i id="warmB"></i></div></div>
         <svg viewBox="0 0 160 96" aria-hidden="true">
           <defs><linearGradient id="ecoG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3ddc84"/><stop offset=".4" stop-color="#9be15d"/><stop offset=".65" stop-color="#ffb020"/><stop offset="1" stop-color="#ff2b1c"/></linearGradient></defs>
           <path class="et" d="M14 86 A66 66 0 0 1 146 86" pathLength="100"/>
@@ -2567,7 +2577,7 @@ function obdGaugesInit(){$('obGauges').innerHTML=OG.map(([k,n,u,mn,mx])=>`<div c
 function obdWarnings(v){const W=[];const mv=(v.kmh||speed)>5;
   if(v.cool!=null&&v.cool>=108)W.push(['bad','Temperatura acqua troppo alta ('+v.cool+'°): fermati appena puoi in sicurezza e spegni il motore']);
   else if(v.cool!=null&&v.cool>=104)W.push(['warn','Temperatura acqua alta ('+v.cool+'°): controlla il liquido di raffreddamento']);
-  else if(v.cool!=null&&v.cool<60&&v.rpm>0)W.push(['info','Motore ancora freddo ('+v.cool+'°): evita i giri alti'+(v.rpm>3000?' (adesso sei a '+v.rpm+' giri)':'')]);
+  else if(v.cool!=null&&v.cool<WARM_C&&v.rpm>0)W.push([v.rpm>2500?'warn':'info','Motore ancora freddo ('+v.cool+'°): non superare 2500 giri finché l\'acqua non arriva a '+WARM_C+'°'+(v.rpm>3000?' (adesso sei a '+v.rpm+' giri)':'')]);
   if(v.volt!=null&&v.rpm>500&&v.volt<12.6)W.push(['warn','Tensione bassa a motore acceso ('+n1(v.volt,1)+' V): alternatore o batteria']);
   if(v.volt!=null&&v.volt>15.2)W.push(['warn','Tensione troppo alta ('+n1(v.volt,1)+' V): regolatore dell\'alternatore']);
   if(v.boost!=null&&v.boost>1.7)W.push(['warn','Turbo: pressione molto alta ('+n1(v.boost,2)+' bar)']);
@@ -2599,8 +2609,26 @@ function obdRender(){const st=obdSt,v=obdV,on=obdFresh(),s=st?st.state:'spento';
   }
   // schermata di guida: temperatura acqua e consumo reale
   const dw=$('dwat');dw.hidden=!on||v.cool==null;if(on&&v.cool!=null){dw.textContent='acqua '+v.cool+'°';dw.className=v.cool>=104?'hot':v.cool<60?'cold':''}
-  const em=document.querySelector('#eco em');if(em)em.textContent=on&&v.lph!=null?'OBD':'stima';
+  const em=document.querySelector('#eco>.erow em');if(em)em.textContent=on&&v.lph!=null?'OBD':'stima';
+  turboDraw(on,v);warmDraw(on,v);
 }
+/* v3.2: turbo e motore freddo (OBD) nel riquadro sotto il tachimetro */
+const WARM_C=75;let tbPeak=[],warmWas=false,warmOkT=0,warmBeep=0;
+function turboDraw(on,v){const eco=$('eco');eco.classList.toggle('tv',!!car.ecoTurbo);if(!car.ecoTurbo)return;
+  const b=on&&v.boost!=null?Math.max(0,v.boost):null,now=Date.now();if(b!=null){tbPeak.push([now,b]);tbPeak=tbPeak.filter(p=>now-p[0]<30000)}
+  const pk=tbPeak.length?Math.max(...tbPeak.map(p=>p[1])):null;
+  $('tbV').textContent=b==null?'—':n1(b,2);$('tbF').setAttribute('stroke-dasharray',b==null?'0 100':Math.max(1,Math.min(100,b/2*100)).toFixed(1)+' 100');
+  $('tbPk').setAttribute('stroke-dasharray',pk==null?'0 100':'0 '+Math.min(99,pk/2*100).toFixed(1)+' 1 100');
+  $('tbMax').textContent=pk==null?'—':n1(pk,2);$('tbIat').textContent=on&&v.iat!=null?v.iat+'°':'—'}
+function warmDraw(on,v){const el=$('warm'),now=Date.now();const cold=on&&v.cool!=null&&v.rpm>0&&v.cool<WARM_C;
+  if(cold){warmWas=true;const over=v.rpm>2500;el.hidden=false;el.className=over?'over':'';$('warmH').textContent=over?'TROPPI GIRI':'MOTORE FREDDO';
+    $('warmT').textContent=over?v.rpm+' giri con l\'acqua a '+v.cool+'°: alza il piede':'acqua '+v.cool+'° · non superare 2500 giri';$('warmB').style.width=Math.max(3,Math.min(100,(v.cool-20)/(WARM_C-20)*100))+'%';
+    if(over&&now-warmBeep>30000){warmBeep=now;try{beep('warn')}catch(e){}}}
+  else if(warmWas&&on&&v.cool!=null&&v.cool>=WARM_C){warmWas=false;warmOkT=now+8000}
+  if(!cold){if(now<warmOkT){el.hidden=false;el.className='ok';$('warmH').textContent='MOTORE CALDO ✓';$('warmT').textContent='acqua '+v.cool+'° · ora puoi andare normale';$('warmB').style.width='100%'}else el.hidden=true}}
+$('eco').addEventListener('click',()=>{car.ecoTurbo=!car.ecoTurbo;store('passat-car',car);turboDraw(obdFresh(),obdV)});
+try{turboDraw(false,{})}catch(e){}
+window.__obdFake=st=>{obdSt=st;obdV=obdDecode(st);obdRender();return obdV};
 function obdPoll(){if(!hasObd())return;try{obdSt=JSON.parse(PassatApp.obdState())}catch(e){return}
   obdV=obdDecode(obdSt);const now=Date.now(),dt=obdLastT?(now-obdLastT)/1000:0;obdLastT=now;
   if(obdFresh()&&dt>0&&dt<5){const sp=obdV.kmh!=null?obdV.kmh:speed;if(obdV.lph!=null){obdTrip.l+=obdV.lph*dt/3600;if(sp<3&&obdV.rpm>0)obdIdle=obdIdle==null?obdV.lph:obdIdle*.9+obdV.lph*.1}obdTrip.km+=sp*dt/3600;if(now-(obdTrip.t||0)>15000){obdTrip.t=now;store('passat-obd-trip',obdTrip)}

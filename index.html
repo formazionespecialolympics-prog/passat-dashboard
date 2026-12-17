@@ -1012,7 +1012,7 @@ body.sun #sign b{background:rgba(255,255,255,.95);color:#0a1017}body.sun #sign.h
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='3.8';
+var PAGE_VER='3.8.1';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -1139,13 +1139,16 @@ const tabs=['guida','meteo','viaggio','auto','luoghi','tagliandi'];
 function show(id){tabs.forEach(x=>{$(x).classList.toggle('on',x===id);$('t-'+x).setAttribute('aria-selected',x===id&&sideOpen())});store('passat-tab',id)}
 /* una scheda alla volta, a tutta altezza; si torna alla strada con ✕ o toccando di nuovo la stessa scheda */
 const sideEl=document.querySelector('.side'),sideOpen=()=>sideEl.classList.contains('open');
-function openTab(x){if(sideOpen()&&$(x).classList.contains('on')){closeTabs();return}sideEl.classList.add('open');show(x);$(x).scrollTop=0}
+/* v3.8.1: alcuni schermi mandano due tocchi (rimbalzo): il secondo richiudeva subito la scheda appena aperta */
+let tabOpenT=0;
+function openTab(x){if(sideOpen()&&$(x).classList.contains('on')){if(Date.now()-tabOpenT<900)return;closeTabs('tocco');return}if(!sideOpen())tabOpenT=Date.now();sideEl.classList.add('open');show(x);$(x).scrollTop=0}
 let tabTouch=Date.now();sideEl.addEventListener('pointerdown',()=>{tabTouch=Date.now()},true);sideEl.addEventListener('scroll',()=>{tabTouch=Date.now()},true);
-setInterval(()=>{if(!sideOpen()){tabTouch=Date.now();return}if(speed<10)tabTouch=Date.now();if(speed>=10&&Date.now()-tabTouch>20000)closeTabs()},1000);
+/* in marcia (almeno 10 km/h per 8 s di fila) e senza tocchi da 20 s la scheda torna alla strada */
+let movSince=0;setInterval(()=>{if(!sideOpen()){tabTouch=Date.now();movSince=0;return}if(!(speed>=10)){tabTouch=Date.now();movSince=0;return}if(!movSince)movSince=Date.now();if(Date.now()-movSince>8000&&Date.now()-tabTouch>20000)closeTabs('in marcia '+Math.round(speed)+' km/h')},1000);
 {const m=$('tMore');if(m)m.addEventListener('click',()=>{const on=$('camBar').classList.toggle('moreOn');m.setAttribute('aria-pressed',on);m.textContent=on?'Altro ▴':'Altro ▾'})}
-function closeTabs(){sideEl.classList.remove('open');tabs.forEach(x=>$('t-'+x).setAttribute('aria-selected','false'))}
+function closeTabs(why){if(why&&window.__errLog)try{window.__errLog('scheda chiusa: '+why)}catch(e){}sideEl.classList.remove('open');tabs.forEach(x=>$('t-'+x).setAttribute('aria-selected','false'))}
 tabs.forEach(x=>$('t-'+x).addEventListener('click',()=>openTab(x)));
-$('tabClose').addEventListener('click',closeTabs);
+$('tabClose').addEventListener('click',()=>{if(Date.now()-tabOpenT<500)return;closeTabs()});
 show(load('passat-tab','guida'));
 // scorri col dito per cambiare scheda
 let sx=null;

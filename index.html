@@ -2012,19 +2012,21 @@ function roadFrame(ts){
   }
   {const wl=mix('#c9d2d8','#f4f6f8',dayK);strip(RLL,.03,wl,false);if(SH)strip(RLR+SH+.6,.03,wl,false);for(let lx=-3;lx>RLL+.5;lx-=2)strip(lx,.026,wl,!(RL.opp&&lx===-1-2*(RL.mine-1)&&RL.noOver));}
   const LD=lanes&&lanes.dash||{},dashL=LD.l!=null?LD.l:!(RL.mine===1&&RL.opp&&RL.noOver)&&RLL<-1,dashR=LD.r!=null?LD.r:false;
+  /* v3.5: senza camera attiva (e fuori dalla simulazione) niente grafica «da ADAS»: solo la strada da GPS e mappa, con linee bianche normali */
+  const live=demoOn||camState==='attiva';
   // percorso davanti alla Passat (tappeto), rosso se c'è pericolo davanti
   const danger=Date.now()<warnUntil&&/vicino/.test(lastWarn)&&!/Pedone/.test(lastWarn);
   function isFrontLane(lx){return Math.abs(lx)<.9}
   let frontT=.12;for(const d of shown)if(d.cls!=='person'&&Math.abs(d.lx)<.9)frontT=Math.max(frontT,d.t);
-  X.beginPath();X.moveTo(xw(-.7,frontT),y(frontT));X.lineTo(xw(.7,frontT),y(frontT));X.lineTo(xw(.85,1.1),y(1.1));X.lineTo(xw(-.85,1.1),y(1.1));X.closePath();
+  if(live){X.beginPath();X.moveTo(xw(-.7,frontT),y(frontT));X.lineTo(xw(.7,frontT),y(frontT));X.lineTo(xw(.85,1.1),y(1.1));X.lineTo(xw(-.85,1.1),y(1.1));X.closePath();
   g=X.createLinearGradient(0,y(frontT),0,H1);const pc=danger?'#ff2b1c':TL;g.addColorStop(0,pc+(danger?'aa':'10'));g.addColorStop(1,pc+(danger?'55':'30'));X.fillStyle=g;X.fill();
-  if(!lite){const DF=K/frontT;for(let D=K/1.1+((-phase*1.4)%5+5)%5;D<DF-1;D+=5){const t=K/D,t2=K/(D+1.1);const al=Math.min(1,(DF-D)/8)*(danger?.75:.4);X.fillStyle=danger?`rgba(255,43,28,${al})`:`rgba(46,230,214,${al})`;X.beginPath();X.moveTo(xw(-.62,t),y(t));X.lineTo(xw(.62,t),y(t));X.lineTo(xw(.62,t2),y(t2));X.lineTo(xw(-.62,t2),y(t2));X.closePath();X.fill()}}
+  if(!lite){const DF=K/frontT;for(let D=K/1.1+((-phase*1.4)%5+5)%5;D<DF-1;D+=5){const t=K/D,t2=K/(D+1.1);const al=Math.min(1,(DF-D)/8)*(danger?.75:.4);X.fillStyle=danger?`rgba(255,43,28,${al})`:`rgba(46,230,214,${al})`;X.beginPath();X.moveTo(xw(-.62,t),y(t));X.lineTo(xw(.62,t),y(t));X.lineTo(xw(.62,t2),y(t2));X.lineTo(xw(-.62,t2),y(t2));X.closePath();X.fill()}}}
   const seenL=lanes&&lanes.l,seenR=lanes&&lanes.r,red='#ff2b1c',dim='rgba(46,230,214,.38)';
   const pulse=.55+.45*Math.sin(ts/90);
   const cl=sceneBad&&off>0?`rgba(255,43,28,${pulse})`:(seenL?TL:dim),cr=sceneBad&&off<0?`rgba(255,43,28,${pulse})`:(seenR?TL:dim);
-  strip(-1,.032,cl,dashL,0,true);strip(1,.032,cr,dashR,0,true);
+  if(!live){const wl=mix('#c9d2d8','#f4f6f8',dayK);strip(-1,.026,wl,dashL,0,false);strip(1,.026,wl,dashR,0,false)}else{strip(-1,.032,cl,dashL,0,true);strip(1,.032,cr,dashR,0,true)}
   // anelli radar intorno alla Passat
-  {const cx=180+carX,cy=128,rp=(ts/1600)%1;X.lineWidth=1.1;
+  if(live){const cx=180+carX,cy=128,rp=(ts/1600)%1;X.lineWidth=1.1;
    {const gg=X.createRadialGradient(cx,cy+6,4,cx,cy+6,110);const gcol=danger?'255,43,28':'46,230,214';gg.addColorStop(0,`rgba(${gcol},.28)`);gg.addColorStop(.5,`rgba(${gcol},.08)`);gg.addColorStop(1,`rgba(${gcol},0)`);X.save();X.translate(0,cy+6);X.scale(1,.22);X.translate(0,-(cy+6));X.fillStyle=gg;X.beginPath();X.arc(cx,cy+6,110,0,7);X.fill();X.restore()}
    for(let i=0;i<4;i++){const f=(i+rp)/4,rx=60+f*150,ry=rx*.2,al=(1-f)*.6;X.strokeStyle=danger?`rgba(255,60,40,${al})`:`rgba(46,230,214,${al})`;X.beginPath();X.ellipse(cx,cy,rx,ry,0,Math.PI*.9,Math.PI*2.1);X.stroke();if(!lite){X.globalAlpha=.3;X.lineWidth=3.5;X.stroke();X.globalAlpha=1;X.lineWidth=1.1}}}
   // paletti e catarifrangenti ai lati
@@ -2033,7 +2035,7 @@ function roadFrame(ts){
      X.fillStyle='rgba(0,0,0,.25)';X.beginPath();for(let i=0;i<=steps;i++){const t=T0+(1.15-T0)*i/steps;X[i?'lineTo':'moveTo'](xw(lx,t),y(t)-5.5*t)}for(let i=steps;i>=0;i--){const t=T0+(1.15-T0)*i/steps;X.lineTo(xw(lx,t),y(t)-5*t)}X.fill()});
    if(!lite)for(let D=K-(phase*1.0)%8+8;D<200;D+=8){const t=K/D;if(t>1.15)continue;[RLL-1.0,RLR+1.0+SH].forEach(lx=>{const x=xw(lx,t),yy=y(t),w=Math.max(.5,1.6*t);X.fillStyle=mix('#222a33','#8a949e',dayK);X.fillRect(x-w/2,yy-9*t,w,9*t);if(D%40<8){X.fillStyle=lx<0?'#ffb020':'#ff3b24';X.fillRect(x-w,yy-8*t,w*2,2*t)}})}}
   // scie di velocità
-  if(!lite&&v>50){X.strokeStyle=`rgba(46,230,214,${Math.min(.3,(v-50)/200)})`;X.lineWidth=.8;for(let i=0;i<10;i++){const lx=(i%2?1:-1)*(4.6+(i%5)*.5),ph=((phase*3+i*37)%60)/60,t1=.08+ph*.9,t2=Math.min(1.2,t1+.12+v/900);X.beginPath();X.moveTo(xw(lx,t1),y(t1));X.lineTo(xw(lx*1.05,t2),y(t2));X.stroke()}}
+  if(live&&!lite&&v>50){X.strokeStyle=`rgba(46,230,214,${Math.min(.3,(v-50)/200)})`;X.lineWidth=.8;for(let i=0;i<10;i++){const lx=(i%2?1:-1)*(4.6+(i%5)*.5),ph=((phase*3+i*37)%60)/60,t1=.08+ph*.9,t2=Math.min(1.2,t1+.12+v/900);X.beginPath();X.moveTo(xw(lx,t1),y(t1));X.lineTo(xw(lx*1.05,t2),y(t2));X.stroke()}}
   // veicoli: inseguo i riquadri per un movimento fluido
   const src=[];
   if((stream&&video.videoWidth)||demoOn){const vw=demoOn?1280:fw(),vh=demoOn?720:fh();
@@ -2183,7 +2185,7 @@ function drawAR(ts,W,H,dpr){
 function scene(){
   sceneBad=!!(lanes&&lanes.off!=null&&Math.abs(lanes.off)>.22&&speed>50);
   $('hero').classList.toggle('bad',sceneBad);
-  $('sceneT').textContent=demoOn?(sceneBad?'Fuori corsia':'Simulazione ADAS'):!autoOn&&camState!=='attiva'?'ADAS spento · tocca per attivare':(camState!=='attiva'?'Camera '+camState:(sceneBad?'Fuori corsia':(lanes&&lanes.off!=null?'Corsia ok':(laneOn?'Cerco le linee…':'ADAS attivo'))));
+  $('sceneT').textContent=demoOn?(sceneBad?'Fuori corsia':'Simulazione ADAS'):camState!=='attiva'&&!autoOn?'ADAS spento · solo strada da GPS e mappa':(camState!=='attiva'?'Camera '+camState:(sceneBad?'Fuori corsia':(lanes&&lanes.off!=null?'Corsia ok':(laneOn?'Cerco le linee…':'ADAS attivo'))));
 }
 setInterval(scene,300);
 $('cameraBtn').addEventListener('click',async e=>{e.preventDefault();open=true;cam.classList.add('on');document.body.classList.add('camon');try{audio=audio||new (window.AudioContext||window.webkitAudioContext)()}catch(err){}if(await start(load('passat-cam-id2',null)))draw()});

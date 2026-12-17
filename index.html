@@ -536,9 +536,9 @@ body.sun #bar .brand>span{background:#fff;border-color:#bfcad6;color:#3c4a5c}
 #alert:not([hidden]){animation:alIn2 .35s cubic-bezier(.2,.8,.2,1)}@keyframes alIn2{from{opacity:0;margin-top:-12px}}
 
 /* v3.2: avvisi come cartelli stradali a sinistra nel riquadro ADAS */
-#sign{position:absolute;left:14px;top:50%;transform:translateY(-46%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))}
+#sign{position:absolute;left:14px;top:auto;bottom:52px;transform:none;z-index:4;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))}
 #sign[hidden]{display:none}
-#sign .sg{width:132px;height:132px}#sign .sg svg{width:100%;height:100%;display:block}
+#sign .sg{width:104px;height:104px;margin-bottom:5px}#sign .sg svg{width:100%;height:100%;display:block}
 #sign b{font:800 17px "Inter Tight",Inter,sans-serif;letter-spacing:.08em;color:#fff;background:rgba(5,8,12,.85);border-radius:999px;padding:3px 12px;white-space:nowrap}
 #sign.hot .sg{animation:sgp .7s ease-in-out infinite alternate}@keyframes sgp{to{transform:scale(1.07)}}
 #sign.hot b{background:#d11d10}
@@ -1597,7 +1597,10 @@ function laneCore(d,W,H,vyp,vxp,hy,mem,now,free){
   if(l){mem.l=sm(mem.l,l);mem.tl=now}else if(now-(mem.tl||0)>hold)mem.l=null;
   if(r){mem.r=sm(mem.r,r);mem.tr=now}else if(now-(mem.tr||0)>hold)mem.r=null;
   if(l&&r){const w=(mem.r.A-mem.l.A)*hy+mem.r.B-mem.l.B;if(w>W*.35&&w<W*1.8)mem.wl=mem.wl?mem.wl*.95+w*.05:w}
-  return{l:mem.l,r:mem.r,y0,pts:P.length,night,fresh:{l:!!l,r:!!r}}}
+  // v3.2: continua o tratteggiata: quante righe della parte vicina hanno un punto sulla linea in questo fotogramma
+  const ya=y0+(y1-y0)*.25,cover=f=>{if(!f)return null;const rows=new Set();for(const q of P)if(q[1]>=ya&&Math.abs(q[0]-(f.A*q[1]+f.B))<tol(q))rows.add(q[1]);return rows.size/Math.max(1,Math.round((y1-ya)/step))};
+  {const cl=cover(l),cr=cover(r);if(cl!=null)mem.cl=mem.cl==null?cl:mem.cl*.85+cl*.15;if(cr!=null)mem.cr=mem.cr==null?cr:mem.cr*.85+cr*.15}
+  return{l:mem.l,r:mem.r,y0,pts:P.length,night,fresh:{l:!!l,r:!!r},dash:{l:mem.l&&mem.cl!=null?mem.cl<.6:null,r:mem.r&&mem.cr!=null?mem.cr<.6:null}}}
 /*/LANECORE*/
 function laneDetect(){
   const src=frame(),W=PW,H=Math.round(PW*fh()/fw());if(!H)return null;
@@ -1871,13 +1874,13 @@ function roadFrame(ts){
   const sc=Math.min(W/360,H/150),ox=(W-360*sc)/2,oy=H-150*sc,X=RX;
   const blue=blueC();
   // curva: dalla simulazione o dalla rotazione GPS
-  const target=demoCurv!=null?demoCurv:Math.max(-1,Math.min(1,turnRate/12));
+  const trc=Math.max(-1,Math.min(1,turnRate/12)),target=demoCurv!=null?demoCurv:osmCurv!=null?osmCurv*.65+trc*.35:trc;
   curv+=(target-curv)*Math.min(1,dt*2);
   const H0=16,H1=150,HW=150,y=t=>H0+(H1-H0)*t,xw=(lx,t)=>180+lx*HW*t+curv*(1-t)*(1-t)*170;
   // cielo
   X.setTransform(dpr,0,0,dpr,0,0);
   const HZ=oy+H0*sc;
-  const RL=roadLanes(),RLR=1,RLL=-1-2*(RL.mine-1)-2*RL.opp;const TL='#2ee6d6';
+  const RL=roadLanes(),RLR=1,RLL=-1-2*(RL.mine-1)-2*RL.opp,SH=RL.sh?1.5:0;const TL='#2ee6d6';
   // v3.2: luce del giorno (alba/tramonto dal meteo, altrimenti dall'ora) e meteo reale
   const WX=window.wxCur||null,wc=WX?WX.code:(demoOn?3:0),nowD=new Date(),hh=nowD.getHours()+nowD.getMinutes()/60;
   const hOf=str=>{if(!str)return null;const m=/T(\d+):(\d+)/.exec(str);return m?+m[1]+m[2]/60:null};
@@ -1896,7 +1899,7 @@ function roadFrame(ts){
   {const par=-curv*40;X.fillStyle=mix(mix('#08101a','#7f93a6',dayK),'#b9c2ca',fog?.6:0);X.beginPath();X.moveTo(-400,H0+1);for(let i=-400;i<=760;i+=40)X.lineTo(i+par,H0-3-Math.abs(Math.sin(i*.013))*8-Math.abs(Math.sin(i*.031))*3);X.lineTo(760,H0+1);X.fill()}
   // asfalto vero (più scuro e lucido se bagnato), con bordi e banchina
   const T0=.004,steps=24;
-  X.beginPath();for(let i=0;i<=steps;i++){const t=T0+(1.15-T0)*i/steps;X[i?'lineTo':'moveTo'](xw(RLL-.75,t),y(t))}for(let i=steps;i>=0;i--){const t=T0+(1.15-T0)*i/steps;X.lineTo(xw(RLR+.75,t),y(t))}X.closePath();
+  X.beginPath();for(let i=0;i<=steps;i++){const t=T0+(1.15-T0)*i/steps;X[i?'lineTo':'moveTo'](xw(RLL-.75,t),y(t))}for(let i=steps;i>=0;i--){const t=T0+(1.15-T0)*i/steps;X.lineTo(xw(RLR+.75+SH,t),y(t))}X.closePath();
   g=X.createLinearGradient(0,H0,0,H1);g.addColorStop(0,mix(mix('#0d1013','#7b8188',dayK),'#20262c',rain?.5:0));g.addColorStop(1,mix(mix('#15191d','#4d535a',dayK),'#14181c',rain?.5:0));X.fillStyle=g;X.fill();
   if(rain&&!lite){X.fillStyle='rgba(200,215,230,.06)';for(let i=0;i<8;i++){const lx=-1.6+i*.5,t=.25+((i*.37+phase/14)%1)*.8;X.beginPath();X.ellipse(xw(lx,t),y(t),14*t,1.6*t,0,0,7);X.fill()}}
   const v=Math.max(speed,0);phase=(phase+v/3.6*dt*.9)%14;
@@ -1910,9 +1913,11 @@ function roadFrame(ts){
     for(let D=K-(ph||phase);D<240;D+=14){if(D+6<=.5)continue;const t1=K/Math.max(D,.5),t2=K/(D+6);if(t2>1.2)continue;const a=Math.min(t1,1.2);
       X.beginPath();X.moveTo(xw(lx-w,t2),y(t2));X.lineTo(xw(lx+w,t2),y(t2));X.lineTo(xw(lx+w,a),y(a));X.lineTo(xw(lx-w,a),y(a));X.fill();}
   }
-  {const wl=mix('#c9d2d8','#f4f6f8',dayK);strip(RLL,.03,wl,false);strip(RLR+.02,.03,wl,false);for(let lx=-3;lx>RLL+.5;lx-=2)strip(lx,.026,wl,true);X.globalAlpha=.55;strip(-1,.03,wl,true);strip(1,.03,wl,RLR>1);X.globalAlpha=1}
+  {const wl=mix('#c9d2d8','#f4f6f8',dayK);strip(RLL,.03,wl,false);if(SH)strip(RLR+SH+.6,.03,wl,false);for(let lx=-3;lx>RLL+.5;lx-=2)strip(lx,.026,wl,!(RL.opp&&lx===-1-2*(RL.mine-1)&&RL.noOver));}
+  const LD=lanes&&lanes.dash||{},dashL=LD.l!=null?LD.l:!(RL.mine===1&&RL.opp&&RL.noOver)&&RLL<-1,dashR=LD.r!=null?LD.r:false;
   // percorso davanti alla Passat (tappeto), rosso se c'è pericolo davanti
   const danger=Date.now()<warnUntil&&/vicino/.test(lastWarn)&&!/Pedone/.test(lastWarn);
+  function isFrontLane(lx){return Math.abs(lx)<.9}
   let frontT=.12;for(const d of shown)if(d.cls!=='person'&&Math.abs(d.lx)<.9)frontT=Math.max(frontT,d.t);
   X.beginPath();X.moveTo(xw(-.7,frontT),y(frontT));X.lineTo(xw(.7,frontT),y(frontT));X.lineTo(xw(.85,1.1),y(1.1));X.lineTo(xw(-.85,1.1),y(1.1));X.closePath();
   g=X.createLinearGradient(0,y(frontT),0,H1);const pc=danger?'#ff2b1c':TL;g.addColorStop(0,pc+(danger?'aa':'10'));g.addColorStop(1,pc+(danger?'55':'30'));X.fillStyle=g;X.fill();
@@ -1920,30 +1925,39 @@ function roadFrame(ts){
   const seenL=lanes&&lanes.l,seenR=lanes&&lanes.r,red='#ff2b1c',dim='rgba(46,230,214,.38)';
   const pulse=.55+.45*Math.sin(ts/90);
   const cl=sceneBad&&off>0?`rgba(255,43,28,${pulse})`:(seenL?TL:dim),cr=sceneBad&&off<0?`rgba(255,43,28,${pulse})`:(seenR?TL:dim);
-  strip(-1,.032,cl,true,0,true);strip(1,.032,cr,false,0,true);
+  strip(-1,.032,cl,dashL,0,true);strip(1,.032,cr,dashR,0,true);
   // anelli radar intorno alla Passat
   {const cx=180+carX,cy=128,rp=(ts/1600)%1;X.lineWidth=1.1;
    {const gg=X.createRadialGradient(cx,cy+6,4,cx,cy+6,110);const gcol=danger?'255,43,28':'46,230,214';gg.addColorStop(0,`rgba(${gcol},.28)`);gg.addColorStop(.5,`rgba(${gcol},.08)`);gg.addColorStop(1,`rgba(${gcol},0)`);X.save();X.translate(0,cy+6);X.scale(1,.22);X.translate(0,-(cy+6));X.fillStyle=gg;X.beginPath();X.arc(cx,cy+6,110,0,7);X.fill();X.restore()}
    for(let i=0;i<4;i++){const f=(i+rp)/4,rx=60+f*150,ry=rx*.2,al=(1-f)*.6;X.strokeStyle=danger?`rgba(255,60,40,${al})`:`rgba(46,230,214,${al})`;X.beginPath();X.ellipse(cx,cy,rx,ry,0,Math.PI*.9,Math.PI*2.1);X.stroke();if(!lite){X.globalAlpha=.3;X.lineWidth=3.5;X.stroke();X.globalAlpha=1;X.lineWidth=1.1}}}
   // paletti e catarifrangenti ai lati
   // guardrail metallici con paletti che scorrono alla velocità reale
-  {const rc=mix('#3a4450','#c9d1d8',dayK);[RLL-1.0,RLR+1.0].forEach(lx=>{X.fillStyle=rc;X.beginPath();for(let i=0;i<=steps;i++){const t=T0+(1.15-T0)*i/steps;X[i?'lineTo':'moveTo'](xw(lx,t),y(t)-9*t)}for(let i=steps;i>=0;i--){const t=T0+(1.15-T0)*i/steps;X.lineTo(xw(lx,t),y(t)-5*t)}X.fill();
+  {const rc=mix('#3a4450','#c9d1d8',dayK);[RLL-1.0,RLR+1.0+SH].forEach(lx=>{X.fillStyle=rc;X.beginPath();for(let i=0;i<=steps;i++){const t=T0+(1.15-T0)*i/steps;X[i?'lineTo':'moveTo'](xw(lx,t),y(t)-9*t)}for(let i=steps;i>=0;i--){const t=T0+(1.15-T0)*i/steps;X.lineTo(xw(lx,t),y(t)-5*t)}X.fill();
      X.fillStyle='rgba(0,0,0,.25)';X.beginPath();for(let i=0;i<=steps;i++){const t=T0+(1.15-T0)*i/steps;X[i?'lineTo':'moveTo'](xw(lx,t),y(t)-5.5*t)}for(let i=steps;i>=0;i--){const t=T0+(1.15-T0)*i/steps;X.lineTo(xw(lx,t),y(t)-5*t)}X.fill()});
-   if(!lite)for(let D=K-(phase*1.0)%8+8;D<200;D+=8){const t=K/D;if(t>1.15)continue;[RLL-1.0,RLR+1.0].forEach(lx=>{const x=xw(lx,t),yy=y(t),w=Math.max(.5,1.6*t);X.fillStyle=mix('#222a33','#8a949e',dayK);X.fillRect(x-w/2,yy-9*t,w,9*t);if(D%40<8){X.fillStyle=lx<0?'#ffb020':'#ff3b24';X.fillRect(x-w,yy-8*t,w*2,2*t)}})}}
+   if(!lite)for(let D=K-(phase*1.0)%8+8;D<200;D+=8){const t=K/D;if(t>1.15)continue;[RLL-1.0,RLR+1.0+SH].forEach(lx=>{const x=xw(lx,t),yy=y(t),w=Math.max(.5,1.6*t);X.fillStyle=mix('#222a33','#8a949e',dayK);X.fillRect(x-w/2,yy-9*t,w,9*t);if(D%40<8){X.fillStyle=lx<0?'#ffb020':'#ff3b24';X.fillRect(x-w,yy-8*t,w*2,2*t)}})}}
   // scie di velocità
   if(!lite&&v>50){X.strokeStyle=`rgba(46,230,214,${Math.min(.3,(v-50)/200)})`;X.lineWidth=.8;for(let i=0;i<10;i++){const lx=(i%2?1:-1)*(4.6+(i%5)*.5),ph=((phase*3+i*37)%60)/60,t1=.08+ph*.9,t2=Math.min(1.2,t1+.12+v/900);X.beginPath();X.moveTo(xw(lx,t1),y(t1));X.lineTo(xw(lx*1.05,t2),y(t2));X.stroke()}}
   // veicoli: inseguo i riquadri per un movimento fluido
   const src=[];
   if((stream&&video.videoWidth)||demoOn){const vw=demoOn?1280:fw(),vh=demoOn?720:fh();
-    for(const d of dets){const yb=(d.bbox[1]+d.bbox[3])/vh;src.push({cls:d.class,t:lerp(.08,.4,Math.max(0,Math.min(1,(yb-.5)/.4))),lx:((d.bbox[0]+d.bbox[2]/2)/vw-.5)*3.2})}}
+    // v3.2: ogni veicolo alla sua distanza vera (piano della strada dalla calibrazione) e nella sua corsia (spostamento laterale in metri)
+    const vy=(demoOn?.5:cal.vy)*vh,vx=(demoOn?.5:cal.vx)*vw,f=(vw/2)/Math.tan(50*Math.PI/180);
+    for(const d of dets){const yb=d.bbox[1]+d.bbox[3],dy=yb-vy;let m=d.tail&&d.dist?d.dist:dy>3?1.25*f/dy:80;m=Math.max(2,Math.min(90,m));
+      const lat=((d.bbox[0]+d.bbox[2]/2)-vx)*m/f,du=m/.86+8;src.push({cls:d.class,t:Math.max(.05,Math.min(.42,K/du)),lx:Math.max(-7,Math.min(7,lat/1.75)),m})}}
   const k=Math.min(1,dt*3),next=[];
   for(const sv of src){let best=null,bd=9;for(const o of shown){if(o.cls!==sv.cls||o.used)continue;const dd=Math.abs(o.lx-sv.lx)+Math.abs(o.t-sv.t)*3;if(dd<bd){bd=dd;best=o}}
-    if(best&&bd<1.5){best.used=true;best.t+=(sv.t-best.t)*k;best.lx+=(sv.lx-best.lx)*k;best.a=Math.min(1,best.a+dt*3);next.push(best)}else next.push({cls:sv.cls,t:sv.t,lx:sv.lx,a:0})}
+    if(best&&bd<1.5){best.used=true;best.t+=(sv.t-best.t)*k;best.lx+=(sv.lx-best.lx)*k;best.m=best.m==null?sv.m:best.m+(sv.m-best.m)*k;best.a=Math.min(1,best.a+dt*3);next.push(best)}else next.push({cls:sv.cls,t:sv.t,lx:sv.lx,m:sv.m,a:0})}
   for(const o of shown)if(!o.used&&o.a>0){o.a-=dt*3;if(o.a>0)next.push(o)}
   next.forEach(o=>o.used=false);shown=next;
   shown.slice().sort((a,b)=>a.t-b.t).forEach(o=>{
     const t=o.t,x=xw(o.lx,t),yy=y(t);X.globalAlpha=Math.max(0,Math.min(1,o.a));
     if(o.cls==='person'){const s=t*1.6;X.fillStyle='rgba(0,0,0,.5)';X.beginPath();X.ellipse(x,yy,6*s,1.5*s,0,0,7);X.fill();X.fillStyle='#ffb020';X.beginPath();X.arc(x,yy-26*s,4.5*s,0,7);X.fill();X.fillRect(x-3.5*s,yy-21*s,7*s,12*s);X.fillRect(x-3.5*s,yy-10*s,2.6*s,10*s);X.fillRect(x+.9*s,yy-10*s,2.6*s,10*s);X.globalAlpha=1;return}
+    if(o.cls==='motorcycle'||o.cls==='bicycle'){const s=t*1.5,mc=o.cls==='motorcycle',bk=isFrontLane(o.lx);X.fillStyle='rgba(0,0,0,.55)';X.beginPath();X.ellipse(x,yy,9*s,1.8*s,0,0,7);X.fill();
+      X.fillStyle='#0c0e11';X.fillRect(x-1.6*s,yy-12*s,3.2*s,12*s);X.fillStyle=mc?'#2b3036':'#3a3f45';X.beginPath();X.ellipse(x,yy-15*s,mc?6*s:4*s,5*s,0,0,7);X.fill();
+      X.fillStyle=mc?'#1d2a3a':'#2f6f3a';X.beginPath();X.moveTo(x-5*s,yy-17*s);X.lineTo(x+5*s,yy-17*s);X.lineTo(x+4*s,yy-30*s);X.lineTo(x-4*s,yy-30*s);X.closePath();X.fill();
+      X.fillStyle=mc?'#e8ecf0':'#f2c230';X.beginPath();X.arc(x,yy-34*s,4.4*s,0,7);X.fill();if(mc){X.fillStyle='#0b0f14';X.fillRect(x-3.6*s,yy-35*s,7.2*s,2*s)}
+      X.fillStyle=mc?(speed<20?'#ff3b24':'#b0170c'):'#ff3b24';X.fillRect(x-2*s,yy-13.5*s,4*s,2*s);
+      if(bk){X.strokeStyle='rgba(46,230,214,.9)';X.lineWidth=1;X.strokeRect(x-9*s,yy-40*s,18*s,42*s)}X.globalAlpha=1;return}
     const big=o.cls==='truck'||o.cls==='bus',w=(big?1.3:1)*HW*.62*t,h=w*(big?.95:.62),isFront=Math.abs(o.lx)<.9,hot=danger&&isFront;
     // v3.2: veicoli disegnati come auto vere viste da dietro (colori diversi, lunotto, fanali, targa, gomme)
     const COLS=[['#e9edf1','#a9b2bb','#5d666f'],['#2d3a4f','#1a2230','#0b0f16'],['#8a1c1c','#5c1010','#2a0707'],['#3c4046','#26292d','#111315'],['#c9ccd0','#8d939a','#4a5057']];
@@ -1951,14 +1965,15 @@ function roadFrame(ts){
     X.fillStyle='rgba(0,0,0,.65)';X.beginPath();X.ellipse(x,yy+h*.02,w*.6,w*.06,0,0,7);X.fill();
     X.fillStyle='#08090b';X.fillRect(x-w*.46,yy-h*.14,w*.16,h*.15);X.fillRect(x+w*.3,yy-h*.14,w*.16,h*.15);
     g=X.createLinearGradient(0,yy-h,0,yy);
-    if(big){g.addColorStop(0,'#dfe4e8');g.addColorStop(1,'#8b939b');X.fillStyle=g;X.beginPath();X.moveTo(x-w/2,yy-h*.1);X.lineTo(x-w/2,yy-h);X.lineTo(x+w/2,yy-h);X.lineTo(x+w/2,yy-h*.1);X.closePath();X.fill();
-      X.strokeStyle='rgba(0,0,0,.25)';X.lineWidth=Math.max(.4,w*.012);X.beginPath();X.moveTo(x,yy-h*.95);X.lineTo(x,yy-h*.2);X.stroke();X.fillStyle='#2a2f35';X.fillRect(x-w/2,yy-h*.2,w,h*.1)}
+    if(big){const bus=o.cls==='bus';g.addColorStop(0,bus?'#f2f4f6':'#e3e7ea');g.addColorStop(1,bus?'#9aa3ab':'#8b939b');X.fillStyle=g;X.beginPath();X.moveTo(x-w/2,yy-h*.1);X.lineTo(x-w/2,yy-h);X.lineTo(x+w/2,yy-h);X.lineTo(x+w/2,yy-h*.1);X.closePath();X.fill();
+      X.strokeStyle='rgba(0,0,0,.28)';X.lineWidth=Math.max(.4,w*.012);if(bus){X.fillStyle='#16202a';X.fillRect(x-w*.42,yy-h*.92,w*.84,h*.3)}else{X.beginPath();X.moveTo(x,yy-h*.96);X.lineTo(x,yy-h*.2);X.moveTo(x-w*.46,yy-h*.96);X.lineTo(x-w*.46,yy-h*.2);X.moveTo(x+w*.46,yy-h*.96);X.lineTo(x+w*.46,yy-h*.2);X.stroke();X.fillStyle='rgba(0,0,0,.35)';X.fillRect(x-w*.03,yy-h*.6,w*.015,h*.12);X.fillRect(x+w*.015,yy-h*.6,w*.015,h*.12)}
+      X.fillStyle='#2a2f35';X.fillRect(x-w/2,yy-h*.2,w,h*.1);X.fillStyle='#f0c020';for(let i=0;i<6;i++)X.fillRect(x-w/2+i*w/6,yy-h*.2,w/12,h*.1)}
     else{g.addColorStop(0,cc[0]);g.addColorStop(.45,cc[1]);g.addColorStop(1,cc[2]);X.fillStyle=g;X.beginPath();
       X.moveTo(x-w*.5,yy-h*.12);X.quadraticCurveTo(x-w*.52,yy-h*.5,x-w*.44,yy-h*.58);X.lineTo(x-w*.32,yy-h*.62);X.quadraticCurveTo(x-w*.28,yy-h*.98,x-w*.18,yy-h);X.lineTo(x+w*.18,yy-h);X.quadraticCurveTo(x+w*.28,yy-h*.98,x+w*.32,yy-h*.62);X.lineTo(x+w*.44,yy-h*.58);X.quadraticCurveTo(x+w*.52,yy-h*.5,x+w*.5,yy-h*.12);X.closePath();X.fill();
       g=X.createLinearGradient(0,yy-h*.95,0,yy-h*.62);g.addColorStop(0,'#5d7184');g.addColorStop(1,'#0a0e13');X.fillStyle=g;X.beginPath();X.moveTo(x-w*.29,yy-h*.64);X.quadraticCurveTo(x-w*.25,yy-h*.92,x-w*.16,yy-h*.94);X.lineTo(x+w*.16,yy-h*.94);X.quadraticCurveTo(x+w*.25,yy-h*.92,x+w*.29,yy-h*.64);X.closePath();X.fill();
       X.fillStyle='rgba(255,255,255,.35)';X.fillRect(x-w*.42,yy-h*.6,w*.84,Math.max(.4,h*.025));
       X.fillStyle='rgba(0,0,0,.25)';X.fillRect(x-w*.48,yy-h*.26,w*.96,h*.1)}
-    const ly=yy-h*(big?.32:.5),lh=h*(big?.08:.11);X.fillStyle=brk?'#ff3b24':'#8e120a';X.fillRect(x-w*.47,ly,w*.2,lh);X.fillRect(x+w*.27,ly,w*.2,lh);
+    const ly=yy-h*(big?.18:.5),lh=h*(big?.08:.11);X.fillStyle=brk?'#ff3b24':'#8e120a';X.fillRect(x-w*.47,ly,w*.2,lh);X.fillRect(x+w*.27,ly,w*.2,lh);
     if(!big){X.fillStyle=brk?'#ff6a4a':'#5e0805';X.fillRect(x-w*.1,yy-h*.985,w*.2,Math.max(.4,h*.02))}
     if(brk&&!lite){X.fillStyle='rgba(255,43,28,.35)';X.beginPath();X.ellipse(x-w*.37,ly+lh/2,w*.18,h*.12,0,0,7);X.ellipse(x+w*.37,ly+lh/2,w*.18,h*.12,0,0,7);X.fill()}
     X.fillStyle='#eef0f2';X.fillRect(x-w*.12,yy-h*.4,w*.24,h*.09);X.fillStyle='#1f4fa8';X.fillRect(x-w*.12,yy-h*.4,w*.025,h*.09);
@@ -1966,7 +1981,7 @@ function roadFrame(ts){
     if(isFront){X.beginPath();X.moveTo(bx+rr,by);X.arcTo(bx+bw,by,bx+bw,by+bh,rr);X.arcTo(bx+bw,by+bh,bx,by+bh,rr);X.arcTo(bx,by+bh,bx,by,rr);X.arcTo(bx,by,bx+bw,by,rr);X.closePath();
       const gg=X.createLinearGradient(0,by,0,by+bh);gg.addColorStop(0,`rgba(${gc},.04)`);gg.addColorStop(1,`rgba(${gc},.2)`);X.fillStyle=gg;X.fill();
       if(!lite){X.strokeStyle=`rgba(${gc},.25)`;X.lineWidth=4;X.stroke()}X.strokeStyle=`rgba(${gc},.95)`;X.lineWidth=hot?1.8:1.2;X.stroke();
-      {const m=Math.max(2,Math.round(K/t*.86)),txt=m+' m';X.font='800 6.5px Inter,sans-serif';const tw=X.measureText(txt).width+8,px=x-tw/2,py=by-11;X.fillStyle=hot?'rgba(255,43,28,.92)':'rgba(6,20,24,.82)';X.beginPath();X.moveTo(px+7,py);X.arcTo(px+tw,py,px+tw,py+9,4.5);X.arcTo(px+tw,py+9,px,py+9,4.5);X.arcTo(px,py+9,px,py,4.5);X.arcTo(px,py,px+tw,py,4.5);X.fill();X.strokeStyle=`rgba(${gc},.9)`;X.lineWidth=.6;X.stroke();X.fillStyle='#fff';X.textAlign='center';X.fillText(txt,x,py+6.9);X.textAlign='start'}}
+      {const m=Math.round(o.m||Math.max(2,(K/t-8)*.86)),txt=m+' m';X.font='800 6.5px Inter,sans-serif';const tw=X.measureText(txt).width+8,px=x-tw/2,py=by-11;X.fillStyle=hot?'rgba(255,43,28,.92)':'rgba(6,20,24,.82)';X.beginPath();X.moveTo(px+7,py);X.arcTo(px+tw,py,px+tw,py+9,4.5);X.arcTo(px+tw,py+9,px,py+9,4.5);X.arcTo(px,py+9,px,py,4.5);X.arcTo(px,py,px+tw,py,4.5);X.fill();X.strokeStyle=`rgba(${gc},.9)`;X.lineWidth=.6;X.stroke();X.fillStyle='#fff';X.textAlign='center';X.fillText(txt,x,py+6.9);X.textAlign='start'}}
     else{X.strokeStyle='rgba(46,230,214,.55)';X.lineWidth=1;const c=Math.min(bw,bh)*.2;X.beginPath();
       X.moveTo(bx,by+c);X.lineTo(bx,by);X.lineTo(bx+c,by);X.moveTo(bx+bw-c,by);X.lineTo(bx+bw,by);X.lineTo(bx+bw,by+c);X.moveTo(bx+bw,by+bh-c);X.lineTo(bx+bw,by+bh);X.lineTo(bx+bw-c,by+bh);X.moveTo(bx+c,by+bh);X.lineTo(bx,by+bh);X.lineTo(bx,by+bh-c);X.stroke()}
     X.globalAlpha=1;
@@ -1989,7 +2004,7 @@ requestAnimationFrame(roadFrame);
 function setView(){$('hero').classList.toggle('ar',arMode);if(!arMode&&!open)placeVideo(null);$('viewBtn').textContent=arMode?'Vista: reale':'Vista: virtuale'}
 $('viewBtn').addEventListener('click',e=>{e.stopPropagation();arMode=!arMode;store('passat-ar',arMode);setView();if(arMode&&!stream&&!demoOn)start(load('passat-cam-id2',null))});
 setView();
-function demoLanes(off){const sh=-off*90;return{l:{a:-1.05,b:122+sh},r:{a:1.05,b:38+sh},off}}
+function demoLanes(off){const sh=-off*90;return{l:{a:-1.05,b:122+sh},r:{a:1.05,b:38+sh},off,dash:{l:true,r:false}}}
 function fakeFrame(X,ox,oy,dw,dh){ // immagine di prova per la simulazione, nelle coordinate della telecamera
   const px=x=>ox+x*dw/160,py=y=>oy+y*dh/90;
   let g=X.createLinearGradient(0,oy,0,py(45));g.addColorStop(0,'#3b4d63');g.addColorStop(1,'#9fb0c0');X.fillStyle=g;X.fillRect(ox,oy,dw,dh*.5);
@@ -2111,7 +2126,11 @@ function demoStep(){
   const w=ease(120,520,430,640,yb);
   dets=[{class:'car',bbox:[640-w/2,yb-w*.7,w,w*.7]}];
   if(t>=34&&t<39)dets.push({class:'person',bbox:[1040+ease(0,-120,34,39,t),300,60,ease(260,300,34,39,t)]});
-  if(t>=6&&t<18)dets.push({class:'truck',bbox:[180,350,150,130]});
+  // v3.2: veicoli nella corsia accanto, alla loro distanza: moto che sorpassa e auto ferma in coda a sinistra
+  const at=(cls,m,lat,wm,hk)=>{const f=537,yb=360+1.25*f/m,w=wm*f/m,cx=640+lat*f/m;dets.push({class:cls,bbox:[cx-w/2,yb-w*hk,w,w*hk]})};
+  if(t>=6&&t<18)at('truck',ease(14,30,6,18,t),-3.6,2.5,.95);
+  if(t>=19&&t<29)at('motorcycle',ease(3,40,19,29,t),-3.4,.8,1.6);
+  if(t>=24&&t<34)at('car',ease(30,7,24,27,t)*(t<31?1:1)+ (t>=31?ease(0,25,31,34,t):0),-3.5,1.8,.7);
   // stessi avvisi del sistema vero
   if(off>.22&&v>50)warn('Stai uscendo a sinistra');
   const a=w*w*.7/(1280*720),now=Date.now();front.push({t:now,a});front=front.filter(x=>now-x.t<2500);
@@ -2171,8 +2190,13 @@ const WMO={0:'Sereno',1:'Quasi sereno',2:'Parz. nuvoloso',3:'Coperto',45:'Nebbia
 const SHORT={0:'Sole',1:'Sole',2:'Nuvole',3:'Coperto',45:'Nebbia',48:'Nebbia',51:'Pioggia',53:'Pioggia',55:'Pioggia',61:'Pioggia',63:'Pioggia',65:'Pioggia',66:'Gelo',67:'Gelo',71:'Neve',73:'Neve',75:'Neve',77:'Neve',80:'Rovesci',81:'Rovesci',82:'Rovesci',85:'Neve',86:'Neve',95:'Temporale',96:'Temporale',99:'Temporale'};
 var lastWx=0,sun=null,wxElev=null;
 // corsie della strada da OpenStreetMap: quante nel mio senso (io nella più a destra) e quante nel senso opposto
-var roadL=null;
-function roadLanes(){if(demoOn)return{mine:2,opp:0};return roadL||{mine:1,opp:1}}
+var roadL=null,roadGeom=null,osmCurv=null;
+/* v3.2: curva della strada davanti presa dalla mappa (OSM): angolo tra la direzione di marcia e la strada 40-110 m più avanti */
+function osmAhead(p,hd){const G=roadGeom;if(!G||hd==null||Date.now()-G.at>60000)return null;const P=G.pts;let bi=0,bd=1e9;for(let i=0;i<P.length;i++){const d=dist({lat:P[i].lat,lon:P[i].lon},p);if(d<bd){bd=d;bi=i}}if(bd>.04)return null;
+  const fwd=bi<P.length-1?bearing(P[bi],P[bi+1]):null,dirF=fwd==null?-1:(Math.abs(((fwd-hd+540)%360)-180)<90?1:-1);let i=bi,acc=0,a=null,b=null;
+  while(true){const j=i+dirF;if(j<0||j>=P.length)break;acc+=dist(P[i],P[j]);i=j;if(a==null&&acc>=.04)a=P[i];if(acc>=.11){b=P[i];break}}if(!b&&acc>.06)b=P[i];if(!b)return null;
+  const br=bearing(a&&a!==b?a:P[bi],b);const ang=((br-hd+540)%360)-180;return Math.max(-1,Math.min(1,ang/40))}
+function roadLanes(){if(demoOn)return{mine:2,opp:0,sh:true};return roadL||{mine:1,opp:1}}
 /* v3.1: icone meteo animate (SVG) */
 function wxKind(c){return c<=1?'sun':c===2?'part':c===3?'cloud':c<=48?'fog':(c>=71&&c<=77)||c===85||c===86?'snow':c>=95?'storm':'rain'}
 function wxIco(c,day){const k=wxKind(c==null?3:c),cl=(f)=>`<path class="cl" d="M18 44 Q8 44 8 35 Q8 27 17 26 Q19 15 31 15 Q41 15 44 24 Q56 23 56 34 Q56 44 46 44 Z" fill="${f}"/>`;
@@ -2279,13 +2303,15 @@ async function road(p){
   if(lastRoad&&Date.now()-lastRoad.t<12000&&dist(lastRoad,p)<0.08)return;
   roadBusy=true;lastRoad={lat:p.lat,lon:p.lon,t:Date.now()};
   try{
-    const q=`[out:json][timeout:8];way(around:25,${p.lat},${p.lon})[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|living_street|service)$"];out tags 5;`;
+    const q=`[out:json][timeout:8];way(around:25,${p.lat},${p.lon})[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|living_street|service)$"];out tags geom 5;`;
     const j=await (await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}})).json();
-    const w=(j.elements||[]).map(e=>e.tags||{}).sort((a,b)=>(b.maxspeed?1:0)-(a.maxspeed?1:0))[0];
+    const els=(j.elements||[]).filter(e=>e.tags).sort((a,b)=>(b.tags.maxspeed?1:0)-(a.tags.maxspeed?1:0)),w=els.length?els[0].tags:null;
+    roadGeom=els.length&&els[0].geometry&&els[0].geometry.length>1?{pts:els[0].geometry,at:Date.now()}:null;
     if(w){
       const name=[w.ref,w.name].filter(Boolean).join(' · ');
       {const ow=w.oneway==='yes'||w.oneway==='1'||/^motorway/.test(w.highway)||w.junction==='roundabout',n=parseInt(w.lanes)||0,fw=parseInt(w['lanes:forward'])||0,bw=parseInt(w['lanes:backward'])||0;
-       roadL=ow?{mine:Math.max(1,Math.min(5,n||(/^motorway$/.test(w.highway)?2:1))),opp:0}:{mine:Math.max(1,Math.min(4,fw||(n>=4?Math.floor(n/2):1))),opp:Math.max(1,Math.min(4,bw||(n>=4?Math.ceil(n/2):1)))}}
+       roadL=ow?{mine:Math.max(1,Math.min(5,n||(/^motorway$/.test(w.highway)?2:1))),opp:0}:{mine:Math.max(1,Math.min(4,fw||(n>=4?Math.floor(n/2):1))),opp:Math.max(1,Math.min(4,bw||(n>=4?Math.ceil(n/2):1)))};
+       roadL.sh=/^(motorway|trunk)$/.test(w.highway)||/^(yes|right|both)$/.test(w.shoulder||'');roadL.noOver=w.overtaking==='no'||/no/.test(w['overtaking:forward']||'')}
       $('road').textContent=name||'Strada senza nome';
       if(!demoOn)setLimit(parseMax(w.maxspeed));
     }else if(!demoOn){setLimit(null);roadL=null}
@@ -2324,6 +2350,7 @@ function onPos(p){
   if(c.accuracy<50&&v<300)trip.max=Math.max(trip.max,v);
   prev=cur;last=cur;
   if(!demoOn)setSpeed(v);showTrip();store('passat-trip',trip);
+  osmCurv=v>8?osmAhead(cur,hd):null;
   if(hd!=null&&v>8){if(prevHd!=null){let dd=((hd-prevHd+540)%360)-180;const dts=(p.timestamp-prevHdT)/1000;if(dts>0&&dts<5)turnRate=turnRate*.6+(dd/dts)*.4}prevHd=hd;prevHdT=p.timestamp}else turnRate*=.8;
   if(hd!=null&&v>3){
     // la rosa gira al contrario: la freccia indica sempre la direzione di marcia

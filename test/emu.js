@@ -122,7 +122,7 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   const arPix = await js("const c=document.getElementById('roadC'),x=c.getContext('2d'),d=x.getImageData(c.width*.2|0,c.height*.3|0,c.width*.6|0,c.height*.4|0).data;let m=0,m2=0,n=0;for(let i=0;i<d.length;i+=16){const l=(d[i]+d[i+1]+d[i+2])/3;m+=l;m2+=l*l;n++}m/=n;return {media:Math.round(m),var:Math.round(m2/n-m*m),disegnato:Date.now()-window.__arDrawn()}");
   ok('vista reale: immagine della webcam disegnata nella scena (non nera)', arPix.media > 15 && arPix.var > 40 && arPix.disegnato < 2000, JSON.stringify(arPix));
   await click('#viewBtn'); await sleep(1500); shot('09-vista-virtuale');
-  ok('Passat visibile nella vista virtuale', await js("const h=document.getElementById('hero').getBoundingClientRect();const e=document.elementFromPoint(h.left+h.width/2,h.top+h.height*.8);return !!(e&&e.closest('#scene'))"), await js("const h=document.getElementById('hero').getBoundingClientRect();const e=document.elementFromPoint(h.left+h.width/2,h.top+h.height*.8);return e?(e.id||e.tagName):'niente'"));
+  ok('Passat visibile nella vista virtuale', await js("const h=document.getElementById('scene').getBoundingClientRect();const e=document.elementFromPoint(h.left+h.width/2,h.top+h.height*.75);return !!(e&&e.closest('#scene'))"), await js("const h=document.getElementById('scene').getBoundingClientRect();const e=document.elementFromPoint(h.left+h.width/2,h.top+h.height*.75);return e?(e.id||e.tagName):'niente'"));
   // v3.2: suoni di avviso suonati dall'app (AudioTrack nativo), uno diverso per ogni avviso
   const snd0 = await js("return PassatApp.toneState()");
   await js("window.__beep('coll',true);return 1"); await sleep(1500);

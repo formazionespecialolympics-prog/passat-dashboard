@@ -346,12 +346,13 @@ public class MainActivity extends Activity {
     android.webkit.WebResourceResponse dvrResponse(android.webkit.WebResourceRequest req) {
         Uri u = req.getUrl();
         if (u == null || u.getPath() == null || !u.getPath().endsWith("/__dvr.jpg") || !HOST.equals(u.getHost())) return null;
-        long after = -1; try { String a = u.getQueryParameter("a"); if (a != null) after = Long.parseLong(a); } catch (Exception e) { }
+        long after = -1; boolean stream = false; try { String a = u.getQueryParameter("a"); if (a != null) { stream = true; after = Long.parseLong(a); } } catch (Exception e) { }
         long[] sq = {0};
-        byte[] j = after >= 0 ? dvr.next(after, 250, sq) : dvr.frame();
+        // v12: anche la prima richiesta (a=-1) passa dal lettore in sottofondo, così le immagini arrivano in continuo (e al riconoscimento veicoli)
+        byte[] j = stream ? dvr.next(after, after < 0 ? 1500 : 250, sq) : dvr.frame();
         java.util.Map<String, String> hd = new java.util.HashMap<String, String>();
         hd.put("Cache-Control", "no-store"); hd.put("Access-Control-Allow-Origin", "*"); hd.put("X-Seq", String.valueOf(sq[0])); hd.put("Access-Control-Expose-Headers", "X-Seq");
-        if (j != null && after >= 0 && sq[0] <= after) return new android.webkit.WebResourceResponse("text/plain", "utf-8", 204, "No Content", hd, new java.io.ByteArrayInputStream(new byte[0]));
+        if (j != null && stream && sq[0] <= after) return new android.webkit.WebResourceResponse("text/plain", "utf-8", 204, "No Content", hd, new java.io.ByteArrayInputStream(new byte[0]));
         if (j == null) return new android.webkit.WebResourceResponse("text/plain", "utf-8", 404, "Not Found", hd, new java.io.ByteArrayInputStream(new byte[0]));
         return new android.webkit.WebResourceResponse("image/jpeg", null, 200, "OK", hd, new java.io.ByteArrayInputStream(j));
     }

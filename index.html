@@ -1012,7 +1012,7 @@ body.sun #sign b{background:rgba(255,255,255,.95);color:#0a1017}body.sun #sign.h
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='3.9';
+var PAGE_VER='3.9.1';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -2430,15 +2430,26 @@ function parseMax(s){
   const m=s.match(/^(\d+)(\s*mph)?/);if(!m)return null;
   return m[2]?Math.round(+m[1]*1.609):+m[1];
 }
-let lastRoad=null,roadBusy=false;
-async function road(p){
+let lastRoad=null,roadBusy=false,roadOkAt=null;
+/* distanza in metri da un punto a un tratto di strada */
+function segDist(p,a,b){const k=111320,c=Math.cos(p.lat*Math.PI/180),ax=(a.lon-p.lon)*k*c,ay=(a.lat-p.lat)*k,bx=(b.lon-p.lon)*k*c,by=(b.lat-p.lat)*k,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;let t=L?-(ax*dx+ay*dy)/L:0;t=Math.max(0,Math.min(1,t));const x=ax+t*dx,y=ay+t*dy;return Math.sqrt(x*x+y*y)}
+/* se OSM non risponde per un po' e ti sei spostato, il limite vecchio sparisce invece di restare sbagliato */
+function roadFail(p){if(demoOn)return;const o=roadOkAt;if(!o||Date.now()-o.t>90000||dist(o,p)>0.4){if(limit!=null)setLimit(null)}}
+
+async function road(p,hd){
   if(roadBusy)return;
   if(lastRoad&&Date.now()-lastRoad.t<12000&&dist(lastRoad,p)<0.08)return;
   roadBusy=true;lastRoad={lat:p.lat,lon:p.lon,t:Date.now()};
   try{
     const q=`[out:json][timeout:8];way(around:25,${p.lat},${p.lon})[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|living_street|service)$"];out tags geom 5;`;
-    const j=await (await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}})).json();
-    const els=(j.elements||[]).filter(e=>e.tags).sort((a,b)=>(b.tags.maxspeed?1:0)-(a.tags.maxspeed?1:0)),w=els.length?els[0].tags:null;
+    /* v3.9: se il server principale non risponde prova un secondo server */
+    let j=null;for(const u of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(r.ok){j=await r.json();break}}catch(e){}}
+    if(!j){roadFail(p);roadBusy=false;return}roadOkAt={t:Date.now(),lat:p.lat,lon:p.lon};
+    /* v3.9: prima si sceglieva la strada vicina che AVEVA un limite, anche se era una laterale: ora si prende quella su cui sei (più vicina e nella tua direzione) */
+    const els=(j.elements||[]).filter(e=>e.tags).map(e=>{const g=e.geometry||[];let dm=1e9,brg=null;
+      for(let i=1;i<g.length;i++){const d=segDist(p,g[i-1],g[i]);if(d<dm){dm=d;brg=bearing({lat:g[i-1].lat,lon:g[i-1].lon},{lat:g[i].lat,lon:g[i].lon})}}
+      let pen=0;if(hd!=null&&brg!=null){let a=Math.abs(((hd-brg+540)%360)-180);e._fw=a<90;a=Math.min(a,180-a);if(a>35)pen=30}
+      if(/^service$/.test(e.tags.highway))pen+=15;e._sc=dm+pen;return e}).sort((a,b)=>a._sc-b._sc),w=els.length?els[0].tags:null;
     roadGeom=els.length&&els[0].geometry&&els[0].geometry.length>1?{pts:els[0].geometry,at:Date.now()}:null;
     if(w){
       const name=[w.ref,w.name].filter(Boolean).join(' · ');
@@ -2446,7 +2457,11 @@ async function road(p){
        roadL=ow?{mine:Math.max(1,Math.min(5,n||(/^motorway$/.test(w.highway)?2:1))),opp:0}:{mine:Math.max(1,Math.min(4,fw||(n>=4?Math.floor(n/2):1))),opp:Math.max(1,Math.min(4,bw||(n>=4?Math.ceil(n/2):1)))};
        roadL.sh=/^(motorway|trunk)$/.test(w.highway)||/^(yes|right|both)$/.test(w.shoulder||'');roadL.noOver=w.overtaking==='no'||/no/.test(w['overtaking:forward']||'')}
       $('road').textContent=name||'Strada senza nome';
-      if(!demoOn)setLimit(parseMax(w.maxspeed));
+      if(!demoOn){const dir=els[0]._fw===false?w['maxspeed:backward']:w['maxspeed:forward'];
+        let L=parseMax(dir)||parseMax(w.maxspeed);
+        /* limiti generali del Codice della strada dove OSM non ha il cartello: autostrada 130, strada in centro abitato 50 */
+        if(L==null){if(w.highway==='motorway')L=130;else if(/^(residential|living_street)$/.test(w.highway))L=w.highway==='living_street'?30:50}
+        setLimit(L)}
     }else if(!demoOn){setLimit(null);roadL=null}
   }catch(e){}
   roadBusy=false;
@@ -2508,7 +2523,7 @@ function onPos(p){
   $('alt').textContent=c.altitude!=null?Math.round(c.altitude)+' m':(wxElev!=null?Math.round(wxElev)+' m':'—');
   $('acc').textContent=Math.round(c.accuracy)+' m';
   $('gpsmsg').textContent='GPS attivo';
-  weather(cur.lat,cur.lon);road(cur);town(cur);loadCams(cur);checkCams(cur,hd,v);ztl(cur);driveTick(v);showCar();if(Math.floor(car.odo)!==lastMk){lastMk=Math.floor(car.odo);showMaint()}
+  weather(cur.lat,cur.lon);road(cur,hd);town(cur);loadCams(cur);checkCams(cur,hd,v);ztl(cur);driveTick(v);showCar();if(Math.floor(car.odo)!==lastMk){lastMk=Math.floor(car.odo);showMaint()}
 }
 function onErr(e){
   if(window.__nativeGps)return;

@@ -570,6 +570,7 @@ body.sun #sign b{background:rgba(255,255,255,.95);color:#0a1017}body.sun #sign.h
 #camWarn.sgn{background:none;border:0;padding:0;left:20px;top:auto;bottom:60px;transform:none;text-align:center;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))}
 #camWarn.sgn .sg{width:130px;height:130px;margin:0 auto 6px;animation:sgp .7s ease-in-out infinite alternate}#camWarn.sgn .sg svg{width:100%;height:100%;display:block}
 #camWarn.sgn b{display:inline-block;font:800 20px "Inter Tight",Inter,sans-serif;letter-spacing:.08em;color:#fff;background:#d11d10;border-radius:999px;padding:4px 14px;white-space:nowrap}
+#sceneT{display:inline-block;max-width:calc(100vw - 760px);min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -2185,7 +2186,7 @@ function drawAR(ts,W,H,dpr){
 function scene(){
   sceneBad=!!(lanes&&lanes.off!=null&&Math.abs(lanes.off)>.22&&speed>50);
   $('hero').classList.toggle('bad',sceneBad);
-  $('sceneT').textContent=demoOn?(sceneBad?'Fuori corsia':'Simulazione ADAS'):camState!=='attiva'&&!autoOn?'ADAS spento · solo strada da GPS e mappa':(camState!=='attiva'?'Camera '+camState:(sceneBad?'Fuori corsia':(lanes&&lanes.off!=null?'Corsia ok':(laneOn?'Cerco le linee…':'ADAS attivo'))));
+  $('sceneT').textContent=demoOn?(sceneBad?'Fuori corsia':'Simulazione ADAS'):camState!=='attiva'&&!autoOn?'ADAS spento · solo GPS e mappa':(camState!=='attiva'?'Camera '+camState:(sceneBad?'Fuori corsia':(lanes&&lanes.off!=null?'Corsia ok':(laneOn?'Cerco le linee…':'ADAS attivo'))));
 }
 setInterval(scene,300);
 $('cameraBtn').addEventListener('click',async e=>{e.preventDefault();open=true;cam.classList.add('on');document.body.classList.add('camon');try{audio=audio||new (window.AudioContext||window.webkitAudioContext)()}catch(err){}if(await start(load('passat-cam-id2',null)))draw()});

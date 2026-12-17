@@ -975,6 +975,20 @@ body.sun #sign b{background:rgba(255,255,255,.95);color:#0a1017}body.sun #sign.h
 
 
 <script>
+/* v3.5: registro degli errori (finisce nel rapporto «Invia rapporto»), anche dopo un riavvio della pagina */
+(function(){const K='passat-errlog';let L=[];try{L=JSON.parse(localStorage.getItem(K))||[]}catch(e){}
+  const save=()=>{try{localStorage.setItem(K,JSON.stringify(L.slice(-60)))}catch(e){}};
+  const log=(m)=>{const t=new Date().toLocaleString('it-IT');const last=L[L.length-1];if(last&&last.m===m){last.n=(last.n||1)+1;last.t=t}else L.push({t,m:String(m).slice(0,400),n:1});if(L.length>60)L=L.slice(-60);save()};
+  window.addEventListener('error',e=>log((e.message||'errore')+(e.filename?' @'+String(e.filename).split('/').pop()+':'+e.lineno+':'+e.colno:'')+(e.error&&e.error.stack?' | '+String(e.error.stack).split('\n').slice(1,3).join(' ').trim():'')));
+  window.addEventListener('unhandledrejection',e=>{const r=e.reason;log('promessa: '+(r&&r.message||r))});
+  window.__errLog=log;window.__errList=()=>L.slice();window.__errClear=()=>{L=[];save()};
+  log('avvio pagina');
+  /* conta i timer attivi: se crescono di continuo, qualcosa si accumula */
+  const si=window.setInterval,ci=window.clearInterval,act=new Set();
+  window.setInterval=function(f,ms){const id=si.apply(window,arguments);act.add(id);return id};
+  window.clearInterval=function(id){act.delete(id);return ci.call(window,id)};
+  window.__timers=()=>act.size;window.__t0=Date.now();
+})();
 {
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
@@ -1564,6 +1578,8 @@ async function buildReport(){
   add('Registro telecamera',camLog.join('\n')||'vuoto');
   if(typeof hasMcu==='function'&&hasMcu()){try{mcuScan()}catch(e){}add('Dati MCU ricevuti',Object.keys(mcuVals).map(k=>k+' = '+JSON.stringify(mcuVals[k].v)).join('\n')||'nessuno');add('Messaggi MCU',mcuEvLog.join('\n')||'nessuno');add('Scansione stereo',mcuScanTxt)}
   add('Impostazioni dashboard',{car,fuel:{level:fuel.level},ar:arMode,auto:autoOn,perfLite});
+  try{const ci=canLast&&canLast.info,now=Date.now();add('Stato (diagnosi)',{acceso_da_min:Math.round((now-window.__t0)/60000),velocita:speed,fonte_velocita:carSpeed()!=null?'auto (OBD/CAN)':'GPS',ultimo_gps_s:last?Math.round((now-last.t)/1000):null,gps_fonte_ultimo_fix_gps_s:gpsFixT?Math.round((now-gpsFixT)/1000):null,limite:limit,obd:obdSt?{stato:obdSt.state,giri:obdV.rpm,kmh:obdV.kmh,acqua:obdV.cool,lph:obdV.lph,ultimo_s:obdLastT?Math.round((now-obdLastT)/1000):null}:'non collegato',can:ci?{ultimo_s:Math.round((now-ci.at)/1000),giri:ci.rpm,kmh:ci.kmh,litri:ci.fuelL,temp:ci.t,km:ci.odo}:'nessun dato',timer_attivi:window.__timers&&window.__timers(),elementi_pagina:document.getElementsByTagName('*').length,memoria_mb:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null,online:navigator.onLine})}catch(e){add('Stato (diagnosi)','errore '+e)}
+  add('Registro errori',(window.__errList?window.__errList():[]).map(x=>x.t+'  '+(x.n>1?'×'+x.n+'  ':'')+x.m).join('\n')||'nessun errore');
   return L.join('\n')}
 async function sendReport(){const t=await buildReport();
   if(window.PassatApp&&PassatApp.share){PassatApp.share(t);return}
@@ -2608,6 +2624,10 @@ function obdDecode(st){const R=st&&st.resp||{},now=st&&st.now||Date.now(),v={},g
   if(b=g('42',30000))v.volt=((b[0]<<8)|b[1])/1000;
   if(v.volt==null){const x=R.ATRV,m=x&&now-x.t<30000&&/(\d+(?:\.\d+)?)\s*V/i.exec(x.r);if(m)v.volt=+m[1]}
   if(v.volt==null){const ci=canLast.info;if(ci&&ci.volt>5&&Date.now()-ci.at<10000)v.volt=ci.volt}
+  /* v3.5: valori impossibili (risposte rotte o troncate dell'adattatore) scartati invece di mostrarli */
+  const okr=(k,lo,hi)=>{if(v[k]!=null&&!(isFinite(v[k])&&v[k]>=lo&&v[k]<=hi))v[k]=null};
+  okr('rpm',0,6500);okr('kmh',0,250);okr('load',0,100);okr('cool',-40,140);okr('iat',-40,120);okr('baro',50,120);okr('map',20,350);okr('maf',0,400);okr('lphEcu',0,60);okr('volt',6,18);
+  if(v.map==null)v.boost=null;
   if(b=g('46',60000))v.amb=b[0]-40;
   if(b=g('2F',60000))v.fuelPct=Math.round(b[0]*100/255);
   if(b=g('01',60000)){v.mil=!!(b[0]&128);v.ndtc=b[0]&127}

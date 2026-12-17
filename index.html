@@ -336,7 +336,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #bar button{flex:none;white-space:nowrap}#wxnow{min-width:0;overflow:hidden}#wxnow #wxd{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #canCard{border:1px solid var(--edge);border-radius:14px;padding:8px 12px;margin-bottom:10px;background:rgba(79,178,255,.06)}#canCard>b{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
 #canChips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}#canChips span{border:1px solid var(--edge);border-radius:999px;padding:5px 12px;font-size:15px;background:#0b1017}#canChips span.on{border-color:#ffb020;color:#ffb020}
-#mcuDlg{width:96vw;max-width:900px}#calPanel{position:absolute;left:10px;right:10px;bottom:34px;z-index:4;background:rgba(5,8,12,.86);border:1px solid var(--blue);border-radius:14px;padding:10px 12px;color:#e8eef4;font-size:15px}#calPanel p{margin:0 0 8px}#calPanel .act{display:flex;flex-wrap:wrap;gap:8px}#calPanel button{flex:1 1 auto;min-height:46px}#blink{position:absolute;left:0;right:0;top:4px;display:flex;justify-content:space-between;padding:0 14px;pointer-events:none;font-size:26px;color:#3ddc84}#blink span{opacity:.15}#blink.sx .bl,#blink.dx .br,#blink.quattro span{opacity:1;animation:blk 1s steps(1) infinite}#blink.quattro span{color:#ffb020}@keyframes blk{50%{opacity:.2}}#camApp{position:absolute;left:50%;top:64%;transform:translateX(-50%);z-index:3;padding:14px 24px;font-size:18px;border-radius:14px;background:var(--blue);color:#fff;border:0}.mpre{white-space:pre-wrap;font:12px/1.35 ui-monospace,monospace;color:#b9c6d4;background:#05080c;border-radius:10px;padding:10px;max-height:30vh;overflow:auto;margin:0}
+#mcuDlg{width:96vw;max-width:900px}#calPanel{position:absolute;right:10px;top:122px;bottom:26px;width:320px;padding:12px 14px!important;z-index:4;background:rgba(5,8,12,.9);border:1px solid var(--blue);border-radius:16px;padding:14px 16px;color:#e8eef4;display:flex;flex-direction:column;box-sizing:border-box}#calPanel[hidden],#calPanel [hidden]{display:none!important}
+#calDots{display:flex;margin-bottom:8px}#calDots i{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.18);margin-right:5px}#calDots i:last-child{margin-right:0}#calDots i.on{background:var(--blue)}#calDots i.done{background:#3ddc84}
+#calN{font-size:14px;color:var(--dim);font-weight:600}#calH{margin:2px 0 6px;font:800 23px 'Inter Tight',Inter,sans-serif;color:#fff}#calPanel p{margin:0 0 8px;font-size:17px;line-height:1.32}
+#calStat{font-size:17px;font-weight:700;color:#ffd60a;min-height:22px;margin-bottom:8px}#calStat .bar{height:8px;border-radius:4px;background:rgba(255,255,255,.15);margin-top:6px;overflow:hidden}#calStat .bar i{display:block;height:100%;background:#3ddc84}
+#calPanel .cbtn{flex:1}#calPanel .cbtn button{display:block;width:100%;min-height:52px;margin-bottom:8px;font-size:18px;font-weight:700}#calPanel .cbtn button.sm{min-height:40px;font-size:14px;font-weight:600}
+#calPanel .cfoot{display:flex}#calPanel .cfoot button{flex:1;min-height:54px;font-size:18px;font-weight:700}#calPanel .cfoot button+button{margin-left:8px}#calPanel .cfoot .pri{background:var(--blue);color:#001425;border-color:var(--blue)}#calPanel .act{display:flex;flex-wrap:wrap;gap:8px}#calPanel button{flex:1 1 auto;min-height:46px}#blink{position:absolute;left:0;right:0;top:4px;display:flex;justify-content:space-between;padding:0 14px;pointer-events:none;font-size:26px;color:#3ddc84}#blink span{opacity:.15}#blink.sx .bl,#blink.dx .br,#blink.quattro span{opacity:1;animation:blk 1s steps(1) infinite}#blink.quattro span{color:#ffb020}@keyframes blk{50%{opacity:.2}}#camApp{position:absolute;left:50%;top:64%;transform:translateX(-50%);z-index:3;padding:14px 24px;font-size:18px;border-radius:14px;background:var(--blue);color:#fff;border:0}.mpre{white-space:pre-wrap;font:12px/1.35 ui-monospace,monospace;color:#b9c6d4;background:#05080c;border-radius:10px;padding:10px;max-height:30vh;overflow:auto;margin:0}
 #mcuVals{display:grid;gap:6px;max-height:34vh;overflow:auto}#mcuVals .mv{display:grid;grid-template-columns:1fr auto 190px;gap:8px;align-items:center;border-bottom:1px solid var(--edge);padding:4px 0;font-size:13px}#mcuVals .mv code{word-break:break-all;color:var(--dim)}#mcuVals .mv b{font-size:15px}
 #mcuVals select{min-height:44px;border-radius:10px;background:#0b0f15;color:var(--ink);border:1px solid var(--line);font-size:14px}
 #hdrOut{font-size:13px;color:var(--dim);margin-left:6px}
@@ -908,8 +913,20 @@ body.sun #sign b{background:rgba(255,255,255,.95);color:#0a1017}body.sun #sign.h
   <button type="button" id="camApp" hidden>Apri la webcam</button>
   <div id="camWarn"></div>
   <div id="calPanel" hidden>
-    <p id="calTxt">Trascina la <b>linea gialla</b> sull'orizzonte (dove la strada sparisce) e il <b>cerchio</b> sul punto in cui si incontrano le linee della corsia. Trascina la <b>linea azzurra</b> sul bordo del cofano.</p>
-    <div class="act"><button type="button" id="calAuto">Automatica (guida dritto 10 s)</button><button type="button" id="calCenter">Sono al centro corsia</button><button type="button" id="calHQ">Veicoli: precisione normale</button><button type="button" id="calReset">Valori iniziali</button><button type="button" id="calDone">Fine</button></div>
+    <div id="calDots"><i></i><i></i><i></i><i></i><i></i></div>
+    <div id="calN">Passo 1 di 5</div>
+    <h3 id="calH">Il cofano</h3>
+    <p id="calTxt"></p>
+    <div id="calStat"></div>
+    <div class="cbtn">
+      <button type="button" id="calNoHood" data-s="0">Il cofano non si vede</button>
+      <button type="button" id="calAuto" data-s="2">Inizia adesso</button>
+      <button type="button" id="calCenter" data-s="3">Sono al centro</button>
+      <button type="button" id="calRestart" data-s="4">Ricomincia</button>
+      <button type="button" id="calHQ" data-s="4" class="sm">Veicoli: precisione normale</button>
+      <button type="button" id="calReset" data-s="4" class="sm">Valori iniziali</button>
+    </div>
+    <div class="cfoot"><button type="button" id="calBack">‹ Indietro</button><button type="button" id="calNext" class="pri">Avanti ›</button><button type="button" id="calDone" class="pri">Fine</button></div>
   </div>
   <div id="camBar">
     <button id="camClose" type="button">Chiudi</button>
@@ -1748,27 +1765,53 @@ function draw(){
   for(const d of dets){const[x,y,w,h]=d.bbox,isF=d===frontDet;const col=d.class==='person'?'#ffb020':isF?(frontTTC!=null&&frontTTC<2.5?'#ff2b1c':'#ffd60a'):'#3ddc84';X.strokeStyle=col;X.lineWidth=isF?4:3;X.strokeRect(ox+x*sc,oy+y*sc,w*sc,h*sc);
     const dist=distOf(d),label=VEH[d.class]+(dist?' · ≈'+dist+' m':'')+(isF&&frontTTC!=null&&frontTTC<6?' · '+frontTTC.toFixed(1)+' s':'');X.font='600 15px Inter,sans-serif';const tw=X.measureText(label).width+12;
     X.fillStyle='rgba(0,0,0,.65)';X.fillRect(ox+x*sc,oy+y*sc-22,tw,22);X.fillStyle='#fff';X.fillText(label,ox+x*sc+6,oy+y*sc-6)}
-  if(calOn){ // guide di calibrazione
-    const yv=oy+cal.vy*dh,xv=ox+cal.vx*dw,yh=oy+cal.hood*dh;
-    X.setLineDash([10,8]);X.lineWidth=3;X.strokeStyle='#ffd60a';X.beginPath();X.moveTo(ox,yv);X.lineTo(ox+dw,yv);X.stroke();
-    X.strokeStyle='#4fc3ff';X.beginPath();X.moveTo(ox,yh);X.lineTo(ox+dw,yh);X.stroke();X.setLineDash([]);
-    X.strokeStyle='rgba(255,214,10,.5)';X.lineWidth=2;X.beginPath();X.moveTo(xv,yv);X.lineTo(ox+dw*.12,yh);X.moveTo(xv,yv);X.lineTo(ox+dw*.88,yh);X.stroke();
-    X.fillStyle='rgba(255,214,10,.25)';X.strokeStyle='#ffd60a';X.lineWidth=3;X.beginPath();X.arc(xv,yv,18,0,7);X.fill();X.stroke();
-    X.font='700 15px Inter,sans-serif';X.fillStyle='#ffd60a';X.fillText('orizzonte',ox+10,yv-8);X.fillStyle='#4fc3ff';X.fillText('cofano',ox+10,yh-8);
+  if(calOn){ // guide di calibrazione: si vede bene solo quello che serve nel passo attuale
+    const yv=oy+cal.vy*dh,xv=ox+cal.vx*dw,yh=oy+cal.hood*dh,s0=calStep===0,s1=calStep===1;
+    X.globalAlpha=s0||calStep>1?1:.35;X.lineWidth=s0?5:3;X.strokeStyle='#4fc3ff';X.setLineDash(s0?[]:[10,8]);X.beginPath();X.moveTo(ox,yh);X.lineTo(ox+dw,yh);X.stroke();X.setLineDash([]);
+    if(s0){X.fillStyle='rgba(79,195,255,.18)';X.fillRect(ox,yh,dw,oy+dh-yh)}
+    X.font='800 18px Inter,sans-serif';X.fillStyle='#4fc3ff';X.fillText(s0?'▼ bordo del cofano':'cofano',ox+12,yh-10);
+    X.globalAlpha=s1||calStep>1?1:.3;X.setLineDash([10,8]);X.lineWidth=2;X.strokeStyle='#ffd60a';X.beginPath();X.moveTo(ox,yv);X.lineTo(ox+dw,yv);X.stroke();X.setLineDash([]);
+    X.strokeStyle=s1?'#ffd60a':'rgba(255,214,10,.6)';X.lineWidth=s1?4:2;X.beginPath();X.moveTo(xv,yv);X.lineTo(xv-dw*.2,yh);X.moveTo(xv,yv);X.lineTo(xv+dw*.2,yh);X.stroke();
+    X.fillStyle='rgba(255,214,10,.3)';X.strokeStyle='#ffd60a';X.lineWidth=3;X.beginPath();X.arc(xv,yv,s1?24:16,0,7);X.fill();X.stroke();
+    X.fillStyle='#ffd60a';X.textAlign='right';X.fillText(s1?'dove sparisce la strada ●':'orizzonte',xv-30,yv-12);X.textAlign='start';X.globalAlpha=1;
     if(autoCal){X.fillStyle='#fff';X.fillText('Calibrazione automatica: '+autoCal.s.length+' misure…',ox+10,oy+24)}
   }
 }
 function calPt(e){const r=C.getBoundingClientRect(),x=(e.clientX-r.left)*(C.width/r.width),y=(e.clientY-r.top)*(C.height/r.height);return{fx:(x-geo.ox)/geo.dw,fy:(y-geo.oy)/geo.dh,x,y}}
-C.addEventListener('pointerdown',e=>{if(!calOn)return;const p=calPt(e),dv=Math.hypot(p.x-(geo.ox+cal.vx*geo.dw),p.y-(geo.oy+cal.vy*geo.dh)),dh=Math.abs(p.y-(geo.oy+cal.hood*geo.dh)),dy=Math.abs(p.y-(geo.oy+cal.vy*geo.dh));
-  calDrag=dv<40?'vp':dh<dy?'hood':'vy';try{C.setPointerCapture(e.pointerId)}catch(err){}e.preventDefault()});
-C.addEventListener('pointermove',e=>{if(!calOn||!calDrag)return;const p=calPt(e),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
-  if(calDrag==='hood')cal.hood=cl(p.fy,cal.vy+.15,1);else{cal.vy=cl(p.fy,.15,cal.hood-.15);if(calDrag==='vp')cal.vx=cl(p.fx,.2,.8)}laneMem={l:null,r:null,tl:0,tr:0}});
+function calSet(p){const cl=(v,a,b)=>Math.max(a,Math.min(b,v));if(calDrag==='hood'){cal.hood=cl(p.fy,.4,1);if(cal.vy>cal.hood-.15)cal.vy=cal.hood-.2}else{cal.vy=cl(p.fy,.15,cal.hood-.12);cal.vx=cl(p.fx,.2,.8)}laneMem={l:null,r:null,tl:0,tr:0};calDone[calStep]=1;calUI()}
+C.addEventListener('pointerdown',e=>{if(!calOn||calStep>1)return;calDrag=calStep===0?'hood':'vp';calSet(calPt(e));try{C.setPointerCapture(e.pointerId)}catch(err){}e.preventDefault()});
+C.addEventListener('pointermove',e=>{if(!calOn||!calDrag)return;calSet(calPt(e))});
 C.addEventListener('pointerup',()=>{if(calDrag){calDrag=null;store('passat-cam-cal2',cal)}});
 function finishAutoCal(){const S=autoCal.s;autoCal=null;
-  if(S.length<15){calMsg('Calibrazione automatica non riuscita: servono linee della corsia ben visibili, guidando dritto. Puoi trascinare le linee a mano.');return}
+  if(S.length<15){calAutoTried=false;calMsg('Non sono riuscito: servono le linee ben visibili. Riprova o tocca Salta.');return}
   const med=a=>{a=a.slice().sort((x,y)=>x-y);return a[a.length>>1]};cal.vx=med(S.map(p=>p[0]));cal.vy=med(S.map(p=>p[1]));store('passat-cam-cal2',cal);laneMem={l:null,r:null,tl:0,tr:0};
-  calMsg('Calibrazione automatica fatta ('+S.length+' misure). Controlla che il cerchio sia sul punto di fuga.')}
-function calMsg(t){$('calTxt').textContent=t}
+  calDone[2]=1;if(calOn&&calStep===2){calStep=3;calUI()}calMsg('✓ Regolata in marcia ('+S.length+' misure)')}
+function calMsg(t){$('calStat').textContent=t}
+/* v3.2: calibrazione guidata, un passo alla volta */
+let calStep=0,calDone=[0,0,0,0,0];
+const CALS=[
+ ['Il cofano','Tocca nell\'immagine il <b>bordo del cofano</b>, cioè la parte della tua auto più in basso. Puoi anche trascinare il dito per aggiustare.'],
+ ['Dove va la strada','Tocca il punto lontano dove <b>la strada sparisce</b>, davanti alla tua corsia. Le due linee gialle devono seguire i bordi della corsia: se non li seguono, tocca un po\' più su o più giù.'],
+ ['Regolazione in marcia','<b>Facoltativo.</b> Guida dritto, a più di 50 km/h, su una strada con le linee ben visibili: parte da sola e in 10 secondi aggiusta tutto.'],
+ ['Centro corsia','<b>Facoltativo.</b> Quando sei bene al centro della tua corsia, tocca <b>Sono al centro</b>.'],
+ ['Fatto!','La calibrazione è salvata. Puoi rifarla quando vuoi, per esempio se sposti la webcam.']];
+function calUI(){const st=calStep;$('calN').textContent='Passo '+(st+1)+' di 5';$('calH').textContent=CALS[st][0];$('calTxt').innerHTML=CALS[st][1];
+  [...$('calDots').children].forEach((d,i)=>{d.className=i===st?'on':calDone[i]||i<st?'done':''});
+  document.querySelectorAll('#calPanel [data-s]').forEach(b=>b.hidden=+b.dataset.s!==st);
+  $('calBack').hidden=st===0;$('calNext').hidden=st===4;$('calDone').hidden=st!==4;
+  $('calNext').textContent=(st===2||st===3)&&!calDone[st]?'Salta ›':'Avanti ›';
+  $('calHQ').textContent='Veicoli: precisione '+(car.adasHQ?'alta (più lenta)':'normale');calStat()}
+function calStat(){const st=calStep,el=$('calStat');if(!calOn)return;
+  if(st===0)el.textContent=calDone[0]?'✓ Cofano segnato':'';
+  else if(st===1)el.textContent=calDone[1]?'✓ Punto segnato: controlla le linee gialle':'';
+  else if(st===2){if(autoCal){const k=Math.max(0,Math.min(1,1-(autoCal.end-Date.now())/10000));el.innerHTML='Misuro… '+autoCal.s.length+' misure<div class="bar"><i style="width:'+Math.round(k*100)+'%"></i></div>'}
+    else if(!calDone[2]){el.textContent=speed>50?'':'Velocità adesso: '+Math.round(speed)+' km/h';if(speed>50&&Math.abs(turnRate)<2&&!calAutoTried){calAutoTried=true;$('calAuto').click()}}}
+  else if(st===3){const L=lanes||{};el.innerHTML='Linee viste: sinistra '+(L.l?'✓':'✗')+'  destra '+(L.r?'✓':'✗')+(calDone[3]?'<br>✓ Centro salvato':'')}else el.textContent=''}
+let calAutoTried=false;setInterval(()=>{if(calOn&&calStep>=2)calStat()},300);
+$('calNext').addEventListener('click',()=>{store('passat-cam-cal2',cal);if(calStep<4){calStep++;calUI()}});
+$('calBack').addEventListener('click',()=>{if(calStep>0){calStep--;calUI()}});
+$('calNoHood').addEventListener('click',()=>{cal.hood=1;if(cal.vy>.85)cal.vy=.5;calDone[0]=1;store('passat-cam-cal2',cal);calStep=1;calUI()});
+$('calRestart').addEventListener('click',()=>{calStep=0;calDone=[0,0,0,0,0];calAutoTried=false;calUI()});
 /* vista principale: la Passat vista da dietro sulla corsia */
 const lerp=(a,b,t)=>a+(b-a)*t, H0=22, H1=150;
 const half=y=>lerp(18,150,(y-H0)/(H1-H0));
@@ -2098,11 +2141,11 @@ $('tDiag').addEventListener('click',()=>{$('diag').classList.add('on');showDiag(
 $('tLane').addEventListener('click',()=>{laneOn=!laneOn;store('passat-cam-lane',laneOn);setBtn()});
 $('tCar').addEventListener('click',()=>{carOn=!carOn;store('passat-cam-car',carOn);setBtn();if(!carOn)dets=[]});
 $('tAuto').addEventListener('click',()=>{autoOn=!autoOn;store('passat-cam-auto',autoOn);setBtn();scene()});
-$('tCal').addEventListener('click',()=>{calOn=!calOn;$('calPanel').hidden=!calOn;$('tCal').setAttribute('aria-pressed',calOn);$('calHQ').textContent='Veicoli: precisione '+(car.adasHQ?'alta (più lenta)':'normale')});
+$('tCal').addEventListener('click',()=>{calOn=!calOn;$('calPanel').hidden=!calOn;$('tCal').setAttribute('aria-pressed',calOn);if(calOn){calStep=0;calDone=[0,0,0,0,0];calAutoTried=false;calUI()}});
 $('calDone').addEventListener('click',()=>{calOn=false;autoCal=null;$('calPanel').hidden=true;$('tCal').setAttribute('aria-pressed',false);store('passat-cam-cal2',cal)});
-$('calAuto').addEventListener('click',()=>{autoCal={s:[],end:Date.now()+10000};laneOn=true;setBtn();calMsg('Guida dritto per 10 secondi su una strada con le linee ben visibili…')});
-$('calCenter').addEventListener('click',()=>{if(lanes&&lanes.off!=null&&!lanes.one){calib+=lanes.off;store('passat-cam-cal',calib);calMsg('Centro corsia salvato.')}else calMsg('Per il centro corsia servono entrambe le linee visibili.')});
-$('calReset').addEventListener('click',()=>{cal={vy:.5,vx:.5,hood:.9};calib=0;store('passat-cam-cal2',cal);store('passat-cam-cal',0);laneMem={l:null,r:null,tl:0,tr:0};calMsg('Valori iniziali ripristinati.')});
+$('calAuto').addEventListener('click',()=>{autoCal={s:[],end:Date.now()+10000};laneOn=true;setBtn();calStat()});
+$('calCenter').addEventListener('click',()=>{if(lanes&&lanes.off!=null&&!lanes.one){calib+=lanes.off;store('passat-cam-cal',calib);calDone[3]=1;calUI()}else calMsg('Servono tutte e due le linee della corsia visibili.')});
+$('calReset').addEventListener('click',()=>{cal={vy:.5,vx:.5,hood:.9};calib=0;store('passat-cam-cal2',cal);store('passat-cam-cal',0);laneMem={l:null,r:null,tl:0,tr:0};calStep=0;calDone=[0,0,0,0,0];calUI();calMsg('Valori iniziali ripristinati.')});
 $('calHQ').addEventListener('click',()=>{car.adasHQ=!car.adasHQ;store('passat-car',car);model=null;$('calHQ').textContent='Veicoli: precisione '+(car.adasHQ?'alta (più lenta)':'normale')});
 // tocco sulla vista ADAS: apre la camera
 $('scene').addEventListener('click',()=>{if(!demoOn)$('cameraBtn').click()});

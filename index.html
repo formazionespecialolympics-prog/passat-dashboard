@@ -298,9 +298,9 @@ body.demo #hero .bc{display:flex}
 #hero .bc span{color:var(--ink);font-weight:600;font-size:15px;background:rgba(5,8,12,.8)}
 #demoStop{min-height:44px;border-radius:999px;border:1px solid var(--edge);background:rgba(5,8,12,.8);color:var(--ink);font:500 14px Inter,sans-serif;padding:0 14px}
 #auto .btns{flex-wrap:wrap}
-#me .fx{opacity:.35;transition:opacity .2s}
+#me .fx{opacity:.12;transition:opacity .2s}
 body.braking #me .fx{opacity:1}
-body.braking #me .tb{fill:#ff3b24}body.braking #me .tg{opacity:.9}body.braking #me .gr{opacity:.35}body.braking #me .tc{fill:#fff}
+body.braking #me .tb{fill:#ff3b24}body.braking #me #tlL circle[fill='url(#lens)']{fill:#ff3b24}body.braking #me .tg{opacity:.9}body.braking #me .gr{opacity:.35}body.braking #me .tc{fill:#fff}
 #me .ind{transition:fill .1s}body.blk-sx #me #tlL .ind,body.blk-q #me .ind{fill:url(#amb);animation:blk .9s steps(1) infinite}
 body.blk-dx #me use .ind{fill:url(#amb)}
 body.blk-sx #me .igL,body.blk-q #me .igL,body.blk-dx #me .igR,body.blk-q #me .igR{animation:blkg .9s steps(1) infinite}@keyframes blkg{0%{opacity:.9}50%{opacity:0}}
@@ -1744,72 +1744,86 @@ function carRear(x,y,s,col,stroke){ // veicolo generico visto da dietro
 }
 const ME=`<g transform="translate(180 147) scale(.56)">
   <defs>
-    <linearGradient id="bp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef1f4"/><stop offset=".12" stop-color="#c3cad1"/><stop offset=".42" stop-color="#8e979f"/><stop offset=".7" stop-color="#6c747c"/><stop offset="1" stop-color="#454c53"/></linearGradient>
-    <linearGradient id="bs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".14" stop-color="#000" stop-opacity=".08"/><stop offset=".5" stop-color="#fff" stop-opacity=".06"/><stop offset=".86" stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient>
-    <linearGradient id="bl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b636b"/><stop offset=".5" stop-color="#3a4148"/><stop offset="1" stop-color="#22272c"/></linearGradient>
-    <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b5d70"/><stop offset=".35" stop-color="#1b2735"/><stop offset="1" stop-color="#05080c"/></linearGradient>
-    <linearGradient id="tl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6a4a"/><stop offset=".45" stop-color="#c8140b"/><stop offset="1" stop-color="#5e0703"/></linearGradient>
-    <linearGradient id="cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#b4bcc4"/><stop offset=".55" stop-color="#59616a"/><stop offset="1" stop-color="#eef1f4"/></linearGradient>
-    <radialGradient id="lens" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="#ffd9cc"/><stop offset=".3" stop-color="#ff5a36"/><stop offset=".75" stop-color="#a50f08"/><stop offset="1" stop-color="#ff7a5a"/></radialGradient>
+    <linearGradient id="bp" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f3f5f7"/><stop offset=".18" stop-color="#d2d8de"/><stop offset=".40" stop-color="#a4adb6"/><stop offset=".43" stop-color="#6a737c"/><stop offset=".55" stop-color="#7d8790"/><stop offset=".8" stop-color="#5f6870"/><stop offset="1" stop-color="#3b4248"/></linearGradient>
+    <linearGradient id="bs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".7"/><stop offset=".07" stop-color="#000" stop-opacity=".25"/><stop offset=".18" stop-color="#fff" stop-opacity=".10"/><stop offset=".3" stop-color="#000" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset=".82" stop-color="#fff" stop-opacity=".10"/><stop offset=".93" stop-color="#000" stop-opacity=".25"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></linearGradient>
+    <linearGradient id="rf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8ced4"/><stop offset=".6" stop-color="#9aa3ab"/><stop offset="1" stop-color="#7a838b"/></linearGradient>
+    <linearGradient id="bl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4046"/><stop offset="1" stop-color="#14171a"/></linearGradient>
+    <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6c7f93"/><stop offset=".25" stop-color="#2a3846"/><stop offset=".6" stop-color="#101820"/><stop offset="1" stop-color="#05080b"/></linearGradient>
+    <linearGradient id="tl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2321f"/><stop offset=".35" stop-color="#a8130b"/><stop offset=".75" stop-color="#5e0805"/><stop offset="1" stop-color="#7a0c07"/></linearGradient>
+    <linearGradient id="tlg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".4" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c3cad1"/><stop offset=".55" stop-color="#4f575f"/><stop offset="1" stop-color="#e9edf0"/></linearGradient>
+    <radialGradient id="lens" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#c8402c"/><stop offset=".35" stop-color="#9c160c"/><stop offset=".8" stop-color="#6d0905"/><stop offset="1" stop-color="#3a0402"/></radialGradient>
     <radialGradient id="amb" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff3c4"/><stop offset=".45" stop-color="#ffb020"/><stop offset="1" stop-color="#c46a00"/></radialGradient>
-    <linearGradient id="tire" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#050607"/><stop offset=".5" stop-color="#1c2025"/><stop offset="1" stop-color="#050607"/></linearGradient>
+    <linearGradient id="tire" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#030405"/><stop offset=".5" stop-color="#181b1f"/><stop offset="1" stop-color="#030405"/></linearGradient>
     <filter id="lg" x="-60%" y="-120%" width="220%" height="340%"><feGaussianBlur stdDeviation="5"/></filter>
     <filter id="sh" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="4"/></filter>
+    <filter id="sb" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="1.2"/></filter>
   </defs>
-  <!-- ombra a terra e riflesso dei fanali sull'asfalto -->
-  <ellipse cx="0" cy="3" rx="122" ry="11" fill="#000" opacity=".8" filter="url(#sh)"/>
-  <ellipse class="fx gr" cx="0" cy="8" rx="96" ry="6" fill="#ff2b1c" opacity=".12" filter="url(#lg)"/>
-  <!-- gomme posteriori -->
-  <rect x="-96" y="-26" width="30" height="28" rx="6" fill="url(#tire)"/><rect x="66" y="-26" width="30" height="28" rx="6" fill="url(#tire)"/>
-  <path d="M-94 -20 h26 M-94 -13 h26 M-94 -6 h26 M68 -20 h26 M68 -13 h26 M68 -6 h26" stroke="#2a2f35" stroke-width="1.2"/>
+  <!-- ombra a terra, contatto gomme, riflesso fanali sull'asfalto -->
+  <ellipse cx="0" cy="4" rx="128" ry="12" fill="#000" opacity=".85" filter="url(#sh)"/>
+  <rect x="-100" y="-2" width="200" height="6" rx="3" fill="#000" opacity=".9" filter="url(#sb)"/>
+  <ellipse class="fx gr" cx="0" cy="10" rx="100" ry="6" fill="#ff2b1c" opacity=".12" filter="url(#lg)"/>
+  <!-- gomme -->
+  <path d="M-99 -24 h31 v22 q0 4 -4 4 h-23 q-4 0 -4 -4 Z" fill="url(#tire)"/><path d="M68 -24 h31 v22 q0 4 -4 4 h-23 q-4 0 -4 -4 Z" fill="url(#tire)"/>
+  <path d="M-96 -18 h25 M-96 -12 h25 M-96 -6 h25 M71 -18 h25 M71 -12 h25 M71 -6 h25" stroke="#262a2f" stroke-width="1"/>
   <!-- specchietti -->
-  <path d="M-97 -94 Q-110 -95 -111 -86 L-109 -79 Q-106 -75 -97 -78 L-86 -83 Z" fill="url(#bp)"/><path d="M97 -94 Q110 -95 111 -86 L109 -79 Q106 -75 97 -78 L86 -83 Z" fill="url(#bp)"/>
-  <path d="M-109 -82 L-97 -80" stroke="#ffb020" stroke-width="1.4" opacity=".55"/><path d="M109 -82 L97 -80" stroke="#ffb020" stroke-width="1.4" opacity=".55"/>
-  <!-- tetto, montanti e antenna -->
-  <path d="M-82 -88 Q-77 -122 -57 -134 Q-42 -140 0 -140 Q42 -140 57 -134 Q77 -122 82 -88 Z" fill="url(#bp)"/>
-  <path d="M-82 -88 Q-77 -122 -57 -134 Q-42 -140 0 -140 Q42 -140 57 -134 Q77 -122 82 -88 Z" fill="url(#bs)"/>
-  <path d="M30 -139 L36 -150" stroke="#1a1e22" stroke-width="1.6" stroke-linecap="round"/>
-  <!-- lunotto con riflesso e resistenze -->
-  <path d="M-67 -90 Q-62 -118 -48 -127 Q-35 -131 0 -131 Q35 -131 48 -127 Q62 -118 67 -90 Q0 -86 -67 -90 Z" fill="url(#gl)" stroke="#0a0d10" stroke-width="1.2"/>
-  <path d="M-56 -96 Q-48 -118 -32 -124 L-12 -124 Q-38 -112 -44 -94 Z" fill="#fff" opacity=".10"/>
-  <path d="M-58 -100 Q0 -103 58 -100 M-60 -105 Q0 -108 60 -105 M-61 -110 Q0 -113 61 -110 M-60 -115 Q0 -118 60 -115" stroke="#9fb3c8" stroke-width=".5" opacity=".18" fill="none"/>
-  <rect class="tb" x="-18" y="-129" width="36" height="3" rx="1.5" fill="#8a1208"/>
-  <!-- fiancate posteriori (spalle) e terzo volume -->
-  <path d="M-106 -58 Q-108 -80 -98 -87 Q-62 -94 0 -94 Q62 -94 98 -87 Q108 -80 106 -58 L104 -28 Q103 -15 91 -13 L-91 -13 Q-103 -15 -104 -28 Z" fill="url(#bp)"/>
-  <path d="M-106 -58 Q-108 -80 -98 -87 Q-62 -94 0 -94 Q62 -94 98 -87 Q108 -80 106 -58 L104 -28 Q103 -15 91 -13 L-91 -13 Q-103 -15 -104 -28 Z" fill="url(#bs)"/>
-  <!-- bordo del baule con piccolo spoiler integrato e riflesso -->
-  <path d="M-66 -88 Q0 -93 66 -88 L68 -84 Q0 -89 -68 -84 Z" fill="#f6f8fa" opacity=".75"/>
-  <path d="M-96 -80 Q0 -86 96 -80" stroke="#fff" stroke-opacity=".22" stroke-width="5" fill="none"/>
-  <!-- linee del portellone -->
-  <path d="M-66 -84 L-64 -50 Q-63 -43 -56 -43 L56 -43 Q63 -43 64 -50 L66 -84" stroke="#2f363d" stroke-width="1.3" fill="none"/>
-  <!-- fanali B6: parte esterna sulla fiancata + parte interna sul baule -->
+  <path d="M-96 -96 Q-109 -97 -110 -90 L-109 -84 Q-107 -81 -99 -83 L-88 -87 Z" fill="url(#rf)"/><path d="M96 -96 Q109 -97 110 -90 L109 -84 Q107 -81 99 -83 L88 -87 Z" fill="url(#rf)"/>
+  <path d="M-110 -90 L-109 -84 Q-107 -81 -99 -83 L-102 -86 Z" fill="#000" opacity=".4"/><path d="M110 -90 L109 -84 Q107 -81 99 -83 L102 -86 Z" fill="#000" opacity=".4"/>
+  <!-- padiglione e montanti C (più stretti della carrozzeria, come la berlina B6) -->
+  <path d="M-84 -88 Q-80 -116 -63 -131 Q-50 -141 0 -141 Q50 -141 63 -131 Q80 -116 84 -88 Z" fill="url(#rf)"/>
+  <path d="M-84 -88 Q-80 -116 -63 -131 Q-50 -141 0 -141 Q50 -141 63 -131 Q80 -116 84 -88 Z" fill="url(#bs)"/>
+  <path d="M-60 -136 Q0 -142 60 -136" stroke="#fff" stroke-opacity=".45" stroke-width="1.4" fill="none"/>
+  <path d="M28 -140 L35 -151" stroke="#15181b" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="29" cy="-140" rx="4" ry="1.6" fill="#15181b"/>
+  <!-- lunotto: riflesso del cielo, poggiatesta, terzo stop -->
+  <path d="M-70 -91 Q-65 -116 -51 -127 Q-38 -133 0 -133 Q38 -133 51 -127 Q65 -116 70 -91 Q0 -86 -70 -91 Z" fill="url(#gl)" stroke="#07090b" stroke-width="1.6"/>
+  <path d="M-46 -98 q0 -9 9 -9 h10 q9 0 9 9 v4 h-28 Z M18 -98 q0 -9 9 -9 h10 q9 0 9 9 v4 h-28 Z" fill="#000" opacity=".45"/>
+  <path d="M-62 -95 Q-55 -118 -38 -126 L-20 -126 Q-44 -113 -50 -93 Z" fill="#dfe9f4" opacity=".16"/>
+  <path d="M10 -127 L30 -127 Q12 -110 8 -92 L-2 -92 Q2 -112 10 -127 Z" fill="#dfe9f4" opacity=".07"/>
+  <rect class="tb" x="-17" y="-131" width="34" height="2.6" rx="1.3" fill="#6d0e07"/>
+  <!-- carrozzeria posteriore: spalle larghe, linea di cintura -->
+  <path d="M-110 -58 Q-112 -81 -101 -88 Q-64 -95 0 -95 Q64 -95 101 -88 Q112 -81 110 -58 L108 -30 Q107 -16 94 -14 L-94 -14 Q-107 -16 -108 -30 Z" fill="url(#bp)"/>
+  <path d="M-110 -58 Q-112 -81 -101 -88 Q-64 -95 0 -95 Q64 -95 101 -88 Q112 -81 110 -58 L108 -30 Q107 -16 94 -14 L-94 -14 Q-107 -16 -108 -30 Z" fill="url(#bs)"/>
+  <path d="M-108 -46 Q0 -40 108 -46 L108 -36 Q0 -31 -108 -36 Z" fill="#20262c" opacity=".22"/>
+  <path d="M-109 -62 Q-100 -86 -80 -88 Q-96 -80 -104 -58 Z" fill="#fff" opacity=".18"/><path d="M109 -62 Q100 -86 80 -88 Q96 -80 104 -58 Z" fill="#fff" opacity=".18"/>
+  <path d="M-108 -30 Q-107 -16 -94 -14 L-84 -14 Q-100 -18 -101 -32 Z" fill="#000" opacity=".35"/><path d="M108 -30 Q107 -16 94 -14 L84 -14 Q100 -18 101 -32 Z" fill="#000" opacity=".35"/>
+  <!-- bordo del cofano baule (spoiler integrato) con luce del cielo -->
+  <path d="M-70 -89 Q0 -95 70 -89 L71 -85 Q0 -90 -71 -85 Z" fill="#fbfcfd" opacity=".85"/>
+  <path d="M-71 -85 Q0 -90 71 -85 L70 -82 Q0 -86 -70 -82 Z" fill="#000" opacity=".18"/>
+  <path d="M-100 -83 Q-86 -87 -73 -87 M100 -83 Q86 -87 73 -87" stroke="#fff" stroke-opacity=".5" stroke-width="2" fill="none"/>
+  <!-- fughe del cofano baule -->
+  <path d="M-70 -84 L-68 -50 Q-67 -44 -60 -44 L60 -44 Q67 -44 68 -50 L70 -84" stroke="#262c32" stroke-width="1.1" fill="none"/>
+  <path d="M-69 -84 L-67 -50" stroke="#fff" stroke-opacity=".18" stroke-width=".8" transform="translate(1.3 0)"/>
+  <!-- fanali B6: corpo esterno sulla fiancata e interno sul baule, vetro fumé con anelli -->
   <g id="tlL">
-    <path d="M-104 -73 Q-102 -83 -93 -83 L-66 -81 L-66 -59 L-99 -57 Q-105 -59 -104 -66 Z" fill="url(#tl)" stroke="#2a0402" stroke-width="1.2"/>
-    <path d="M-65 -81 L-42 -80 Q-37 -80 -37 -75 L-37 -64 Q-37 -60 -42 -60 L-65 -59 Z" fill="url(#tl)" stroke="#2a0402" stroke-width="1.2"/>
-    <circle cx="-92" cy="-70" r="8" fill="url(#lens)" stroke="#e7d2cc" stroke-width="1.6"/><circle cx="-92" cy="-70" r="3" fill="#ffe4da" class="tc"/>
-    <circle cx="-75" cy="-70" r="8" fill="url(#lens)" stroke="#e7d2cc" stroke-width="1.6"/><circle cx="-75" cy="-70" r="3" fill="#ffe4da" class="tc"/>
-    <circle class="ind" cx="-51" cy="-70" r="6.5" fill="#3b2a12" stroke="#d9dde1" stroke-width="1.6"/>
-    <path d="M-101 -80 L-68 -79" stroke="#fff" stroke-opacity=".45" stroke-width="1.2"/>
-    <path d="M-63 -79 L-41 -78" stroke="#fff" stroke-opacity=".35" stroke-width="1"/>
+    <path d="M-108 -72 Q-106 -84 -96 -85 L-71 -83 L-71 -60 L-103 -57 Q-109 -59 -108 -66 Z" fill="url(#tl)" stroke="#1d0302" stroke-width="1.3"/>
+    <path d="M-70 -83 L-46 -82 Q-41 -82 -41 -77 L-41 -66 Q-41 -61 -46 -61 L-70 -60 Z" fill="url(#tl)" stroke="#1d0302" stroke-width="1.3"/>
+    <circle cx="-95" cy="-71" r="8.5" fill="url(#lens)"/><circle cx="-95" cy="-71" r="8.5" fill="none" stroke="#c9b5b0" stroke-width="1.3" stroke-opacity=".8"/><circle cx="-95" cy="-71" r="5" fill="none" stroke="#ff9a80" stroke-width=".8" stroke-opacity=".6"/><circle class="tc" cx="-95" cy="-71" r="2.2" fill="#d9786a"/>
+    <circle cx="-79" cy="-71" r="8.5" fill="url(#lens)"/><circle cx="-79" cy="-71" r="8.5" fill="none" stroke="#c9b5b0" stroke-width="1.3" stroke-opacity=".8"/><circle cx="-79" cy="-71" r="5" fill="none" stroke="#ff9a80" stroke-width=".8" stroke-opacity=".6"/><circle class="tc" cx="-79" cy="-71" r="2.2" fill="#d9786a"/>
+    <circle class="ind" cx="-56" cy="-74" r="5.2" fill="#3a2810" stroke="#cfd4d8" stroke-width="1.2"/>
+    <rect x="-66" y="-67" width="21" height="4" rx="2" fill="#d7dde2" opacity=".55"/>
+    <path d="M-107 -71 Q-106 -84 -96 -85 L-46 -82 Q-41 -82 -41 -77 L-41 -74 Q-70 -79 -107 -71 Z" fill="url(#tlg)"/>
+    <path d="M-104 -81 L-73 -80" stroke="#fff" stroke-opacity=".6" stroke-width="1"/>
   </g>
   <g transform="scale(-1 1)"><use href="#tlL"/></g>
-  <ellipse class="fx tg" cx="-75" cy="-70" rx="36" ry="12" fill="#ff2b1c" opacity=".45" filter="url(#lg)"/>
-  <ellipse class="fx tg" cx="75" cy="-70" rx="36" ry="12" fill="#ff2b1c" opacity=".45" filter="url(#lg)"/>
-  <ellipse class="fx igL" cx="-51" cy="-70" rx="14" ry="10" fill="#ffb020" opacity="0" filter="url(#lg)"/>
-  <ellipse class="fx igR" cx="51" cy="-70" rx="14" ry="10" fill="#ffb020" opacity="0" filter="url(#lg)"/>
-  <!-- cromatura sul portellone -->
-  <rect x="-34" y="-69" width="68" height="4.5" rx="2.2" fill="url(#cr)" stroke="#2f353b" stroke-width=".7"/>
-  <!-- vano targa (targa vuota, senza numeri) e luci targa -->
-  <path d="M-31 -63 L31 -63 L29 -44 L-29 -44 Z" fill="#4d555d" opacity=".6"/>
-  <rect x="-25" y="-59" width="50" height="12.5" rx="1.6" fill="#eef0f2" stroke="#9aa2aa" stroke-width=".6"/><rect x="-25" y="-59" width="5.5" height="12.5" rx="1" fill="#1f4fa8"/>
-  <rect x="-14" y="-63" width="6" height="1.6" fill="#fffbe8" opacity=".8"/><rect x="8" y="-63" width="6" height="1.6" fill="#fffbe8" opacity=".8"/>
-  <!-- paraurti -->
-  <path d="M-103 -41 Q0 -36 103 -41" stroke="#f4f7fa" stroke-opacity=".5" stroke-width="1.3" fill="none"/>
-  <path d="M-104 -38 Q0 -33 104 -38 L103 -30 Q0 -26 -103 -30 Z" fill="#000" opacity=".12"/>
-  <rect x="-98" y="-34" width="15" height="4" rx="2" fill="#8d0b05" stroke="#ff6a4a" stroke-opacity=".4" stroke-width=".6"/><rect x="83" y="-34" width="15" height="4" rx="2" fill="#8d0b05" stroke="#ff6a4a" stroke-opacity=".4" stroke-width=".6"/>
-  <path d="M-94 -25 Q0 -21 94 -25 L92 -14 Q0 -11 -92 -14 Z" fill="url(#bl)"/>
-  <path d="M-60 -22 h120" stroke="#111" stroke-width=".8" opacity=".6"/>
-  <ellipse cx="-64" cy="-15" rx="8" ry="3.2" fill="#07090b" stroke="#9aa2aa" stroke-width="1.1"/>
+  <ellipse class="fx tg" cx="-82" cy="-71" rx="38" ry="12" fill="#ff2b1c" opacity=".45" filter="url(#lg)"/>
+  <ellipse class="fx tg" cx="82" cy="-71" rx="38" ry="12" fill="#ff2b1c" opacity=".45" filter="url(#lg)"/>
+  <ellipse class="fx igL" cx="-56" cy="-74" rx="14" ry="10" fill="#ffb020" opacity="0" filter="url(#lg)"/>
+  <ellipse class="fx igR" cx="56" cy="-74" rx="14" ry="10" fill="#ffb020" opacity="0" filter="url(#lg)"/>
+  <!-- listello cromato sopra la targa -->
+  <rect x="-38" y="-69" width="76" height="4" rx="2" fill="url(#cr)" stroke="#2a3036" stroke-width=".6"/>
+  <!-- vano targa (targa vuota) e luci targa -->
+  <path d="M-32 -63 L32 -63 L30 -45 L-30 -45 Z" fill="#3c434a" opacity=".7"/>
+  <path d="M-32 -63 L32 -63 L31.5 -61 L-31.5 -61 Z" fill="#000" opacity=".4"/>
+  <rect x="-25" y="-59" width="50" height="12" rx="1.4" fill="#f1f3f5" stroke="#8f979f" stroke-width=".6"/><rect x="-25" y="-59" width="5.5" height="12" rx="1" fill="#1f4fa8"/>
+  <rect x="-14" y="-62.5" width="6" height="1.4" fill="#fffbe8" opacity=".9"/><rect x="8" y="-62.5" width="6" height="1.4" fill="#fffbe8" opacity=".9"/>
+  <!-- paraurti: piega luminosa, catadiottri, parte bassa scura, terminali di scarico -->
+  <path d="M-107 -42 Q0 -37 107 -42" stroke="#fff" stroke-opacity=".55" stroke-width="1.2" fill="none"/>
+  <path d="M-107 -40 Q0 -35 107 -40 L106 -30 Q0 -26 -106 -30 Z" fill="#000" opacity=".14"/>
+  <rect x="-101" y="-35" width="14" height="3.6" rx="1.8" fill="#7a0a05" stroke="#ff6a4a" stroke-opacity=".35" stroke-width=".6"/><rect x="87" y="-35" width="14" height="3.6" rx="1.8" fill="#7a0a05" stroke="#ff6a4a" stroke-opacity=".35" stroke-width=".6"/>
+  <path d="M-97 -25 Q0 -21 97 -25 L95 -15 Q0 -12 -95 -15 Z" fill="url(#bl)"/>
+  <path d="M-62 -22 h124" stroke="#000" stroke-width=".8" opacity=".5"/>
+  <ellipse cx="-70" cy="-15.5" rx="7" ry="3" fill="#050607" stroke="#b8c0c7" stroke-width="1.2"/><ellipse cx="-55" cy="-15.5" rx="7" ry="3" fill="#050607" stroke="#b8c0c7" stroke-width="1.2"/>
 </g>`;
 $('me').innerHTML=ME;
 /* strada in prospettiva su canvas, allineata alla Passat (viewBox 360x150, ancorata in basso al centro) */

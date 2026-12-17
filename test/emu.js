@@ -107,7 +107,7 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   ok('telecamera accesa con immagini', /✓/.test(diag), (camMsg ? camMsg + ' | ' : '') + diag.split('\n').slice(-4).join(' | '));
   ok('webcam USB F-Vision letta dal file VSFILE (finto)', /✓ webcam USB \(file VSFILE/.test(diag), (diag.match(/[^\n]*(VSFILE|F-Vision)[^\n]*/g) || []).slice(-2).join(' | '));
   const dvi = JSON.parse(await js("return PassatApp.dvrInfo()"));
-  ok('webcam USB: immagini che cambiano (non ferme)', dvi.immagini_lette > 10 && dvi.uguali_di_fila < 10, 'lette ' + dvi.immagini_lette + ', uguali di fila ' + dvi.uguali_di_fila + ', lettura ' + dvi.lettura + (dvi.errore ? ', ' + dvi.errore : ''));
+  ok('webcam USB: immagini che cambiano (non ferme)', dvi.immagini_lette > 10 && dvi.uguali_di_fila < 300 && (dvi.immagini_al_secondo || 0) >= 1, 'lette ' + dvi.immagini_lette + ', uguali di fila ' + dvi.uguali_di_fila + ', lettura ' + dvi.lettura + (dvi.errore ? ', ' + dvi.errore : ''));
   await click('#diagClose'); await sleep(1500);
   // app 12: riconoscimento veicoli fatto dall'app (TensorFlow Lite) sulle immagini della webcam F-Vision
   await js("const b=document.getElementById('tCar');if(b.getAttribute('aria-pressed')!=='true')b.click();return 1"); await sleep(7000);

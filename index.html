@@ -520,6 +520,13 @@ body.sun .pl{background:#fff;border-color:#bfcad6}body.sun #fuel .bar,body.sun .
 #bar .brand>span b{font:700 19px "Inter Tight",sans-serif;color:var(--ink);letter-spacing:.01em}
 body.sun #bar .brand>span{background:#fff;border-color:#bfcad6;color:#3c4a5c}
 #ver{margin-left:2px;font-size:11px;opacity:.85}
+
+/* v3.2: meteo in alto senza sovrapposizioni */
+#temp,#wIcoS{flex:none;white-space:nowrap}
+#wxnow.nowx #temp,#wxnow.nowx #wIcoS{display:none}
+#wxnow.nowx{flex:none;overflow:visible}
+#wxnow.nowx #wxd{display:block!important;max-width:none;font-size:13px;color:var(--dim);white-space:nowrap}
+@media(max-width:1000px){#wxnow.nowx #wxd{white-space:normal;width:62px;font-size:12px;line-height:1.15}}
 </style>
 </head>
 <body>
@@ -2114,7 +2121,7 @@ async function weather(lat,lon){
     wxElev=j.elevation;
     const day=c.is_day==null?null:!!c.is_day;
     $('temp').textContent=Math.round(c.temperature_2m)+'°';
-    $('wxd').textContent=WMO[c.weather_code]||'—';$('wIcoS').innerHTML=wxIco(c.weather_code,day);
+    $('wxnow').classList.remove('nowx');$('wxd').textContent=WMO[c.weather_code]||'—';$('wIcoS').innerHTML=wxIco(c.weather_code,day);
     $('ice').classList.toggle('on',c.temperature_2m<=3);
     $('wIco').innerHTML=wxIco(c.weather_code,day);$('wT').textContent=Math.round(c.temperature_2m)+'°';$('wD').textContent=WMO[c.weather_code]||'—';
     $('feel').textContent=Math.round(c.apparent_temperature)+'°';
@@ -2149,7 +2156,7 @@ async function weather(lat,lon){
     nightCheck(new Date());
     if(last&&last.alt==null)$('alt').textContent=Math.round(wxElev)+' m';
     wxAheadCheck(lat,lon);
-  }catch(e){lastWx=Date.now()-9*60*1000;$('wxd').textContent='Meteo non disponibile';$('wD').textContent='Meteo non disponibile: serve la connessione'}
+  }catch(e){lastWx=Date.now()-9*60*1000;$('wxd').textContent='Meteo assente';$('wxnow').classList.add('nowx');$('wD').textContent='Meteo non disponibile: serve la connessione'}
 }
 let wxAlerts=[];
 function renderWxAlerts(){const A=wxAlerts.slice();if(wxAhead)A.push(wxAhead);
@@ -2255,7 +2262,7 @@ function onPos(p){
 function onErr(e){
   if(window.__nativeGps)return;
   $('gpsmsg').textContent=e.code===1?'Posizione negata: consenti la posizione al browser':'GPS non disponibile qui';
-  $('wxd').textContent='Meteo: serve il GPS';
+  $('wxd').textContent='Meteo senza GPS';$('wxnow').classList.add('nowx');
 }
 if(window.PassatApp&&PassatApp.location){let lastT=0;setInterval(()=>{try{const t=PassatApp.location();if(!t)return;const o=JSON.parse(t);if(o.t===lastT)return;lastT=o.t;window.__nativeGps=true;
   onPos({timestamp:o.t,coords:{latitude:o.lat,longitude:o.lon,speed:o.spd,heading:o.hd,altitude:o.alt,accuracy:o.acc}})}catch(e){}},500)}

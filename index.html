@@ -979,7 +979,7 @@ body.sun #sign b{background:rgba(255,255,255,.95);color:#0a1017}body.sun #sign.h
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='3.4';
+var PAGE_VER='3.5';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -1071,6 +1071,7 @@ function ecoShow(v){
   const el=$('eco');if(!el)return;
   let val,unit,cls='';
   if(v<1.5){val=n1(ecoRate*3600);unit='l/h · fermo';cls='idle';$('ecoTag').textContent='minimo';$('ecoF').setAttribute('stroke-dasharray','0 100')}
+  else if(v<5.5){val=n1(ecoRate*3600);unit='l/h · lento';cls='';$('ecoTag').textContent='lento';$('ecoF').setAttribute('stroke-dasharray',Math.max(.5,Math.min(100,ecoRate*3600/6*100)).toFixed(1)+' 100')}
   else{const l100=Math.min(30,ecoRate/v*100000);val=l100<.15?'0,0':n1(l100);unit='l/100 km';
     cls=l100<6?'':l100<10?'mid':'hi';$('ecoTag').textContent=l100<.15?'rilascio':cls===''?'eco':cls==='mid'?'normale':'alto';
     $('ecoF').setAttribute('stroke-dasharray',Math.max(.5,Math.min(100,l100/20*100)).toFixed(1)+' 100')}
@@ -2409,27 +2410,41 @@ async function town(p){
   }catch(e){}
 }
 
+/* v3.5: velocità dall'auto quando c'è (OBD o box CAN): niente salti del GPS */
+let gpsSpd=0,gpsSpdT=0;
+function carSpeed(){const now=Date.now();
+  try{if(typeof obdFresh==='function'&&obdFresh()&&obdV.kmh!=null&&now-obdLastT<4000)return obdV.kmh}catch(e){}
+  try{const ci=canLast&&canLast.info;if(ci&&now-ci.at<3000&&ci.kmh!=null&&ci.kmh<300&&(ci.kmh>0||ci.rpm>0))return ci.kmh}catch(e){}
+  return null}
+window.__carSpeed=carSpeed;
+setInterval(()=>{if(demoOn)return;const k=carSpeed();if(k!=null)setSpeed(k)},300);
 /* ---------- GPS ---------- */
 function dist(a,b){const R=6371,k=Math.PI/180,dLa=(b.lat-a.lat)*k,dLo=(b.lon-a.lon)*k;const h=Math.sin(dLa/2)**2+Math.cos(a.lat*k)*Math.cos(b.lat*k)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
 function bearing(a,b){const k=Math.PI/180,y=Math.sin((b.lon-a.lon)*k)*Math.cos(b.lat*k),x=Math.cos(a.lat*k)*Math.sin(b.lat*k)-Math.sin(a.lat*k)*Math.cos(b.lat*k)*Math.cos((b.lon-a.lon)*k);return(Math.atan2(y,x)/k+360)%360}
 const DIRS=['Nord','Nord-est','Est','Sud-est','Sud','Sud-ovest','Ovest','Nord-ovest'];
 let prev=null,last=null,rose=0,trk=[];
+let gpsFixT=0;
 function onPos(p){
-  const c=p.coords,cur={lat:c.latitude,lon:c.longitude,t:p.timestamp,alt:c.altitude};
+  const c=p.coords,src=c.src||'';
+  /* v3.5: lo stereo manda anche posizioni dalla rete (imprecise, senza velocità): mescolate al GPS facevano salti fino a fondo scala */
+  if(src==='gps')gpsFixT=Date.now();else if(src&&Date.now()-gpsFixT<20000)return;
+  const cur={lat:c.latitude,lon:c.longitude,t:p.timestamp,alt:c.altitude};
   let v=c.speed!=null&&!isNaN(c.speed)?c.speed*3.6:null, hd=c.heading!=null&&!isNaN(c.heading)?c.heading:null;
   if(!prev)trk=[cur];
   if(prev){
     const dt=(cur.t-prev.t)/1000,d=dist(prev,cur);
     trk.push(cur);while(trk.length>2&&cur.t-trk[1].t>=3000)trk.shift(); // velocità media sugli ultimi ~3 s: niente picchi se i punti arrivano a scatti
     const o0=trk[0],dt3=(cur.t-o0.t)/1000;
-    if(dt>=.5){const vd=(dt3>=1.5&&dt3<=8?dist(o0,cur)/dt3:d/dt)*3600;if(vd<300&&(v==null||(v<2&&vd>8&&dt<10&&!(c.accuracy>50))))v=vd} // alcuni GPS danno velocità 0 anche in movimento
+    if(dt>=.5&&src!=='network'&&!(c.accuracy>20)){const vd=(dt3>=1.5&&dt3<=8?dist(o0,cur)/dt3:d/dt)*3600;if(vd<250&&(v==null||(v<2&&vd>8&&dt<10&&!(c.accuracy>50))))v=vd} // alcuni GPS danno velocità 0 anche in movimento
     if(hd==null&&d>0.01)hd=bearing(prev,cur);
     if(c.accuracy<50&&v>3&&dt<30){trip.km+=d;trip.sec+=dt;if(!trip.start)trip.start=Date.now();if(fuel.level!=null){fuel.level-=d*useCons()/100;store('passat-fuel',fuel)}car.odo+=d;store('passat-car',car);histAdd(d);if(Date.now()-histSaved>15000){histSaved=Date.now();store('passat-hist',hist);showHist()}}
   }
   v=v||0;if(v>300)v=speed||0;
+  if(src==='network'&&c.speed==null)v=speed||0;
+  {const dtv=Math.max(.5,Math.min(5,(cur.t-(gpsSpdT||cur.t-1000))/1000)),mx=35*dtv;if(gpsSpdT&&Math.abs(v-gpsSpd)>mx)v=gpsSpd+Math.sign(v-gpsSpd)*mx;gpsSpd=v;gpsSpdT=cur.t} // un'auto non accelera né frena più di ~35 km/h al secondo
   if(c.accuracy<50&&v<300)trip.max=Math.max(trip.max,v);
   prev=cur;last=cur;
-  if(!demoOn)setSpeed(v);showTrip();store('passat-trip',trip);
+  if(!demoOn&&carSpeed()==null)setSpeed(v);showTrip();store('passat-trip',trip);
   osmCurv=v>8?osmAhead(cur,hd):null;
   if(hd!=null&&v>8){if(prevHd!=null){let dd=((hd-prevHd+540)%360)-180;const dts=(p.timestamp-prevHdT)/1000;if(dts>0&&dts<5)turnRate=turnRate*.6+(dd/dts)*.4}prevHd=hd;prevHdT=p.timestamp}else turnRate*=.8;
   if(hd!=null&&v>3){
@@ -2449,7 +2464,7 @@ function onErr(e){
   $('wxd').textContent='Meteo senza GPS';$('wxnow').classList.add('nowx');
 }
 if(window.PassatApp&&PassatApp.location){let lastT=0;setInterval(()=>{try{const t=PassatApp.location();if(!t)return;const o=JSON.parse(t);if(o.t===lastT)return;lastT=o.t;window.__nativeGps=true;
-  onPos({timestamp:o.t,coords:{latitude:o.lat,longitude:o.lon,speed:o.spd,heading:o.hd,altitude:o.alt,accuracy:o.acc}})}catch(e){}},500)}
+  onPos({timestamp:o.t,coords:{latitude:o.lat,longitude:o.lon,speed:o.spd,heading:o.hd,altitude:o.alt,accuracy:o.acc,src:o.src}})}catch(e){}},500)}
 if('geolocation' in navigator){try{navigator.geolocation.watchPosition(p=>{if(!window.__nativeGps)onPos(p)},onErr,{enableHighAccuracy:true,maximumAge:1000,timeout:20000})}catch(e){onErr({code:0})}}else onErr({code:0});
 
 /* ---------- Dati MCU / CANBUS (solo nell'app "Passat B6") ---------- */
@@ -2531,7 +2546,9 @@ $('mcuSend').addEventListener('click',()=>window.sendReport());$('repBtn').addEv
 $('mcuRescan').addEventListener('click',()=>{if(hasMcu()){mcuScan();mcuShow()}});
 if(window.PassatApp&&PassatApp.usbAttached)setInterval(()=>{try{if(PassatApp.usbAttached()){clog('webcam collegata');stopStream();start(undefined)}}catch(e){}},2000);
 if(hasMcu()&&PassatApp.mcuDeep){const db=$('mcuDeep');let deepOn=false;const setDeep=on=>{deepOn=on;db.setAttribute('aria-pressed',on);db.textContent=on?'Ferma ascolto MCU':'Ascolta MCU Topway';let r='';try{r=PassatApp.mcuDeep(on)}catch(e){r=String(e)}mcuEvLog.push(new Date().toLocaleTimeString('it-IT')+'  ricerca MCU Topway: '+r)};
-  db.addEventListener('click',()=>setDeep(!deepOn))}else if($('mcuDeep'))$('mcuDeep').hidden=true;
+  db.addEventListener('click',()=>{const on=!deepOn;store('passat-mcu-off',!on);setDeep(on)});
+  /* v3.5: dopo una reinstallazione l'app dimentica che l'ascolto MCU funzionava: senza, mancano carburante, luci, freno a mano, frecce e km. Parte da solo (se non l'hai fermato tu). */
+  setTimeout(()=>{if(!deepOn&&!load('passat-mcu-off',false))setDeep(true)},4000)}else if($('mcuDeep'))$('mcuDeep').hidden=true;
 if(hasMcu()){setTimeout(mcuScan,1500);setInterval(()=>{try{mcuIngest(JSON.parse(PassatApp.mcuEvents(mcuSeq)))}catch(e){}},700)}
 try{$('ver').textContent='v'+PAGE_VER+(window.PassatApp&&PassatApp.version?' · app '+PassatApp.version():'')}catch(e){}
 tick();setInterval(tick,1000);

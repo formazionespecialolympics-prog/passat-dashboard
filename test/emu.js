@@ -81,7 +81,11 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   ok('CANBUS: valori letti dal servizio (finto CANBUS di prova)', /getOutsideTemp/.test(mv) && /Esterna 7/.test(chips) && /Carburante 41/.test(chips) && /Freno a mano tirato/.test(chips), chips);
   ok('CANBUS: messaggi ricevuti con la callback', /onCarData/.test(mv) && /acqua 8\d/.test(mv), (mv.match(/ICarCallback[^\n]{0,60}/g) || []).slice(0, 3).join(' | ') || mv.slice(0, 150));
   shot('04b-dati-mcu-canbus');
-  await click('#mcuDeep'); await sleep(8000);
+  // v3.5: l'ascolto MCU parte da solo (dopo una reinstallazione non partiva e mancavano carburante, luci, freno, frecce)
+  const autoOn = await js("return document.getElementById('mcuDeep').getAttribute('aria-pressed')");
+  ok('ascolto MCU Topway partito da solo all\'apertura', autoOn === 'true', 'tasto: ' + autoOn);
+  if (autoOn !== 'true') await click('#mcuDeep');
+  await sleep(8000);
   const ev = await text('#mcuEv'), mv2 = await text('#mcuVals'), ch2 = await text('#canChips');
   const alive = await js("return document.getElementById('mcuDlg').open");
   ok('ascolto MCU Topway: l\'app resta aperta (finta MCU che si chiude con troppi codici)', alive && /codici aperti/.test(ev), (ev.match(/[^\n]*(Topway|codici)[^\n]*/g) || []).slice(0, 2).join(' | '));

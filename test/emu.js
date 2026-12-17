@@ -160,6 +160,7 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   shot('11e-obd-errori-cancellati');
   await click('#obClose'); await sleep(2500); shot('11f-guida-con-obd');
   { const ss = await js("return JSON.stringify(window.__sens&&window.__sens())");
+    ok('v3.6: indicatore cambio marcia caricato', await js("return !!document.getElementById('gearH')&&!!window.__gear"), await js("return JSON.stringify(window.__gear&&window.__gear())"));
     ok('v3.6: striscia sensori OBD visibile, acqua solo nella striscia (non sotto il tachimetro)', /"on":true/.test(ss) && /acqua\d+°/.test(ss) && /batteria/.test(ss) && /"dwat":false/.test(ss), ss); }
   // modalità Sole
   for (let i = 0; i < 4 && !/Sole/.test(await text('#night')); i++) { await click('#night'); await sleep(300); }

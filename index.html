@@ -547,6 +547,9 @@ body.sun #bar .brand>span{background:#fff;border-color:#bfcad6;color:#3c4a5c}
 /* v3.2: avvisi come cartelli stradali a sinistra nel riquadro ADAS */
 #sign{position:absolute;left:14px;top:auto;bottom:52px;transform:none;z-index:4;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))}
 #sign[hidden]{display:none}
+#gearH{position:absolute;right:-12px;bottom:2px;z-index:3;width:58px;padding:4px 0 5px;border-radius:14px;text-align:center;background:rgba(8,14,20,.92);box-shadow:inset 0 0 0 2px #3ddc84,0 4px 12px rgba(0,0,0,.5);font-family:"Inter Tight",Inter,sans-serif;cursor:pointer}
+#gearH[hidden]{display:none}#gearH small{display:block;font:600 12px Inter,sans-serif;color:#9fb0c3;line-height:1.1}#gearH b{display:block;font-size:28px;font-weight:900;line-height:1;color:#3ddc84}
+#gearH.dn{box-shadow:inset 0 0 0 2px #ffb020,0 4px 12px rgba(0,0,0,.5)}#gearH.dn b{color:#ffb020}
 #sens{position:absolute;left:0;right:0;bottom:0;height:52px;z-index:5;display:flex;align-items:center;padding:0 10px;background:linear-gradient(180deg,#0d131b,#080c12);border-top:1px solid rgba(255,255,255,.08);font-family:"Inter Tight",Inter,sans-serif;overflow:hidden;cursor:pointer}
 #sens[hidden]{display:none}#hero.sens #roadC,#hero.sens #scene{height:calc(100% - 52px)!important}#hero.sens #sign{bottom:64px}
 #sens>span{margin-right:6px;flex:none}
@@ -1449,7 +1452,7 @@ let stream=null,raf=0,open=false,laneOn=load('passat-cam-lane',true),carOn=load(
 let lanes=null,model=null,modelLoading=false,dets=[],detT=0,front=[],audio=null,warnUntil=0,lastWarn='',camState='spenta';
 function setBtn(){$('tLane').setAttribute('aria-pressed',laneOn);$('tCar').setAttribute('aria-pressed',carOn);$('tAuto').setAttribute('aria-pressed',autoOn)}
 setBtn();
-const TONES={lane:[[740,.12],[0,.06],[740,.12]],coll:[[1200,.09],[0,.04],[1200,.09],[0,.04],[1200,.09]],go:[[660,.18],[880,.28]],ped:[[880,.14],[620,.2]],hot:[[520,.25],[0,.08],[520,.25],[0,.08],[520,.25]],info:[[880,.2]]};
+const TONES={lane:[[740,.12],[0,.06],[740,.12]],coll:[[1200,.09],[0,.04],[1200,.09],[0,.04],[1200,.09]],go:[[660,.18],[880,.28]],ped:[[880,.14],[620,.2]],gear:[[990,.06]],hot:[[520,.25],[0,.08],[520,.25],[0,.08],[520,.25]],info:[[880,.2]]};
 var sndLog={n:0,via:'',last:'',at:0};window.__snd=()=>sndLog;
 function beep(kind,force){
   if(car.sound===false&&!force)return;
@@ -2817,6 +2820,32 @@ setInterval(doorsDraw,400);window.__doors=()=>{const e=$('doors');return e&&!e.h
     // spie nuove dal box CAN: cartello + suono una volta quando si accendono
     if(cw&&canOn){[[0x40,'BATTERIA'],[0x80,'RISERVA']].forEach(([m,t])=>{const a=!!(cw.b&m);if(a&&!warnSeen[t]){showSign({svg:SGN.gen.svg,w:t,hot:1},6000,'spia');try{beep('info')}catch(e){}}warnSeen[t]=a})}}
   setInterval(draw,700);window.__sens=()=>({on:!el.hidden,text:el.textContent,dwat:!$('dwat').hidden});})();
+
+/* v3.6: suggerimento cambio marcia (OBD giri + velocità). La marcia si ricava da km/h ogni 1000 giri; i rapporti partono da valori tipici
+   del 2.0 TDI a 6 marce e si adattano da soli alla sua auto (passat-gears). Niente suggerimenti in forte accelerazione, in frenata o con la frizione premuta. */
+(function(){const sr=$('sring');if(!sr)return;const el=document.createElement('div');el.id='gearH';el.hidden=true;el.innerHTML='<small></small><b></b>';sr.appendChild(el);
+  let G=load('passat-gears',null);if(!G||G.length<5)G=[8.3,15.5,24.5,34,43,51];
+  let hist=[],cand='',candT=0,shown='',offT=0,saveT=0;
+  el.addEventListener('click',e=>{e.stopPropagation();car.gearSnd=!car.gearSnd;store('passat-car',car);el.title=car.gearSnd?'suono sì':'suono no';draw(true)});
+  function gearOf(r){let bi=-1,bd=1;G.forEach((g,i)=>{const d=Math.abs(r-g)/g;if(d<bd){bd=d;bi=i}});return bd<.09?bi:-1}
+  function draw(force){const now=Date.now(),on=obdFresh(),v=obdV||{};
+    const kmh=on&&v.kmh!=null?v.kmh:null,rpm=on?v.rpm:null;
+    if(kmh!=null)hist.push([now,kmh]);hist=hist.filter(h=>now-h[0]<2500);
+    const a=hist.length>1?(hist[hist.length-1][1]-hist[0][1])/3.6/Math.max(.5,(now-hist[0][0])/1000):0;
+    let want='';
+    if(kmh!=null&&rpm>700&&kmh>=12){const r=kmh/(rpm/1000),gi=gearOf(r);
+      if(gi>=0){// impara il rapporto (solo con andatura costante)
+        if(Math.abs(a)<.4&&v.load>8){G[gi]+= (r-G[gi])*.02;if(now-saveT>60000){saveT=now;store('passat-gears',G.map(x=>Math.round(x*100)/100))}}
+        const calm=a<1.2&&a>-1.2&&!(v.load>75);
+        if(calm&&rpm>2000&&gi<G.length-1&&rpm*G[gi]/G[gi+1]>=1300)want='up'+gi;
+        else if(calm&&rpm<1200&&gi>0&&(v.load==null||v.load>=25))want='dn'+gi}}
+    if(want!==cand){cand=want;candT=now}
+    if(want&&now-candT>1500&&shown!==want){shown=want;const up=want[0]==='u',gi=+want.slice(2);
+      el.className=up?'':'dn';el.querySelector('small').textContent='in '+(gi+1)+'ª'+(car.gearSnd?' ♪':'');el.querySelector('b').textContent=(up?'↑':'↓')+(up?gi+2:gi);el.hidden=false;
+      if(car.gearSnd)try{beep('gear')}catch(e){}}
+    if(!want&&shown&&now-candT>1000){shown='';el.hidden=true}
+    if(force&&shown){el.querySelector('small').textContent=el.querySelector('small').textContent.replace(' ♪','')+(car.gearSnd?' ♪':'')}}
+  setInterval(draw,300);window.__gear=()=>({shown:el.hidden?'':el.textContent,G:G.slice()});})();
 }
 </script>
 </body>

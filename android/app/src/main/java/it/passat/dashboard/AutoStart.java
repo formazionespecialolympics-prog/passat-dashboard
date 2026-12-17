@@ -14,7 +14,7 @@ public class AutoStart extends BroadcastReceiver {
     static long last = 0;
 
     static void launch(Context c, String why) {
-        if (!on(c)) return;
+        if (!on(c) || MainActivity.fg || MainActivity.askingNow) return; // già aperta, o Android sta chiedendo un permesso
         long now = System.currentTimeMillis();
         if (now - last < 5000) return;
         last = now;

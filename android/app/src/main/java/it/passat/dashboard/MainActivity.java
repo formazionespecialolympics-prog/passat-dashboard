@@ -478,11 +478,11 @@ public class MainActivity extends Activity {
 
     boolean has(String p) { return Build.VERSION.SDK_INT < 23 || checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
     boolean asking = false;
-    void ask(String[] p, int code) { if (Build.VERSION.SDK_INT >= 23) { asking = true; requestPermissions(p, code); } }
+    void ask(String[] p, int code) { if (Build.VERSION.SDK_INT >= 23) { asking = true; askingNow = true; requestPermissions(p, code); } }
 
     @Override
     public void onRequestPermissionsResult(int code, String[] p, int[] res) {
-        asking = false;
+        asking = false; askingNow = false;
         startGps();
         if (pendingCam != null) {
             if (has(Manifest.permission.CAMERA)) pendingCam.grant(pendingCam.getResources()); else pendingCam.deny();
@@ -507,16 +507,16 @@ public class MainActivity extends Activity {
     @Override protected void onStart() { super.onStart(); if (offlineShown && online()) { offlineShown = false; web.loadUrl(URL); } }
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i != null && "android.hardware.usb.action.USB_DEVICE_ATTACHED".equals(i.getAction())) usbAttached = true; }
-    volatile boolean resumed = false; volatile long screenOffAt = 0;
+    volatile boolean resumed = false; volatile long screenOffAt = 0; static volatile boolean fg = false, askingNow = false;
     int permTries = 0;
     @Override protected void onResume() {
-        super.onResume(); resumed = true; web.onResume();
+        super.onResume(); resumed = true; fg = true; web.onResume();
         // v12: se una finestra dei permessi si è persa (posizione, camera, memoria), la si richiede ancora (al massimo 3 volte)
         if (!asking && permTries < 3 && Build.VERSION.SDK_INT >= 23 && (!has(Manifest.permission.ACCESS_FINE_LOCATION) || !has(Manifest.permission.CAMERA) || !has(Manifest.permission.READ_EXTERNAL_STORAGE))) {
             permTries++;
             web_post(new Runnable() { public void run() { if (!asking && resumed) ask(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.CAMERA, Manifest.permission.READ_EXTERNAL_STORAGE}, 0); } }, 1500);
         }
     }
-    @Override protected void onPause() { resumed = false; web.onPause(); super.onPause(); }
+    @Override protected void onPause() { resumed = false; fg = false; web.onPause(); super.onPause(); }
     @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
 }

@@ -30,7 +30,7 @@ public class Detector {
     volatile float cx = .5f, cy = .5f;
     volatile JSONArray full = new JSONArray(), crop = new JSONArray();
     volatile long fullAt = 0, cropAt = 0; volatile int ms = 0, runs = 0, srcW = 0, srcH = 0;
-    long lastSeq = -1; int pass = 0;
+    long lastSeq = -1; int pass = 0; volatile int seen = 0;
     ByteBuffer inBuf; int[] px = new int[IN * IN];
 
     Detector(Context c, DvrCam d) { ctx = c; dvr = d; }
@@ -56,7 +56,7 @@ public class Detector {
         if (th == null || !th.isAlive()) { th = new Thread(new Runnable() { public void run() { loop(); } }, "det"); th.setPriority(Thread.NORM_PRIORITY - 1); th.start(); }
         try {
             JSONObject o = new JSONObject(); long now = System.currentTimeMillis();
-            o.put("ok", true); o.put("ms", ms); o.put("runs", runs); o.put("w", srcW); o.put("h", srcH);
+            o.put("ok", true); o.put("err", err); o.put("seen", seen); o.put("ms", ms); o.put("runs", runs); o.put("w", srcW); o.put("h", srcH);
             o.put("full", full); o.put("fullAge", fullAt == 0 ? 99999 : now - fullAt);
             o.put("crop", crop); o.put("cropAge", cropAt == 0 ? 99999 : now - cropAt);
             return o.toString();
@@ -68,8 +68,8 @@ public class Detector {
             byte[] j; long s;
             synchronized (dvr.lock) { j = dvr.latest; s = dvr.seq; }
             if (j == null || s == lastSeq) { try { Thread.sleep(15); } catch (InterruptedException e) { break; } continue; }
-            lastSeq = s;
-            try { run(j); } catch (Throwable t) { err = String.valueOf(t); try { Thread.sleep(200); } catch (InterruptedException e) { break; } }
+            lastSeq = s; seen++;
+            try { run(j); } catch (Throwable t) { java.io.StringWriter sw = new java.io.StringWriter(); t.printStackTrace(new java.io.PrintWriter(sw)); err = sw.toString().substring(0, Math.min(600, sw.toString().length())); try { Thread.sleep(200); } catch (InterruptedException e) { break; } }
         }
         th = null;
     }
@@ -78,10 +78,10 @@ public class Detector {
         long t0 = System.currentTimeMillis();
         BitmapFactory.Options b0 = new BitmapFactory.Options(); b0.inJustDecodeBounds = true;
         BitmapFactory.decodeByteArray(j, 0, j.length, b0);
-        int W = b0.outWidth, H = b0.outHeight; if (W <= 0 || H <= 0) return;
+        int W = b0.outWidth, H = b0.outHeight; if (W <= 0 || H <= 0) { err = "dimensioni immagine non lette"; return; }
         boolean isCrop = (pass++ % 2) == 1;
         BitmapFactory.Options op = new BitmapFactory.Options(); op.inSampleSize = isCrop ? 1 : (W >= 1000 ? 2 : 1); op.inPreferredConfig = Bitmap.Config.ARGB_8888;
-        Bitmap b = BitmapFactory.decodeByteArray(j, 0, j.length, op); if (b == null) return;
+        Bitmap b = BitmapFactory.decodeByteArray(j, 0, j.length, op); if (b == null) { err = "immagine non decodificata"; return; }
         float sc = (float) W / b.getWidth();
         int ox = 0, oy = 0, rw = b.getWidth(), rh = b.getHeight();
         if (isCrop) { // riquadro centrale ingrandito: oggetti lontani e piccoli

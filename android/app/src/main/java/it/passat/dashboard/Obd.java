@@ -39,8 +39,15 @@ public class Obd {
     boolean[] sup = new boolean[0x61]; boolean supKnown = false;
     static boolean fake = false;
     final Object kickLock = new Object(); int fails = 0; volatile boolean userOff = false;
+    /** v14: ogni collegamento ha il suo numero: un vecchio tentativo rimasto appeso non può più andare avanti insieme al nuovo. */
+    volatile int gen = 0;
+    /** v14: socket che sta provando a collegarsi (s.connect() blocca): si chiude per interromperlo subito. */
+    volatile BluetoothSocket pending;
+    /** v14: messaggio chiaro per Alfonso, quando si riprova, quanti tentativi. */
+    volatile String hint = ""; volatile long retryAt = 0; volatile int tries = 0;
+    boolean alive(int g) { return run && g == gen; }
     /** v12: riprova subito (stereo riacceso, Bluetooth tornato) invece di aspettare. */
-    void kick() { synchronized (kickLock) { kickLock.notifyAll(); } if ("spento".equals(state) && !userOff) { String a = prefs.getString("addr", ""); if (!a.isEmpty()) connect(a); } }
+    void kick() { retryAt = 0; synchronized (kickLock) { kickLock.notifyAll(); } if ("spento".equals(state) && !userOff) { String a = prefs.getString("addr", ""); if (!a.isEmpty()) connect(a); } }
 
     Obd(Context c) { ctx = c; prefs = c.getSharedPreferences("obd", 0); }
 
@@ -68,20 +75,26 @@ public class Obd {
     }
 
     synchronized String connect(final String addr) {
-        disconnect();
         userOff = false;
-        devAddr = addr; run = true; state = "connessione";
+        // v14: se sta già lavorando sullo stesso adattatore non lo ricomincia da capo (la pagina e l'app lo chiedevano entrambe all'avvio)
+        if (run && addr.equals(devAddr) && th != null && th.isAlive()) { kick(); return "ok"; }
+        disconnect();
+        devAddr = addr; run = true; state = "connessione"; hint = ""; tries = 0; fails = 0; retryAt = 0;
         prefs.edit().putString("addr", addr).apply();
-        th = new Thread(new Runnable() { public void run() { loop(); } }, "obd");
+        final int g = ++gen;
+        th = new Thread(new Runnable() { public void run() { loop(g); } }, "obd");
         th.start();
         return "ok";
     }
 
     synchronized void disconnect() {
-        run = false;
+        run = false; gen++;
+        BluetoothSocket p = pending; pending = null;
+        if (p != null) try { p.close(); } catch (Exception e) { }
         if (link != null) try { link.close(); } catch (Exception e) { }
         if (th != null) th.interrupt();
-        th = null; link = null; state = "spento";
+        synchronized (kickLock) { kickLock.notifyAll(); }
+        th = null; link = null; state = "spento"; hint = ""; retryAt = 0;
     }
 
     void readDtc() { wantDtc = true; }
@@ -96,6 +109,7 @@ public class Obd {
             o.put("resp", r);
             o.put("dtc", dtc); o.put("pend", dtcPend); o.put("mil", mil); o.put("dtcAt", dtcAt); o.put("clear", clearRes);
             o.put("busy", wantDtc || wantClear);
+            o.put("hint", hint); o.put("retryAt", retryAt); o.put("tries", tries);
             o.put("now", System.currentTimeMillis());
             JSONArray l = new JSONArray(); synchronized (log) { for (String s : log) l.put(s); } o.put("log", l);
             return o.toString();
@@ -103,27 +117,44 @@ public class Obd {
     }
 
     // ---------- collegamento ----------
-    Link open(String addr) throws Exception {
-        if ("FAKE".equals(addr)) { devName = "OBDII (finto)"; return new FakeElm(); }
+    /** Messaggio d'errore "parlante" per lo stereo. */
+    static class Why extends Exception { Why(String m) { super(m); } }
+
+    Link open(String addr, int g) throws Exception {
+        if (addr.startsWith("FAKE")) { devName = "OBDII (finto)"; return new FakeElm(addr.equals("FAKE2")); }
         BluetoothAdapter ad = BluetoothAdapter.getDefaultAdapter();
-        if (ad == null) throw new Exception("Bluetooth assente");
-        if (!ad.isEnabled()) throw new Exception("Bluetooth spento");
+        if (ad == null) throw new Why("Lo stereo non ha il Bluetooth (o è bloccato).");
+        if (!ad.isEnabled()) throw new Why("Il Bluetooth dello stereo è spento: accendilo e mi ricollego da solo.");
         BluetoothDevice d = ad.getRemoteDevice(addr);
         devName = d.getName() == null ? addr : d.getName();
+        boolean bonded = false; try { bonded = d.getBondState() == BluetoothDevice.BOND_BONDED; } catch (Exception e) { }
+        if (!bonded) L("attenzione: adattatore non associato");
         try { ad.cancelDiscovery(); } catch (Exception e) { }
+        // v14: prova per primo il modo che ha funzionato l'ultima volta (gli ELM327 cinesi spesso vogliono il 2 o il 3)
+        int first = prefs.getInt("meth", 0);
+        int[] order = first == 1 ? new int[]{1, 2, 0} : first == 2 ? new int[]{2, 1, 0} : new int[]{0, 1, 2};
         Exception last = null;
-        for (int m = 0; m < 3 && run; m++) {
+        for (int m : order) {
+            if (!alive(g)) break;
             BluetoothSocket s = null;
             try {
                 if (m == 0) s = d.createRfcommSocketToServiceRecord(SPP);
                 else if (m == 1) s = d.createInsecureRfcommSocketToServiceRecord(SPP);
                 else s = (BluetoothSocket) d.getClass().getMethod("createRfcommSocket", int.class).invoke(d, 1);
+                pending = s;
                 s.connect();
-                L("collegato (metodo " + (m + 1) + ")");
+                pending = null;
+                if (!alive(g)) { try { s.close(); } catch (Exception x) { } break; }
+                L("collegato (modo " + (m + 1) + ")");
+                if (m != first) prefs.edit().putInt("meth", m).apply();
                 return new SockLink(s);
-            } catch (Exception e) { last = e; L("tentativo " + (m + 1) + " fallito: " + e.getMessage()); try { if (s != null) s.close(); } catch (Exception x) { } Thread.sleep(400); }
+            } catch (Exception e) { pending = null; last = e; L("modo " + (m + 1) + " fallito: " + e.getMessage()); try { if (s != null) s.close(); } catch (Exception x) { } Thread.sleep(500); }
         }
-        throw last == null ? new Exception("interrotto") : last;
+        if (!alive(g)) throw new InterruptedException();
+        String m = last == null ? "" : String.valueOf(last.getMessage()).toLowerCase();
+        if (!bonded) throw new Why("L'adattatore non è associato: associalo nelle impostazioni Bluetooth (PIN 1234 oppure 0000).");
+        if (m.contains("refused") || m.contains("busy") || m.contains("resource")) throw new Why("L'adattatore è occupato: forse è collegato al telefono o a un'altra app (Torque, Car Scanner). Chiudila e mi ricollego.");
+        throw new Why("L'adattatore non risponde: controlla che sia ben inserito nella presa OBD sotto il volante (lucina accesa). Se è collegato al telefono, scollegalo.");
     }
 
     static class SockLink implements Link {
@@ -168,29 +199,67 @@ public class Obd {
 
     boolean has(String cmd) { if (!supKnown) return true; int pid = Integer.parseInt(cmd.substring(2), 16); return pid < sup.length && sup[pid]; }
 
-    void loop() {
-        while (run) {
+    /** Attese tra un tentativo e l'altro: all'inizio veloci, poi più distanziate (massimo 30 s). */
+    static final long[] WAIT = {2000, 3000, 5000, 8000, 12000, 20000, 30000};
+
+    void waitRetry(long ms, int g) throws InterruptedException {
+        retryAt = System.currentTimeMillis() + ms;
+        synchronized (kickLock) { long end = retryAt; while (alive(g) && retryAt != 0 && System.currentTimeMillis() < end) kickLock.wait(Math.max(1, end - System.currentTimeMillis())); }
+        retryAt = 0;
+    }
+
+    /** Il canale c'è ma l'adattatore risponde? (ATRV legge la batteria, risponde anche a quadro spento) */
+    boolean elmAlive() throws Exception { String v = q("ATRV", 1500); return v.length() > 0 && !v.contains("TIMEOUT"); }
+
+    void loop(final int g) {
+        while (alive(g)) {
+            String phase = "bt";
             try {
-                state = "connessione"; L("collegamento a " + devAddr);
-                link = open(devAddr);
-                state = "inizializzazione";
-                String z = q("ATZ", 2500); elm = z.replace("\n", " ").trim(); L("ATZ → " + elm);
-                for (String c : new String[]{"ATE0", "ATL0", "ATS1", "ATH0", "ATAT1", "ATSP0"}) q(c, 1500);
-                state = "ricerca protocollo";
-                String r = q("0100", 12000); L("0100 → " + r.replace("\n", " "));
-                if (!r.contains("41 00")) {
-                    if (r.contains("UNABLE") || r.contains("NO DATA") || r.contains("ERROR") || r.contains("TIMEOUT")) throw new Exception("la centralina non risponde (" + r.replace("\n", " ") + "): accendi il quadro o il motore");
-                    throw new Exception("risposta inattesa: " + r);
+                tries++;
+                state = "connessione"; L("collegamento a " + devAddr + " (tentativo " + tries + ")");
+                if (tries > 1 && hint.isEmpty()) hint = "Mi ricollego all'adattatore…";
+                link = open(devAddr, g);
+                phase = "init";
+                state = "inizializzazione"; hint = "Adattatore trovato, lo preparo…";
+                String z = q("ATZ", 3000);
+                if (z.length() == 0 || z.contains("TIMEOUT")) { Thread.sleep(800); z = q("ATZ", 3000); }
+                if (z.length() == 0 || z.contains("TIMEOUT")) { z = q("ATI", 2000); }
+                if (z.length() == 0 || z.contains("TIMEOUT")) throw new Why("L'adattatore si collega ma non risponde ai comandi: staccalo dalla presa OBD, aspetta 5 secondi e rimettilo.");
+                Thread.sleep(300); // gli ELM327 cinesi dopo il reset mandano ancora qualche carattere
+                elm = z.replace("\n", " ").trim(); L("ATZ → " + elm);
+                for (String c : new String[]{"ATE0", "ATL0", "ATS1", "ATH0", "ATAT1"}) q(c, 1500);
+                // v14: protocollo dell'ultima volta per primo (ATSPAx = prova quello, se non va cerca da solo)
+                String pp = prefs.getString("proto", "");
+                q(pp.matches("[1-9A-C]") ? "ATSPA" + pp : "ATSP0", 1500);
+                phase = "ecu";
+                state = "ricerca protocollo"; hint = "Cerco la centralina dell'auto…";
+                String r = q("0100", pp.isEmpty() ? 20000 : 12000); L("0100 → " + r.replace("\n", " "));
+                // v14: centralina addormentata (quadro spento): resto collegato all'adattatore e riprovo ogni 5 s, senza rifare il Bluetooth
+                int sleepN = 0;
+                while (alive(g) && !r.contains("41 00")) {
+                    boolean noEcu = r.contains("UNABLE") || r.contains("NO DATA") || r.contains("ERROR") || r.contains("TIMEOUT") || r.contains("STOPPED") || r.contains("BUS");
+                    if (!noEcu) throw new Why("Risposta strana dall'adattatore (" + r.replace("\n", " ") + "): lo riavvio.");
+                    if (!elmAlive()) { phase = "lost"; throw new Why("Connessione persa con l'adattatore: mi ricollego."); }
+                    sleepN++;
+                    state = "attesa centralina"; hint = "Adattatore collegato ✓ ma l'auto non risponde: accendi il quadro (chiave girata) o il motore.";
+                    if (sleepN == 1) L("centralina non risponde, aspetto il quadro");
+                    retryAt = System.currentTimeMillis() + 5000;
+                    synchronized (kickLock) { kickLock.wait(5000); } retryAt = 0;
+                    if (sleepN % 6 == 0) q("ATSP0", 1500); // ogni 30 s ricerca completa
+                    r = q("0100", 12000);
                 }
+                if (!alive(g)) break;
                 supported(r, 0);
                 if (sup[0x20]) supported(q("0120", 3000), 0x20);
                 if (sup[0x40]) supported(q("0140", 3000), 0x40);
                 proto = q("ATDPN", 1500).replace("\n", " ");
-                state = "connesso"; fails = 0; L("connesso, protocollo " + proto);
+                String pn = proto.replace("A", "").trim(); if (pn.matches("[1-9A-C]")) prefs.edit().putString("proto", pn).apply();
+                state = "connesso"; fails = 0; tries = 0; hint = ""; L("connesso, protocollo " + proto);
+                phase = "run";
                 String[] fast = {"010C", "010D", "0104", "010B", "0110"};
                 String[] slow = {"0105", "010F", "0133", "015E", "0142", "0146", "012F", "0101"};
-                int n = 0, miss = 0;
-                while (run) {
+                int n = 0, miss = 0, empty = 0;
+                while (alive(g)) {
                     if (wantClear) {
                         String c = q("04", 6000); clearRes = c.contains("44") ? "ok" : c; L("04 → " + c.replace("\n", " "));
                         wantClear = false; wantDtc = true;
@@ -199,36 +268,48 @@ public class Obd {
                         mil = q("0101", 3000); dtc = q("03", 6000); dtcPend = q("07", 6000); dtcAt = System.currentTimeMillis();
                         L("03 → " + dtc.replace("\n", " ")); wantDtc = false;
                     }
-                    for (String c : fast) if (has(c)) { String x = q(c, 1200); if (x.contains("TIMEOUT") || x.contains("STOPPED")) miss++; else miss = 0; }
+                    for (String c : fast) if (has(c)) {
+                        String x = q(c, 1200);
+                        if (x.equals("TIMEOUT")) empty++; else empty = 0;
+                        if (x.contains("TIMEOUT") || x.contains("STOPPED") || x.contains("NO DATA") || x.contains("UNABLE")) miss++; else miss = 0;
+                        // v14: 3 risposte vuote di fila = il Bluetooth è caduto (succede quando si avvia il motore): lo capisco in 4 s invece di 11
+                        if (empty >= 3) { if (!elmAlive()) { phase = "lost"; throw new Why("Connessione persa (capita all'avviamento del motore): mi ricollego."); } empty = 0; }
+                    }
                     String s = slow[n % slow.length];
                     if (has(s)) q(s, 1500);
                     if (n % 4 == 0) q("ATRV", 1000);
                     n++;
-                    if (miss > 8) throw new Exception("nessuna risposta dalla centralina");
+                    if (miss > 8) { phase = "ecuoff"; throw new Why(elmAlive() ? "L'auto ha smesso di rispondere (motore spento?): aspetto che riparta." : "Connessione persa con l'adattatore: mi ricollego."); }
                     Thread.sleep(60);
                 }
             } catch (InterruptedException e) {
                 break;
             } catch (Exception e) {
-                if (!run) break;
-                state = "errore: " + e.getMessage(); L(state);
+                if (!alive(g)) break;
+                String msg = e instanceof Why ? e.getMessage() : phase.equals("bt") ? "L'adattatore non risponde: controlla che sia inserito nella presa OBD (lucina accesa)." : "Connessione persa con l'adattatore: mi ricollego.";
+                state = "errore: " + msg; hint = msg; L("errore (" + phase + "): " + e.getMessage());
                 if (link != null) try { link.close(); } catch (Exception x) { }
                 link = null;
-                fails++; long wait = Math.min(30000, 4000L * fails); // riprova sempre, sempre più distanziato (massimo 30 s)
-                try { synchronized (kickLock) { kickLock.wait(wait); } } catch (InterruptedException x) { break; }
+                // dopo una caduta in marcia si riprova subito; altrimenti attese crescenti
+                long wait = phase.equals("lost") || phase.equals("ecuoff") || phase.equals("run") ? 1500 : WAIT[Math.min(fails, WAIT.length - 1)];
+                fails++;
+                try { waitRetry(wait, g); } catch (InterruptedException x) { break; }
             }
         }
-        if (link != null) try { link.close(); } catch (Exception x) { }
+        if (g == gen && link != null) try { link.close(); } catch (Exception x) { }
     }
 
     /** Simulatore ELM327 per la prova sull'emulatore (che non ha il Bluetooth). Solo con BuildConfig.FAKE. */
     static class FakeElm implements Link {
         final long t0 = System.currentTimeMillis(); boolean cleared = false;
+        /** FAKE2: centralina che dorme per i primi 8 s (quadro spento) */
+        final boolean sleepy; FakeElm(boolean sleepy) { this.sleepy = sleepy; }
         static String h2(int v) { return String.format("%02X", v & 0xFF); }
         public String xfer(String c, long to) throws Exception {
             Thread.sleep(c.equals("0100") ? 600 : 15);
             double s = (System.currentTimeMillis() - t0) / 1000.0;
             if (c.equals("ATZ")) return "\r\rELM327 v1.5\r\r";
+            if (sleepy && s < 8 && c.startsWith("01")) return "SEARCHING...\rUNABLE TO CONNECT\r\r";
             if (c.equals("ATDPN")) return "A6\r\r";
             if (c.equals("ATRV")) return String.format(java.util.Locale.US, "%.1fV\r\r", 14.1 + 0.1 * Math.sin(s / 5));
             if (c.startsWith("AT")) return "OK\r\r";

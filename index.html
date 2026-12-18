@@ -484,6 +484,7 @@ body.sun #obd{background:linear-gradient(180deg,#e9eef3,#d8e0e8)}
 .obt button.on{background:rgba(79,178,255,.16);color:var(--ink);box-shadow:inset 0 -3px 0 var(--blue)}
 body.sun .obt button{background:none}body.sun .obt button.on{background:#e3eefb;color:#00408a}
 .obst{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--dim);max-width:250px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#obHint{display:flex;align-items:center;gap:14px;margin:8px 12px 0;padding:12px 16px;border-radius:12px;background:rgba(255,176,32,.12);border-left:5px solid #ffb020;color:#fff}#obHint[hidden]{display:none}#obHint>div{flex:1;min-width:0}#obHint b{display:block;font-size:18px;font-weight:600;line-height:1.3}#obHint small{display:block;margin-top:3px;font-size:14px;color:#ffcf73}#obHint.err{background:rgba(255,43,28,.12);border-left-color:#ff2b1c}#obHint.err small{color:#ff9a90}#obRetry{flex:none;padding:12px 18px;font-size:16px;border-radius:10px;border:1px solid #ffb020;background:transparent;color:#ffcf73;font-weight:600}
 .obst i{width:10px;height:10px;border-radius:50%;background:#5b6876;flex:none}.obst.on i{background:#3ddc84;box-shadow:0 0 8px #3ddc84}.obst.wait i{background:#ffb020;animation:pulse 1s infinite}.obst.err i{background:#ff2b1c}
 .obh>button{min-height:50px;padding:0 16px;border-radius:12px;border:1px solid var(--edge);background:rgba(255,255,255,.06);color:var(--ink);font:600 15px Inter,sans-serif;white-space:nowrap}
 #obConn{border-color:var(--blue)}
@@ -1327,6 +1328,7 @@ body.tes.t3.dk .side.open #tabbar button[aria-selected=true]{color:#fff!importan
     <button type="button" id="obConn">Collega</button>
     <button type="button" id="obClose">✕ Chiudi</button>
   </header>
+  <div id="obHint" hidden><div><b id="obHintT"></b><small id="obHintW"></small></div><button type="button" id="obRetry">Riprova ora</button></div>
   <div class="obp on" id="ob-mot">
     <div class="obg" id="obGauges"></div>
     <div id="obWarn"></div>
@@ -1407,7 +1409,7 @@ body.tes.t3.dk .side.open #tabbar button[aria-selected=true]{color:#fff!importan
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.3';
+var PAGE_VER='4.4';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -3126,13 +3128,18 @@ function obdWarnings(v){const W=[];const mv=(v.kmh||speed)>5;
   return W}
 function obdRender(){const st=obdSt,v=obdV,on=obdFresh(),s=st?st.state:'spento';
   $('obSt').className='obst '+(on?'on':/errore/.test(s)?'err':s==='spento'?'off':'wait');
-  $('obStT').textContent=!hasObd()?'serve l\'app Passat B6':on?'collegato · '+(st.dev||'ELM327'):s==='spento'?'non collegato':s;
+  const OBS={'connessione':'collegamento…','inizializzazione':'preparo l\'adattatore…','ricerca protocollo':'cerco l\'auto…','attesa centralina':'aspetto il quadro acceso'};
+  $('obStT').textContent=!hasObd()?'serve l\'app Passat B6':on?'collegato · '+(st.dev||'ELM327'):s==='spento'?'non collegato':OBS[s]||(/errore/.test(s)?'non collegato, riprovo':s);
+  // v4.4: messaggio chiaro sul perché non si collega, conto alla rovescia e «Riprova ora»
+  {const H=$('obHint'),hi=hasObd()&&!on&&st&&s!=='spento'&&st.hint;if(H){H.hidden=!hi;if(hi){H.className=/errore/.test(s)?'err':'';$('obHintT').textContent=st.hint;
+    const w=st.retryAt&&st.now?Math.max(0,Math.ceil((st.retryAt-st.now)/1000)):0;$('obHintW').textContent=w?(s==='attesa centralina'?'riprovo tra '+w+' s, da solo':'riprovo da solo tra '+w+' s'+(st.tries>1?' (tentativo '+st.tries+')':'')):st.tries>1?'tentativo '+st.tries+'…':'';
+    $('obRetry').hidden=!w}}}
   $('obConn').textContent=st&&s!=='spento'?'Scollega':'Collega';
   if(obdOpen){
     OG.forEach(([k,n,u,mn,mx,wr])=>{const el=$('og-'+k);if(!el)return;const x=v[k];el.querySelector('b').textContent=x==null?'—':k==='boost'?n1(x,2):k==='volt'?n1(x,1):x;
       el.querySelector('.f').setAttribute('stroke-dasharray',x==null?'0 100':Math.max(1,Math.min(100,(x-mn)/(mx-mn)*100)).toFixed(1)+' 100');
       el.classList.toggle('hot',x!=null&&wr!=null&&x>=wr);el.classList.toggle('cold',k==='cool'&&x!=null&&x<60)});
-    const W=on?obdWarnings(v):[];setH($('obWarn'),(W.length?W:[[on?'ok':'info',on?'Tutto regolare':'Collega l\'adattatore OBD per vedere i dati del motore']]).map(w=>`<div class="obw ${w[0]}">${w[1]}</div>`).join(''));
+    const W=on?obdWarnings(v):[];setH($('obWarn'),(W.length?W:[[on?'ok':'info',on?'Tutto regolare':st&&st.hint?'I dati del motore compaiono appena l\'adattatore risponde':'Collega l\'adattatore OBD per vedere i dati del motore']]).map(w=>`<div class="obw ${w[0]}">${w[1]}</div>`).join(''));
     // consumo
     const sp=v.kmh!=null?v.kmh:speed;
     if(v.lph!=null){if(sp>3){const l=Math.min(40,v.lph/sp*100);$('ocI').textContent=n1(l);$('ocIU').textContent='l/100 km';$('ocIB').style.width=Math.min(100,l/20*100)+'%'}else{$('ocI').textContent=n1(v.lph);$('ocIU').textContent='l/h da fermo';$('ocIB').style.width='0'}}else{$('ocI').textContent='—'}
@@ -3188,6 +3195,7 @@ $('obConn').addEventListener('click',()=>{if(!hasObd()){$('obStT').textContent='
   if(obdSt&&obdSt.state!=='spento'){PassatApp.obdDisconnect();setTimeout(obdPoll,200)}else obdPick()});
 $('obPkList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;PassatApp.obdConnect(b.dataset.a);store('passat-obd-addr',b.dataset.a);$('obPick').hidden=true;setTimeout(obdPoll,300)});
 $('obPkX').addEventListener('click',()=>{$('obPick').hidden=true});
+$('obRetry').addEventListener('click',()=>{try{if(PassatApp.obdRetry)PassatApp.obdRetry();else{const a=load('passat-obd-addr',null);if(a)PassatApp.obdConnect(a)}}catch(e){}setTimeout(obdPoll,300)});
 $('obBt').addEventListener('click',()=>{try{PassatApp.openBtSettings()}catch(e){}});
 $('odRead').addEventListener('click',()=>{try{PassatApp.obdReadDtc();setTimeout(obdPoll,200)}catch(e){}});
 $('odClear').addEventListener('click',()=>{if(!confirmClear){confirmClear=true;$('odClear').textContent='Tocca ancora per confermare';setTimeout(()=>{confirmClear=false;$('odClear').textContent='Cancella errori'},4000);return}

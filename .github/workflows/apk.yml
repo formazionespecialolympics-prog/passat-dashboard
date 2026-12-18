@@ -30,3 +30,7 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk passat-dashboard.apk
           gh release view app >/dev/null 2>&1 || gh release create app --title "App per lo stereo" --notes "APK che apre la dashboard a schermo intero."
           gh release upload app passat-dashboard.apk --clobber
+          # copia con la versione nel nome (es. passat-dashboard-app14.apk), il link fisso resta uguale
+          V=$(grep -oE 'versionCode [0-9]+' android/app/build.gradle | grep -oE '[0-9]+')
+          cp passat-dashboard.apk passat-dashboard-app$V.apk
+          gh release upload app passat-dashboard-app$V.apk --clobber

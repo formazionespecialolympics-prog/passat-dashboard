@@ -1409,7 +1409,7 @@ body.tes.t3.dk .side.open #tabbar button[aria-selected=true]{color:#fff!importan
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.4';
+var PAGE_VER='4.5';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -2430,7 +2430,7 @@ function roadFrame(ts){
   X.beginPath();for(let i=0;i<=steps;i++){const t=T0+(1.15-T0)*i/steps;X[i?'lineTo':'moveTo'](xw(RLL-.75,t),y(t))}for(let i=steps;i>=0;i--){const t=T0+(1.15-T0)*i/steps;X.lineTo(xw(RLR+.75+SH,t),y(t))}X.closePath();
   g=X.createLinearGradient(0,H0,0,H1);g.addColorStop(0,mix(mix('#0d1013','#7b8188',dayK),'#20262c',rain?.5:0));g.addColorStop(1,mix(mix('#15191d','#4d535a',dayK),'#14181c',rain?.5:0));X.fillStyle=g;X.fill();
   if(rain&&!lite){X.fillStyle='rgba(200,215,230,.06)';for(let i=0;i<8;i++){const lx=-1.6+i*.5,t=.25+((i*.37+phase/14)%1)*.8;X.beginPath();X.ellipse(xw(lx,t),y(t),14*t,1.6*t,0,0,7);X.fill()}}
-  /* v4.4: la strada scorre alla velocità vera (1 unità della scena = 0,86 m, come per le auto davanti), velocità addolcita tra un dato GPS e l'altro, ferma sotto 3 km/h (tremolio del GPS da fermo); giro a 1400 = multiplo di tutti i motivi (linee 14, paletti 8, tappeto, scie): niente salti */
+  /* v4.5: la strada scorre alla velocità vera (1 unità della scena = 0,86 m, come per le auto davanti), velocità addolcita tra un dato GPS e l'altro, ferma sotto 3 km/h (tremolio del GPS da fermo); giro a 1400 = multiplo di tutti i motivi (linee 14, paletti 8, tappeto, scie): niente salti */
   vS+=(Math.max(speed,0)-vS)*Math.min(1,dt*2.5);if(speed<1&&vS<1)vS=0;const v=vS<3?0:vS;phase=(phase+v/3.6*dt/.86)%1400;
   // corsia: la Passat si sposta, le linee restano sulla strada
   const off=lanes&&lanes.off!=null?Math.max(-.6,Math.min(.6,lanes.off)):0;

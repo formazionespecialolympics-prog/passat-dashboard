@@ -415,6 +415,17 @@ section,#gauge,button,#apps a,.kv{transition:background-color .4s,border-color .
 .warc{width:100%;height:36px}.warc .wa{fill:none;stroke:#ffb020;stroke-width:1.6;stroke-dasharray:3 3;opacity:.7}.warc .wh{stroke:var(--edge);stroke-width:1.5}
 #wSunDot{fill:#ffc23d;filter:drop-shadow(0 0 4px #ffb020)}#wSunDot.nt{fill:#7f8b99;filter:none}
 .wsr{display:flex;justify-content:space-between;gap:4px;font-size:11px;color:var(--dim);flex-wrap:wrap}.wsr b{color:var(--ink);font-size:13px}
+#wRoad{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:4px 0 2px}
+#wRoad .rwnone{grid-column:1/-1;font-size:14px;color:var(--mut,#8a97a6);padding:6px 4px}
+.rwp{display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:4px 4px 6px;background:rgba(255,255,255,.04);position:relative}
+.rwp span{font-size:13px;font-weight:700;opacity:.8}.rwp .wi{width:40px;height:40px}.rwp i{font-style:normal;height:40px;line-height:40px}
+.rwp b{font-size:14px;text-align:center;line-height:1.1}.rwp small{font-size:12px;opacity:.7}
+.rwp.rain{border-color:rgba(79,178,255,.6);background:rgba(79,178,255,.14);color:#9fd3ff}
+.rwp.snow,.rwp.fog{border-color:rgba(255,176,32,.6);background:rgba(255,176,32,.12);color:#ffc860}
+.rwp.hit{border-width:2px;border-color:#ff4d3d;box-shadow:0 0 0 2px rgba(255,77,61,.25)}
+.rwp:not(:first-child)::before{content:'';position:absolute;left:-6px;top:50%;width:6px;height:2px;background:rgba(255,255,255,.25)}
+body.v4 .rwp b{font-size:16px}body.v4 .rwp span{font-size:15px}
+body.sun .rwp{background:#fff;color:var(--ink);border-color:#bfcad6}body.sun .rwp.rain{color:#0050a8;background:#e6f2ff}body.sun .rwp.snow,body.sun .rwp.fog{color:#8a5200;background:#fff4e0}body.sun .rwp.hit{border-color:#d11d10}
 #wAlerts{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:4px 6px;margin:6px 0 2px}
 .walert{display:flex;align-items:center;gap:10px;border-radius:12px;padding:4px 12px;font-size:14px;font-weight:600;border:1px solid;animation:wIn .4s ease-out}
 .walert i{font-style:normal;font-size:18px;width:22px;text-align:center}
@@ -1103,6 +1114,8 @@ body.tes.t3 #places{grid-template-columns:1fr!important}body.tes.t3 #luoghi .btn
           <div class="wcard wsun"><svg viewBox="0 0 100 52" class="warc" aria-hidden="true"><path d="M6 48 A44 44 0 0 1 94 48" class="wa"/><path d="M2 48 H98" class="wh"/><circle id="wSunDot" r="5" cx="6" cy="48"/></svg><div class="wsr"><span>alba <b id="sunr">—</b></span><span>tramonto <b id="suns">—</b></span><span>umidità <b id="hum">—</b></span></div></div>
         </div>
         <div id="wAlerts"></div>
+        <div class="wsec">Sulla strada davanti</div>
+        <div id="wRoad"></div>
         <div class="wsec">Prossime 12 ore</div>
         <div id="wHours"><div id="hours"></div><svg id="wCurve" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"></svg><div id="wRain"></div></div>
         <div class="wsec">Prossimi giorni</div>
@@ -1353,7 +1366,7 @@ body.tes.t3 #places{grid-template-columns:1fr!important}body.tes.t3 #luoghi .btn
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.1';
+var PAGE_VER='4.2';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -2738,20 +2751,49 @@ function renderWxAlerts(){const A=wxAlerts.slice();if(wxAhead)A.push(wxAhead);
   const ic={ice:'❄',bad:'⚡',rain:'☂',fog:'≋',wind:'➶',ahead:'➜',ok:'✓'};
   if(!A.length)A.push(['ok','Nessun avviso nelle prossime 6 ore']);
   $('wAlerts').innerHTML=A.map(a=>`<div class="walert ${a[0]}"><i>${ic[a[0]]||'!'}</i><span>${a[1]}</span></div>`).join('')}
-// meteo più avanti nella direzione di marcia (circa 30 km)
-async function wxAheadCheck(lat,lon){
-  wxAhead=null;
-  if(typeof prevHd!=='number'||speed<30){renderWxAlerts();return}
-  const D=30,k=Math.PI/180,br=prevHd*k,la=lat*k,d=D/6371,la2=Math.asin(Math.sin(la)*Math.cos(d)+Math.cos(la)*Math.sin(d)*Math.cos(br)),lo2=lon*k+Math.atan2(Math.sin(br)*Math.sin(d)*Math.cos(la),Math.cos(d)-Math.sin(la)*Math.sin(la2));
-  try{const j=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${(la2/k).toFixed(3)}&longitude=${(lo2/k).toFixed(3)}&hourly=precipitation_probability,weather_code,wind_gusts_10m&forecast_days=1&timezone=auto`)).json(),h=j.hourly;
-    const eta=Math.round(D/Math.max(speed,30)*60),nowStr=new Date().toISOString().slice(0,13);let i=h.time.findIndex(x=>x.slice(0,13)>=nowStr);if(i<0)i=0;
-    const ks=[i,i+1].filter(x=>x<h.time.length),dir=DIRS[Math.round(prevHd/45)%8].toLowerCase();
-    const rn=ks.find(x=>h.precipitation_probability[x]>=50||h.weather_code[x]>=61),sn=ks.find(x=>wxKind(h.weather_code[x])==='snow'),gs=ks.find(x=>h.wind_gusts_10m&&h.wind_gusts_10m[x]>=50);
-    if(sn!=null)wxAhead=['ahead',`Più avanti verso ${dir} (30 km, circa ${eta} min): neve`];
-    else if(rn!=null)wxAhead=['ahead',`Più avanti verso ${dir} (30 km, circa ${eta} min): pioggia (${h.precipitation_probability[rn]}%)`];
-    else if(gs!=null)wxAhead=['ahead',`Più avanti verso ${dir} (30 km, circa ${eta} min): vento forte, raffiche ${Math.round(h.wind_gusts_10m[gs])} km/h`];
-  }catch(e){}
-  renderWxAlerts()}
+// v4.2: il vecchio controllo a 30 km è sostituito da rwCheck (più punti, all'ora in cui arrivi)
+function wxAheadCheck(){renderWxAlerts()}
+/* v4.2: allerta meteo sulla strada davanti: pioggia forte, neve, nebbia in punti a 3/10/20/35 km nella direzione di marcia, all'ora in cui ci arrivi (Open-Meteo a 15 minuti) */
+const RW_D=[0,3,10,20,35],RW_W={snow:'NEVE',rain:'PIOGGIA FORTE',fog:'NEBBIA'},RW_V={snow:'neve',rain:'pioggia forte',fog:'nebbia'};
+let rw={at:0,lat:null,lon:null,hd:null,busy:false,pts:null,hit:null,said:{},err:null};window.__rw=()=>rw;
+function rwDest(lat,lon,hd,D){const k=Math.PI/180,br=hd*k,la=lat*k,d=D/6371,la2=Math.asin(Math.sin(la)*Math.cos(d)+Math.cos(la)*Math.sin(d)*Math.cos(br)),lo2=lon*k+Math.atan2(Math.sin(br)*Math.sin(d)*Math.cos(la),Math.cos(d)-Math.sin(la)*Math.sin(la2));return [la2/k,lo2/k]}
+function rwKind(code,pr,sn,vis){ // pr e sn sono mm e cm nei 15 minuti
+  if((code>=71&&code<=77)||code===85||code===86||sn>=.1)return 'snow';
+  if(code===65||code===67||code===82||code>=95||pr>=1)return 'rain'; // ≥4 mm/h o rovescio/temporale forte
+  if(code===45||code===48||(vis!=null&&vis<1000))return 'fog';
+  return null}
+const rwKm=x=>{const d=Math.abs(x.lat-rw.lat)*111+Math.abs(x.lon-rw.lon)*111*Math.cos(x.lat*Math.PI/180);return d};
+async function rwCheck(lat,lon,hd,spd,force){
+  hd=hd==null?prevHd:hd;spd=spd==null?speed:spd;
+  if(rw.busy||typeof hd!=='number'||!isFinite(hd))return;
+  if(!force){if(spd<25)return;const moved=rw.lat==null?99:rwKm({lat,lon}),turn=rw.hd==null?180:Math.abs(((hd-rw.hd+540)%360)-180);
+    if(Date.now()-rw.at<4*60000&&moved<8&&turn<50)return}
+  rw.busy=true;rw.at=Date.now();rw.lat=lat;rw.lon=lon;rw.hd=hd;
+  const P=RW_D.map(D=>D?rwDest(lat,lon,hd,D):[lat,lon]),v=Math.max(spd,30);
+  try{let j=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${P.map(p=>p[0].toFixed(3)).join(',')}&longitude=${P.map(p=>p[1].toFixed(3)).join(',')}&minutely_15=precipitation,snowfall,weather_code,visibility&forecast_minutely_15=12&timeformat=unixtime&timezone=auto`)).json();
+    if(!Array.isArray(j))j=[j];const now=Date.now()/1000;
+    rw.pts=RW_D.map((D,n)=>{const m=j[n]&&j[n].minutely_15;if(!m||!m.time)return {D,code:null};const eta=D/v*60,t=now+eta*60;
+      let i=m.time.findIndex(x=>x+900>t);if(i<0)i=m.time.length-1;
+      const ks=[i,i+1].filter(x=>x<m.time.length),g=(a,x)=>a&&a[x]!=null?a[x]:null;let best=null,code=g(m.weather_code,i),vis=g(m.visibility,i);
+      ks.forEach(x=>{const kd=rwKind(g(m.weather_code,x),g(m.precipitation,x)||0,g(m.snowfall,x)||0,g(m.visibility,x));const r={snow:3,rain:2,fog:1};if(kd&&(!best||r[kd]>r[best])){best=kd;code=g(m.weather_code,x);vis=g(m.visibility,x)}});
+      return {D,eta:Math.round(eta),kind:best,code,vis}});
+    rw.err=null;
+    const here=rw.pts[0].kind,hit=rw.pts.find(p=>p.D>0&&p.kind&&p.kind!==here)||null;rw.hit=hit;
+    if(hit){const dir=DIRS[Math.round(hd/45)%8].toLowerCase(),dw=hit.D<=3?'tra pochi chilometri':`tra circa ${hit.D} chilometri`;
+      wxAhead=['ahead',`Sulla strada verso ${dir}: ${RW_V[hit.kind]} ${hit.D<=3?'tra pochi km':'tra '+hit.D+' km'} (circa ${Math.max(1,hit.eta)} min)`];
+      const s=rw.said[hit.kind];
+      if(!s||Date.now()-s.t>20*60000||(hit.D<s.D&&hit.D<=10&&s.D>10)){rw.said[hit.kind]={t:Date.now(),D:hit.D};
+        showSign({svg:SGN['w'+hit.kind].svg,w:RW_W[hit.kind]+' · '+(hit.D<=3?'3':hit.D)+' km',hot:1},9000,'wx');
+        try{beep('info')}catch(e){}
+        say(`Attenzione, ${RW_V[hit.kind]} sulla strada ${dw}.`+(hit.kind==='fog'?' Accendi i fendinebbia e tieni la distanza.':hit.kind==='snow'?' Rallenta e tieni la distanza.':' Rallenta e accendi gli anabbaglianti.'))}}
+    else wxAhead=null;
+  }catch(e){rw.err=String(e&&e.message||e);rw.at=Date.now()-3*60000}
+  rw.busy=false;renderWxAlerts();rwRender()}
+function rwRender(){const el=$('wRoad');if(!el)return;const P=rw.pts;
+  if(!P){el.innerHTML='<div class="rwnone">Si attiva in marcia sopra i 25 km/h: controlla pioggia forte, neve e nebbia nei prossimi 35 km.</div>';return}
+  const day=window.wxCur&&wxCur.rise&&wxCur.set?(()=>{const n=new Date().toTimeString().slice(0,5);return n>wxCur.rise.slice(11,16)&&n<wxCur.set.slice(11,16)})():true;
+  el.innerHTML=P.map(p=>`<div class="rwp ${p.kind||''}${rw.hit===p?' hit':''}"><span>${p.D?p.D+' km':'qui'}</span>${p.code==null?'<i>—</i>':wxIco(p.code,day)}<b>${p.kind?RW_V[p.kind]:p.code==null?'—':(WMO[p.code]||'—').toLowerCase()}</b><small>${p.D?(p.eta<=1?'1 min':p.eta+' min'):'adesso'}</small></div>`).join('')}
+window.__rwCheck=rwCheck;rwRender();
 // Attenua lo schermo dopo il tramonto
 function nightCheck(n){
   const m=car.night||'auto';
@@ -2864,7 +2906,7 @@ function onPos(p){
   $('alt').textContent=c.altitude!=null?Math.round(c.altitude)+' m':(wxElev!=null?Math.round(wxElev)+' m':'—');
   $('acc').textContent=Math.round(c.accuracy)+' m';
   $('gpsmsg').textContent='GPS attivo';
-  weather(cur.lat,cur.lon);road(cur,hd);town(cur);loadCams(cur);checkCams(cur,hd,v);ztl(cur);driveTick(v);showCar();if(Math.floor(car.odo)!==lastMk){lastMk=Math.floor(car.odo);showMaint()}
+  weather(cur.lat,cur.lon);rwCheck(cur.lat,cur.lon,hd,v);road(cur,hd);town(cur);loadCams(cur);checkCams(cur,hd,v);ztl(cur);driveTick(v);showCar();if(Math.floor(car.odo)!==lastMk){lastMk=Math.floor(car.odo);showMaint()}
 }
 function onErr(e){
   if(window.__nativeGps)return;
@@ -3134,6 +3176,9 @@ const SGN=(()=>{
     cam:{svg:`<svg viewBox="0 0 120 120"><rect x="6" y="6" width="108" height="108" rx="16" fill="#1f6fd1" stroke="#fff" stroke-width="5"/><rect x="26" y="44" width="56" height="34" rx="6" fill="#fff"/><path d="M82 52 L98 44 V78 L82 70 Z" fill="#fff"/><circle cx="46" cy="61" r="9" fill="#1f6fd1"/></svg>`,w:'AUTOVELOX'},
     ztl:{svg:circ('<text x="60" y="72" text-anchor="middle" font-family="Inter Tight,Arial" font-weight="900" font-size="34" fill="#111">ZTL</text>'),w:'ZTL'},
     ice:{svg:tri('<g stroke="#111" stroke-width="6" stroke-linecap="round"><path d="M60 44 V96 M38 57 L82 83 M38 83 L82 57"/><path d="M52 48 L60 56 L68 48 M52 92 L60 84 L68 92" fill="none" stroke-width="4"/></g>'),w:'GHIACCIO',hot:1},
+    wrain:{svg:tri('<path d="M34 66 Q30 50 46 48 Q50 34 64 38 Q80 34 84 50 Q94 52 90 66 Z" fill="#111"/><g stroke="#1f6fd1" stroke-width="6" stroke-linecap="round"><path d="M42 76 L37 90 M56 76 L51 94 M70 76 L65 90 M84 76 L80 88"/></g>'),w:'PIOGGIA FORTE',hot:1},
+    wsnow:{svg:tri('<path d="M34 64 Q30 48 46 46 Q50 32 64 36 Q80 32 84 48 Q94 50 90 64 Z" fill="#111"/><g fill="#111"><circle cx="42" cy="80" r="5"/><circle cx="60" cy="88" r="5"/><circle cx="78" cy="80" r="5"/><circle cx="51" cy="98" r="4"/><circle cx="69" cy="98" r="4"/></g>'),w:'NEVE',hot:1},
+    wfog:{svg:tri('<g stroke="#111" stroke-width="7" stroke-linecap="round" fill="none"><path d="M32 58 H88"/><path d="M26 74 Q40 68 54 74 T82 74 H94"/><path d="M30 90 H90"/></g>'),w:'NEBBIA',hot:1},
     gen:{svg:tri('<rect x="55" y="40" width="10" height="38" rx="4" fill="#111"/><circle cx="60" cy="92" r="6" fill="#111"/>'),w:'ATTENZIONE',hot:1},
     lim:n=>({svg:circ(`<text x="60" y="${n>99?75:78}" text-anchor="middle" font-family="Inter Tight,Arial" font-weight="900" font-size="${n>99?42:50}" fill="#111">${n}</text>`),w:'LIMITE',hot:1})
   }})();

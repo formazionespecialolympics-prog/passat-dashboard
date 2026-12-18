@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="claude:search" content="Cruscotto scuro a schermo intero per lo stereo Android di una berlina grigia. Tachimetro digitale grande, limite di velocità della strada con avviso, bussola, altitudine, meteo con previsioni e alba e tramonto, dati del viaggio con costo stimato, autonomia e diario rifornimenti, avvisi autovelox e pausa, posizione del parcheggio, vista della telecamera frontale con assistenze sperimentali (corsie e veicoli), pulsanti per Google Maps, radio FM, Spotify e YouTube Music, contachilometri, promemoria di manutenzione e scadenze come assicurazione e bollo, luoghi preferiti, storico dei viaggi, misuratore di forze G e temi di colore. Simile alla schermata home di un sistema di infotainment.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Inter+Tight:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#07090d;--panel:#10141b;--line:#1f2733;--ink:#eef3f8;--dim:#7f8b99;--blue:#4fb2ff;--glow:rgba(79,178,255,.45);--red:#ff2b1c;--amber:#ffb020}
 *{box-sizing:border-box;min-width:0}
@@ -775,6 +775,157 @@ body.v4.tabOpen main{grid-template-columns:170px minmax(0,1fr)!important}body.v4
 body.v4 .side.open .pane .kv b,body.v4 #viaggio .kv:nth-child(-n+4) b,body.v4 .side.open #guida .kv b{font-size:30px!important}body.v4 .side.open #tabbar button svg{display:none}
 }
 </style>
+<style id="stylecss">/* v4.1 stili */
+/* Tema futuristico (opzionale): nero profondo, linee azzurre luminose, numeri tecnici */
+body.fut{--bg:#000;--card:linear-gradient(180deg,rgba(6,18,28,.92),rgba(0,4,8,.95));--edge:rgba(0,229,255,.28);--blue:#00e5ff;--glow:rgba(0,229,255,.55);--lab:#8fe9ff;background:radial-gradient(120% 80% at 50% 120%,#001a24 0,#000 60%)!important}
+body.fut main,body.fut #bar{background:none}
+body.fut section,body.fut #gauge,body.fut #quick>div,body.fut .side.open .pane .kv,body.fut #tabs,body.fut #apps a,body.fut .mi,body.fut .pl,body.fut .wcard,body.fut #wHours,body.fut .obcard,body.fut .obgg,body.fut .drow>div{background:var(--card)!important;border:1px solid var(--edge)!important;box-shadow:0 0 0 1px rgba(0,229,255,.05),0 0 18px rgba(0,229,255,.08),inset 0 0 22px rgba(0,229,255,.05)!important;border-radius:6px!important;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+body.fut #hero{border-radius:6px!important;clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px);box-shadow:inset 0 0 0 1px rgba(0,229,255,.35)}
+/* numeri tecnici */
+body.fut #dspd,body.fut #quick b span,body.fut #quick>div>b,body.fut .side.open .pane .kv b,body.fut .drng b,body.fut .dfuel b,body.fut #time,body.fut #temp,body.fut .obcard b,body.fut .obgg b,body.fut #range,body.fut #lev,body.fut #wT,body.fut #hours b{font-family:Orbitron,"Inter Tight",sans-serif!important;letter-spacing:.02em}
+body.fut #dspd{font-weight:800;color:#e9fdff;text-shadow:0 0 18px rgba(0,229,255,.75),0 0 2px #fff}
+body.fut #quick>div>b,body.fut .side.open .pane .kv b{font-size:36px!important}
+body.fut .side.open #viaggio .kv:nth-child(-n+4) b{font-size:40px!important}
+body.fut #quick small,body.fut .kv span,body.fut .drng small,body.fut .dfuel small,body.fut .obcard span,body.fut .obgg span{text-transform:uppercase;letter-spacing:.12em;font-size:13px!important}
+body.fut #time{color:#e9fdff;text-shadow:0 0 12px rgba(0,229,255,.6)}
+/* tachimetro: anello azzurro che respira */
+body.fut #ringSvg .rface{fill:#000}
+body.fut #ringSvg .rbez{fill:none;stroke:#00e5ff;stroke-width:1.5;filter:drop-shadow(0 0 6px #00e5ff)}
+body.fut #rFill{stroke:#00e5ff!important}
+body.fut #sring:after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid rgba(0,229,255,.35);animation:futPulse 3s ease-in-out infinite;pointer-events:none}
+@keyframes futPulse{0%,100%{opacity:.25;transform:scale(.985)}50%{opacity:.9;transform:scale(1.01)}}
+/* linea di scansione leggera sulla scena */
+body.fut #hero:after{content:"";position:absolute;left:0;right:0;top:0;height:40%;background:linear-gradient(180deg,transparent,rgba(0,229,255,.07),transparent);animation:futScan 5s linear infinite;pointer-events:none;z-index:3}
+@keyframes futScan{0%{transform:translateY(-100%)}100%{transform:translateY(260%)}}
+/* barre e schede */
+body.fut #quick .qbar,body.fut .dfuel .fb,body.fut .obbar,body.fut #fuel .bar,body.fut .mi .bar{background:rgba(0,229,255,.08)!important;box-shadow:inset 0 0 0 1px rgba(0,229,255,.2)}
+body.fut #quick .qbar i,body.fut .obbar i{box-shadow:0 0 10px currentColor}
+body.fut #tabbar{background:none!important}
+body.fut .side:not(.open) #tabbar button svg{color:#00e5ff;filter:drop-shadow(0 0 4px #00e5ff)}
+body.fut .side.open #tabbar button[aria-selected=true],body.fut #obd .obt button.on{background:rgba(0,229,255,.14)!important;box-shadow:inset 0 -2px 0 #00e5ff,0 0 14px rgba(0,229,255,.25)!important;color:#e9fdff}
+body.fut #apps a{color:#d8faff}
+body.fut #apps a svg{color:#00e5ff;filter:drop-shadow(0 0 4px #00e5ff)}
+body.fut header#bar button,body.fut #bar .brand span,body.fut #canSt{background:rgba(0,229,255,.06)!important;border-color:rgba(0,229,255,.3)!important;color:#bff6ff}
+body.fut #obd{background:radial-gradient(90% 90% at 50% 110%,#001a24,#000 65%)!important}
+body.fut #obd .obgg .t{stroke:rgba(0,229,255,.1)}
+body.fut #quick>div:before,body.fut .side.open .pane .kv:before,body.fut #obd .obgg:before,body.fut #obd .obcard:before{box-shadow:0 0 10px var(--st,#00e5ff)}
+body.fut.lite #hero:after,body.fut.lite #sring:after{animation:none}
+body.fut #quick .qr>b{font-family:"Inter Tight",sans-serif!important;font-size:28px!important;letter-spacing:0}
+body.fut .drng b,body.fut .dfuel b{font-size:25px!important;white-space:nowrap}
+body.fut #guida #road{font-family:"Inter Tight",sans-serif}
+/* Tema Minimal (ispirato ai cruscotti delle auto elettriche): chiaro, pulito, senza cornici */
+body.tes{--bg:#e8eaed;--card:#f6f7f9;--edge:transparent;--ink:#16191d;--dim:#6b7480;--lab:#6b7480;--blue:#3e6ae1;--glow:transparent;background:#e8eaed!important;color:#16191d}
+body.tes *{text-shadow:none!important}
+body.tes #bar,body.tes main{background:none!important}
+body.tes section,body.tes #gauge,body.tes #quick>div,body.tes .side.open .pane .kv,body.tes #tabs,body.tes #apps a,body.tes .mi,body.tes .pl,body.tes .wcard,body.tes #wHours,body.tes .obcard,body.tes .obgg,body.tes .drow>div,body.tes .wday,body.tes #auto #fuel,body.tes .btns>*{background:#f6f7f9!important;border:0!important;box-shadow:0 1px 2px rgba(20,30,40,.06),0 4px 14px rgba(20,30,40,.05)!important;border-radius:18px!important;color:#16191d!important}
+body.tes .drow>div,body.tes #quick>div{background:#fff!important}
+/* tachimetro: solo il numero, grande e sottile */
+body.tes #ringSvg .rbez,body.tes #ringSvg .rface,body.tes #rTicks,body.tes #rFillG,body.tes #rTrack{opacity:0}
+body.tes #rFill{stroke:#3e6ae1!important;stroke-width:4!important}body.tes #rTip{fill:#3e6ae1}
+body.tes #dspd{font-family:Inter,sans-serif!important;font-weight:300!important;color:#16191d!important;letter-spacing:-.05em}
+body.tes #sring .dunit{color:#6b7480;font-weight:500}
+body.tes #digi.over #dspd{color:#e0352b!important}
+body.tes #gauge{background:#f6f7f9!important}
+/* numeri: puliti, peso medio */
+body.tes #quick>div>b,body.tes .side.open .pane .kv b,body.tes .drng b,body.tes .dfuel b,body.tes .obcard b,body.tes .obgg b,body.tes #range,body.tes #lev{font-family:Inter,sans-serif!important;font-weight:400!important;color:#16191d;letter-spacing:-.02em}
+body.tes #quick small,body.tes .kv span,body.tes .drng small,body.tes .dfuel small,body.tes .obcard span,body.tes .obgg span,body.tes #quick .qsub{color:#6b7480!important;font-weight:500!important}
+body.tes #quick .qsub b{color:#16191d}
+body.tes #quick>div:before,body.tes .side.open .pane .kv:before,body.tes #obd .obgg:before,body.tes #obd .obcard:before{width:3px;top:16px;bottom:16px}
+body.tes .s-am b,body.tes .s-am b span{color:#c27c00!important}body.tes .s-red b,body.tes .s-red b span{color:#d6362b!important}body.tes .s-ok>b,body.tes .s-ok b span{color:#16191d!important}
+body.tes .s-ok{--st:#2fb36a}body.tes .s-blue{--st:#3e6ae1}
+body.tes #quick .qbar,body.tes .dfuel .fb,body.tes .obbar,body.tes #fuel .bar,body.tes .mi .bar{background:#e3e6ea!important;height:6px!important}
+/* scena: strada chiara come nei cruscotti minimal */
+body.tes #hero{background:#f6f7f9!important}
+body.tes #roadC{filter:grayscale(1) brightness(1.75) contrast(.55)}
+body.tes #hero .hud span,body.tes #viewBtn,body.tes #demoStop,body.tes #hero .bc span{background:rgba(255,255,255,.9)!important;color:#16191d!important;border:0!important;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+body.tes #sens .c,body.tes #sens span{background:rgba(255,255,255,.9)!important;color:#16191d!important;border-color:transparent!important}
+/* barra in alto */
+body.tes #time{color:#16191d!important;font-weight:500}
+body.tes header#bar button,body.tes #bar .brand span,body.tes #canSt,body.tes #ver{background:#f6f7f9!important;border:0!important;color:#16191d!important;box-shadow:0 1px 2px rgba(20,30,40,.08)}
+body.tes #bar .brand b,body.tes #temp,body.tes #wxd{color:#16191d!important}
+/* schede e tasti */
+body.tes #tabbar{background:none!important;border:0!important}
+body.tes #tabbar button{color:#4a525c!important}
+body.tes .side:not(.open) #tabbar button svg,body.tes #apps a svg{color:#3e6ae1!important;filter:none}
+body.tes .side.open #tabbar button[aria-selected=true],body.tes #obd .obt button.on{background:#16191d!important;color:#fff!important;box-shadow:none!important;border-radius:12px}
+body.tes .side.open #tabClose{background:#e3e6ea!important;color:#16191d!important}
+body.tes #apps a{color:#16191d!important;font-weight:600}
+body.tes #apps a.on,body.tes #apps a:first-child{background:#16191d!important;color:#fff!important}
+body.tes #apps a:first-child svg{color:#fff!important}
+body.tes #apps small,body.tes #apps a i{color:#8a939d!important}
+/* OBD chiaro */
+body.tes #obd{background:#e8eaed!important;color:#16191d}
+body.tes #obd .obgg .t{stroke:#e3e6ea}body.tes #obd .obgg .f{filter:none}
+body.tes #obd .obgg.s-ok .f{--st:#2fb36a}
+body.tes #obd .obt{background:#f6f7f9;border:0}
+body.tes #obd .obh>button{background:#f6f7f9;color:#16191d;border:0}
+body.tes #obd .obtitle{color:#16191d}
+body.tes #obd .obw.ok{background:#e6f6ec;color:#1d7a46;border-color:#bfe6cd}
+body.tes .mi .st{color:#2a8a55}body.tes #mlist .mi .st{color:#1d7a46}body.tes #mlist .mi.warn .st{color:#b36f00}body.tes #mlist .mi.due .st{color:#c92d22}
+body.tes .mi button,body.tes .pl button{background:#e9ecef!important;color:#16191d!important;border:0!important}
+body.tes #mlist .mi.due{box-shadow:0 0 0 2px #f2b8b3,0 4px 14px rgba(20,30,40,.05)!important}
+body.tes .note,body.tes .obnote,body.tes #park{color:#6b7480!important}
+body.tes #dim{display:none}
+body.tes #wIcoS,body.tes .wico{filter:brightness(.55) saturate(1.4)}
+body.tes #obd .obgg.s-blue b,body.tes .s-blue>b{color:#2b55c9!important}
+body.tes #rOver,body.tes #rLim{opacity:.0}
+/* Tema minimal a 3 colonne (body.tes.t3), disposizione «a tre colonne»: auto a sinistra, menu al centro, contenuti a destra */
+body.v4.tes.t3 main{grid-template-columns:430px 178px minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important;gap:10px!important}
+body.tes.t3 .side,body.tes.t3 #tabs{display:contents!important}
+/* colonna sinistra: velocità sopra, auto sotto, su un unico pannello bianco */
+body.tes.t3 #gauge{grid-column:1;grid-row:1;border-radius:18px 18px 0 0!important;box-shadow:none!important;background:#fff!important;padding:10px 14px 0!important;justify-content:flex-start}
+body.tes.t3 #digi{flex-direction:row;align-items:center;justify-content:flex-start;gap:14px}
+body.v4.tes.t3 #sring,body.v4.tes.t3.tabOpen #sring,body.v4.tes.t3.warmOn #sring{width:176px;max-width:176px;flex:none;margin:0}
+body.v4.tes.t3 #sring #dspd,body.v4.tes.t3.tabOpen #sring #dspd,body.v4.tes.t3.warmOn #sring #dspd{font-size:92px}
+body.tes.t3 #sring .dlim{bottom:-4px}body.v4.tes.t3 #sring .dlim span{width:50px;height:50px;font-size:20px;border-width:5px}
+body.v4.tes.t3 .drow,body.v4.tes.t3.tabOpen .drow{flex-direction:column;flex:1;margin:0;gap:8px}
+body.tes.t3 .drow>div{background:#f3f4f6!important;box-shadow:none!important}
+body.v4.tes.t3 .drng b,body.v4.tes.t3 .dfuel b{font-size:26px}
+body.tes.t3 #gpsmsg{display:none}
+body.tes.t3 #warm{position:absolute;left:14px;right:14px;bottom:4px}
+body.tes.t3 #hero,body.tes.t3 .side.open #hero{display:block!important;grid-column:1;grid-row:2;border-radius:0 0 18px 18px!important;background:#fff!important;box-shadow:none!important;min-height:0}
+body.tes.t3 #roadC{filter:grayscale(1) brightness(2.1) contrast(.45)}
+body.tes.t3 #hero .hud.tl{display:none}
+/* menu verticale al centro */
+body.tes.t3 #tabbar{grid-column:2;grid-row:1/3;display:flex!important;flex-direction:column;gap:2px;padding:8px 6px;background:#f6f7f9!important;border-radius:18px;box-shadow:0 1px 2px rgba(20,30,40,.06)}
+body.tes.t3 #tabbar button,body.tes.t3 .side:not(.open) #tabbar button,body.tes.t3 .side.open #tabbar button{flex:none!important;flex-direction:row!important;justify-content:flex-start!important;gap:12px!important;min-height:58px!important;padding:0 12px!important;border:0!important;border-radius:12px!important;font:600 18px Inter,sans-serif!important;color:#3a414a!important;background:none!important;text-align:left}
+body.tes.t3 #tabbar button svg,body.tes.t3 .side:not(.open) #tabbar button svg,body.tes.t3 .side.open #tabbar button svg{display:block!important;width:22px!important;height:22px!important;color:#6b7480!important}
+body.tes.t3 .side.open #tabbar button[aria-selected=true]{background:#e4e7eb!important;color:#16191d!important}
+body.tes.t3 .side.open #tabbar button[aria-selected=true] svg{color:#16191d!important}
+body.tes.t3 #tabClose{display:none!important}
+body.tes.t3 .side.open #tabClose{display:flex!important;margin-top:auto!important;background:#16191d!important;color:#fff!important;justify-content:center!important}
+/* destra: riquadri grandi (a scheda chiusa) o la scheda aperta */
+body.tes.t3 #quick{grid-column:3;grid-row:1/3;grid-template-columns:1fr 1fr!important;grid-template-rows:1fr 1fr;gap:10px}
+body.tes.t3 #quick .qr{grid-column:1/3}
+body.tes.t3 #quick>div{padding:16px 20px!important;display:flex;flex-direction:column;justify-content:center}
+body.tes.t3 #quick>div>b{font-size:64px!important}
+body.tes.t3 #quick .qr>b{font-size:40px!important}
+body.tes.t3 #quick small{font-size:17px!important}body.tes.t3 #quick .qsub{font-size:17px!important}body.tes.t3 #quick .qsub b{font-size:20px!important}
+body.tes.t3 #quick .qbar{height:8px!important;margin-top:12px}
+body.tes.t3 .pane.on{grid-column:3;grid-row:1/3;background:#f6f7f9;border-radius:18px;padding:14px 16px!important;overflow:auto;box-shadow:0 1px 2px rgba(20,30,40,.06)}
+body.tes.t3 .side.open .pane .kv{background:#fff!important}
+body.tes.t3 #viaggio .grid,body.tes.t3 #auto .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+body.tes.t3 #mlist .mi{grid-template-columns:minmax(0,1fr) auto!important}body.tes.t3 #mlist .mi>*:nth-child(2){grid-column:1/-1!important;grid-row:2!important}
+body.tes.t3 .mi,body.tes.t3 .pl{background:#fff!important}
+body.tes.t3 #guida.on{grid-template-columns:110px minmax(0,1fr)!important}body.tes.t3 #guida #compass{width:110px;height:110px}
+/* barra in basso più bassa, come una barra delle app */
+body.tes.t3 #apps{gap:8px}body.tes.t3 #apps a{min-height:58px!important}
+body.tes.t3 #gauge #eco{position:absolute;left:14px;right:14px;bottom:2px;margin:0}
+body.v4.tes.t3 .drow{flex:1 1 auto;min-width:0}
+body.tes.t3 #sring .dlim{left:auto!important;right:-8px;top:0;bottom:auto!important;transform:none!important}
+body.tes.t3 #quick{grid-template-columns:1fr!important;grid-template-rows:1fr 1fr 1fr}
+body.tes.t3 #quick .qr{grid-column:auto}
+body.tes.t3 #quick>div>b{font-size:58px!important}
+body.v4.tes.t3.adasBig .side:not(.open) #quick{display:grid}
+body.tes.t3 #meteo .wtop{grid-template-columns:1fr 1fr!important}body.tes.t3 #meteo .wsun{display:none!important}
+body.tes.t3 #meteo .wcard{min-width:0}
+body.tes.t3 #wHours #hours{grid-template-columns:repeat(6,minmax(0,1fr))!important}body.tes.t3 #wHours #hours>*:nth-child(n+7){display:none!important}
+body.tes.t3 #wCurve,body.tes.t3 #wRain{display:none!important}
+body.tes.t3 #wDays{grid-template-columns:repeat(3,minmax(0,1fr))!important}body.tes.t3 #wDays>*:nth-child(n+4){display:none}
+body.tes.t3 #auto #fuel{grid-template-columns:1fr auto!important}body.tes.t3 #auto #fuel .bar{grid-column:1/-1;grid-row:2}
+body.tes.t3 #auto .btns{grid-template-columns:1fr 1fr!important}body.tes.t3 #auto .btns>*{font-size:15px!important}
+body.tes.t3 #places{grid-template-columns:1fr!important}body.tes.t3 #luoghi .btns{grid-template-columns:1fr 1fr}
+</style>
 </head>
 <body>
 <header id="bar">
@@ -1202,7 +1353,7 @@ body.v4 .side.open .pane .kv b,body.v4 #viaggio .kv:nth-child(-n+4) b,body.v4 .s
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.0';
+var PAGE_VER='4.1';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -3351,6 +3502,21 @@ function obdSt(){
 }
 setInterval(obdSt,300);
 
+})();
+</script>
+<script>
+(function(){/* v4.1: stile scelto in Impostazioni auto (Attuale, Futuristico, Minimal, TESLA). I due chiari valgono solo di giorno. */
+var K='passat-style',$=function(i){return document.getElementById(i)},B=document.body;
+function get(){try{return localStorage.getItem(K)||''}catch(e){return''}}
+function apply(){var s=get(),h=new Date().getHours(),night=B.classList.contains('night')||h>=20||h<6,sun=B.classList.contains('sun');
+ var fut=s==='fut'&&!sun,tes=(s==='min'||s==='min3')&&!night;
+ B.classList.toggle('fut',fut);B.classList.toggle('tes',tes);B.classList.toggle('t3',tes&&s==='min3')}
+var n=$('sNight');if(n){var lab=document.createElement('label');lab.innerHTML='Stile<select id="sStyle"><option value="">Attuale</option><option value="fut">Futuristico</option><option value="min">Minimal (chiaro, di giorno)</option><option value="min3">TESLA (chiaro, di giorno)</option></select>';
+ var row=n.closest('.two')||n.parentNode;row.parentNode.insertBefore(lab,row.nextSibling);
+ var sel=lab.querySelector('select');sel.value=get();sel.addEventListener('change',function(){try{localStorage.setItem(K,sel.value)}catch(e){}apply()});
+ var o=$('openSet');if(o)o.addEventListener('click',function(){sel.value=get()})}
+apply();setInterval(apply,2000);
+window.__setStyle=function(v){try{localStorage.setItem(K,v||'')}catch(e){}apply()};
 })();
 </script>
 </body>

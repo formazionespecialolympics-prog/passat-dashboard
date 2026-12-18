@@ -384,7 +384,7 @@ public class MainActivity extends Activity {
             if (!ok[0]) { Intent q = new Intent(Intent.ACTION_MAIN); q.setPackage(pkg); ok[0] = !getPackageManager().queryIntentActivities(q, 0).isEmpty(); }
             return ok[0];
         }
-        @JavascriptInterface public String version() { return "13"; }
+        @JavascriptInterface public String version() { return "14"; }
         @JavascriptInterface public boolean speak(String t, float vol) { return VoiceOut.speak(MainActivity.this, t, vol); }
         @JavascriptInterface public String voiceState() { VoiceOut.init(MainActivity.this); return VoiceOut.stateJson(); }
         @JavascriptInterface public String voices() { return VoiceOut.voices(MainActivity.this); }
@@ -405,6 +405,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String obdConnect(String addr) { return obd.connect(addr); }
         @JavascriptInterface public void obdDisconnect() { obd.disconnect(); obd.userOff = true; }
         @JavascriptInterface public String obdState() { return obd.stateJson(); }
+        /** v14: "Riprova ora" senza aspettare la pausa tra un tentativo e l'altro */
+        @JavascriptInterface public void obdRetry() { obd.userOff = false; String ad = obd.prefs.getString("addr", ""); if ("spento".equals(obd.state) && !ad.isEmpty()) obd.connect(ad); else obd.kick(); }
         @JavascriptInterface public void obdReadDtc() { obd.readDtc(); }
         @JavascriptInterface public void obdClearDtc() { obd.clearDtc(); }
         @JavascriptInterface public void openBtSettings() { try { startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { } }

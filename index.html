@@ -2347,7 +2347,7 @@ const ME=`<g transform="translate(180 147) scale(.56)"><g transform="scale(.22) 
 $('me').innerHTML=ME;
 /* strada in prospettiva su canvas, allineata alla Passat (viewBox 360x150, ancorata in basso al centro) */
 const RC=$('roadC'),RX=RC.getContext('2d');
-let offS=0,arMode=load('passat-ar',false),phase=0,lastF=0,sceneBad=false,curv=0,demoCurv=null,carX=0,carRot=0,shown=[],spdHist=[];
+let offS=0,arMode=load('passat-ar',false),phase=0,lastF=0,sceneBad=false,curv=0,vS=0,demoCurv=null,carX=0,carRot=0,shown=[],spdHist=[];
 function roadFrame(ts){
   requestAnimationFrame(roadFrame);
   if(document.body.classList.contains('camon'))return;
@@ -2387,7 +2387,8 @@ function roadFrame(ts){
   X.beginPath();for(let i=0;i<=steps;i++){const t=T0+(1.15-T0)*i/steps;X[i?'lineTo':'moveTo'](xw(RLL-.75,t),y(t))}for(let i=steps;i>=0;i--){const t=T0+(1.15-T0)*i/steps;X.lineTo(xw(RLR+.75+SH,t),y(t))}X.closePath();
   g=X.createLinearGradient(0,H0,0,H1);g.addColorStop(0,mix(mix('#0d1013','#7b8188',dayK),'#20262c',rain?.5:0));g.addColorStop(1,mix(mix('#15191d','#4d535a',dayK),'#14181c',rain?.5:0));X.fillStyle=g;X.fill();
   if(rain&&!lite){X.fillStyle='rgba(200,215,230,.06)';for(let i=0;i<8;i++){const lx=-1.6+i*.5,t=.25+((i*.37+phase/14)%1)*.8;X.beginPath();X.ellipse(xw(lx,t),y(t),14*t,1.6*t,0,0,7);X.fill()}}
-  const v=Math.max(speed,0);phase=(phase+v/3.6*dt*.9)%14;
+  /* v4.4: la strada scorre alla velocità vera (1 unità della scena = 0,86 m, come per le auto davanti), velocità addolcita tra un dato GPS e l'altro, ferma sotto 3 km/h (tremolio del GPS da fermo); giro a 1400 = multiplo di tutti i motivi (linee 14, paletti 8, tappeto, scie): niente salti */
+  vS+=(Math.max(speed,0)-vS)*Math.min(1,dt*2.5);if(speed<1&&vS<1)vS=0;const v=vS<3?0:vS;phase=(phase+v/3.6*dt/.86)%1400;
   // corsia: la Passat si sposta, le linee restano sulla strada
   const off=lanes&&lanes.off!=null?Math.max(-.6,Math.min(.6,lanes.off)):0;
   const K=6;
@@ -2395,7 +2396,7 @@ function roadFrame(ts){
     if(glow&&!lite){X.globalAlpha=.08;strip(lx,w*4.5,col,dash,ph);X.globalAlpha=.18;strip(lx,w*2.2,col,dash,ph);X.globalAlpha=1}
     X.fillStyle=col;
     if(!dash){X.beginPath();for(let i=0;i<=steps;i++){const t=T0+(1.15-T0)*i/steps;X[i?'lineTo':'moveTo'](xw(lx-w,t),y(t))}for(let i=steps;i>=0;i--){const t=T0+(1.15-T0)*i/steps;X.lineTo(xw(lx+w,t),y(t))}X.fill();return}
-    for(let D=K-(ph||phase);D<240;D+=14){if(D+6<=.5)continue;const t1=K/Math.max(D,.5),t2=K/(D+6);if(t2>1.2)continue;const a=Math.min(t1,1.2);
+    for(let D=K-((ph||phase)%14);D<240;D+=14){if(D+6<=.5)continue;const t1=K/Math.max(D,.5),t2=K/(D+6);if(t2>1.2)continue;const a=Math.min(t1,1.2);
       X.beginPath();X.moveTo(xw(lx-w,t2),y(t2));X.lineTo(xw(lx+w,t2),y(t2));X.lineTo(xw(lx+w,a),y(a));X.lineTo(xw(lx-w,a),y(a));X.fill();}
   }
   {const wl=mix('#c9d2d8','#f4f6f8',dayK);strip(RLL,.03,wl,false);if(SH)strip(RLR+SH+.6,.03,wl,false);for(let lx=-3;lx>RLL+.5;lx-=2)strip(lx,.026,wl,!(RL.opp&&lx===-1-2*(RL.mine-1)&&RL.noOver));}
@@ -2481,8 +2482,8 @@ function roadFrame(ts){
   // la Passat si muove nella corsia e frena
   offS+=(off-offS)*Math.min(1,dt*1.6);const offD=Math.abs(offS)<.06?0:offS-Math.sign(offS)*.06;const tx=-offD*2*HW*.5,tr=Math.max(-3,Math.min(3,(tx-carX)*.25+curv*-2));carX+=(tx-carX)*Math.min(1,dt*2);carRot+=(tr-carRot)*Math.min(1,dt*2.5);
   $('me').setAttribute('transform',`translate(${carX.toFixed(1)} 0) rotate(${carRot.toFixed(2)} 180 140)`);
-  const now=Date.now();spdHist.push([now,v]);spdHist=spdHist.filter(x=>now-x[0]<700);
-  document.body.classList.toggle('braking',spdHist.length>2&&spdHist[0][1]-v>2.5);
+  const now=Date.now();spdHist.push([now,speed]);spdHist=spdHist.filter(x=>now-x[0]<700);
+  document.body.classList.toggle('braking',spdHist.length>2&&spdHist[0][1]-speed>2.5);
   {const go=Date.now()<warnUntil&&/ripartit/.test(lastWarn),kind=danger?'FCWS':sceneBad?'LDWS':go?'FVDW':null;
    if(false&&kind){X.setTransform(dpr,0,0,dpr,0,0);adasIcon(X,Math.max(108,W*.14),Math.min(H*.4,110),kind,pulse,off>0?-1:1)}}
 }

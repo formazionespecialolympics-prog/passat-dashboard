@@ -1470,7 +1470,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.9.1';
+var PAGE_VER='4.9.2';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -3918,7 +3918,8 @@ var K='passat-theme',$=function(i){return document.getElementById(i)},B=document
 /* v4.8.1: prima la scelta finiva in 'passat-style', la stessa chiave dello storico dei voti di guida: a fine viaggio veniva sovrascritta. Ora ha una chiave sua. */
 try{var o=localStorage.getItem('passat-style');if(o!=null&&/^(fut|min|min3|)$/.test(o)){if(o&&!localStorage.getItem(K))localStorage.setItem(K,o);localStorage.removeItem('passat-style')}}catch(e){}
 function get(){try{return localStorage.getItem(K)||''}catch(e){return''}}
-function apply(){var s=get(),h=new Date().getHours(),night=B.classList.contains('night')||h>=20||h<6,sun=B.classList.contains('sun');
+function mode(){try{return (JSON.parse(localStorage.getItem('passat-car'))||{}).night||'auto'}catch(e){return'auto'}}
+function apply(){var s=get(),h=new Date().getHours(),m=mode(),night=m==='night'||m==='day'?true:m==='sun'?false:(B.classList.contains('night')||h>=20||h<6),sun=B.classList.contains('sun');
  var fut=s==='fut'&&!sun,tes=(s==='min'&&!night)||s==='min3',dk=s==='min3'&&night;
  B.classList.toggle('fut',fut);B.classList.toggle('tes',tes);B.classList.toggle('t3',s==='min3');B.classList.toggle('dk',dk)}
 var n=$('sNight');if(n){var lab=document.createElement('label');lab.innerHTML='Stile<select id="sStyle"><option value="">Attuale</option><option value="fut">Futuristico</option><option value="min">Minimal (chiaro, di giorno)</option><option value="min3">TESLA (chiaro di giorno, scuro di notte)</option></select>';
@@ -3929,5 +3930,50 @@ apply();setInterval(apply,2000);
 window.__setStyle=function(v){try{localStorage.setItem(K,v||'')}catch(e){}apply()};
 })();
 </script>
+<style id="tesfix">/* v4.9: TESLA rifinito (finestre leggibili, notte più luminosa) */
+body.tes{--panel:#ffffff;--line:#dfe3e8}
+body.tes dialog{background:#fff!important;color:#16191d!important;border:0!important;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+body.tes dialog h2{color:#16191d}body.tes dialog p,body.tes form.f label{color:#4a525c!important;font-weight:500}
+body.tes form.f label.chk{color:#16191d!important;font-size:17px}
+body.tes form.f input,body.tes form.f select,body.tes #custom{background:#f1f3f5!important;color:#16191d!important;border:1px solid #d5dae0!important}
+body.tes dialog .act button,body.tes #pk button{background:#eef0f3!important;color:#16191d!important;border:0!important;font-weight:600}
+body.tes dialog .act button[type=submit],body.tes dialog .act button.pri{background:#16191d!important;color:#fff!important}
+body.tes dialog pre,body.tes #mcuEv,body.tes #mcuScan{background:#f1f3f5!important;color:#16191d!important}
+body.tes dialog::backdrop{background:rgba(20,24,30,.45)}
+body.tes #canDlg{background:rgba(255,255,255,.98)!important;color:#16191d!important;box-shadow:0 20px 60px rgba(0,0,0,.35)!important}
+body.tes #canDlg td{border-bottom-color:#e6e9ed!important}body.tes #canDlg p{color:#4a525c!important}
+body.tes #canDlg .g{color:#1d8a4e!important}body.tes #canDlg .r{color:#d6362b!important}body.tes #canDlg .y{color:#b36f00!important}
+body.tes #canDlg button{background:#16191d!important;color:#fff!important;border:0!important;border-radius:12px}
+/* striscia sensori sulla scena e autonomia leggibili */
+body.tes #sens .c b,body.tes #sens span b{color:#16191d!important}body.tes #sens .c small,body.tes #sens u{color:#5a636e!important}
+body.v4.tes .drng b{color:#16191d!important}
+/* velocità un po' più piena */
+body.tes #dspd{font-weight:400!important}
+/* ---- notte: più luminosa e più contrasto ---- */
+body.tes.dk{--bg:#181b1f;--panel:#272c32;--line:#3e454e;--ink:#ffffff;--dim:#b4bcc6;--lab:#b4bcc6;background:#181b1f!important}
+body.tes.dk section,body.tes.dk #gauge,body.tes.dk #tabs,body.tes.dk #apps a,body.tes.dk .wcard,body.tes.dk #wHours,body.tes.dk .obcard,body.tes.dk .obgg,body.tes.dk .wday,body.tes.dk #auto #fuel,body.tes.dk .btns>*,body.tes.dk #gauge,body.tes.dk #hero,body.tes.dk .side.open #hero{background:#272c32!important;color:#fff!important}
+body.tes.dk .drow>div,body.tes.dk #quick>div,body.tes.dk .side.open .pane .kv,body.tes.dk .mi,body.tes.dk .pl{background:#333941!important}
+body.tes.dk .pane.on,body.tes.dk #tabbar{background:#202429!important}
+body.tes.dk #quick small,body.tes.dk .kv span,body.tes.dk .drng small,body.tes.dk .dfuel small,body.tes.dk .obcard span,body.tes.dk .obgg span,body.tes.dk #quick .qsub,body.tes.dk .mi small,body.tes.dk .pl a small{color:#b4bcc6!important}
+body.tes.dk #dspd,body.tes.dk #quick>div>b,body.tes.dk .side.open .pane .kv b{color:#fff!important}
+body.tes.dk #roadC{filter:grayscale(1) brightness(1.1) contrast(1.05)}
+body.tes.t3.dk .side:not(.open) #tabbar button,body.tes.t3.dk .side.open #tabbar button{color:#f1f3f5!important}
+body.tes.t3.dk .side:not(.open) #tabbar button svg,body.tes.t3.dk .side.open #tabbar button svg{color:#c3cad2!important}
+body.tes.t3.dk .side.open #tabbar button[aria-selected=true]{background:#3a4a70!important}
+body.tes.dk #apps a{color:#fff!important}body.tes.dk #apps a svg{color:#9db7ff!important}
+body.tes.dk header#bar button,body.tes.dk #bar .brand span,body.tes.dk #canSt,body.tes.dk #ver{background:#272c32!important;color:#fff!important}
+body.tes.dk #sens .c,body.tes.dk #sens span{background:rgba(42,47,53,.95)!important}body.tes.dk #sens .c b,body.tes.dk #sens span b{color:#fff!important}body.tes.dk #sens .c small,body.tes.dk #sens u{color:#b4bcc6!important}
+body.tes.dk .drng b{color:#fff!important}
+body.tes.dk dialog{background:#272c32!important;color:#fff!important}
+body.tes.dk dialog h2{color:#fff}body.tes.dk dialog p,body.tes.dk form.f label{color:#c3cad2!important}body.tes.dk form.f label.chk{color:#fff!important}
+body.tes.dk form.f input,body.tes.dk form.f select,body.tes.dk #custom{background:#333941!important;color:#fff!important;border-color:#3a4048!important}
+body.tes.dk dialog .act button,body.tes.dk #pk button{background:#333941!important;color:#fff!important}
+body.tes.dk dialog .act button[type=submit],body.tes.dk dialog .act button.pri{background:#3a5ccc!important;color:#fff!important}
+body.tes.dk dialog pre,body.tes.dk #mcuEv,body.tes.dk #mcuScan{background:#333941!important;color:#fff!important}
+body.tes.dk #canDlg{background:rgba(31,35,40,.98)!important;color:#fff!important}body.tes.dk #canDlg td{border-bottom-color:#3e454e!important}body.tes.dk #canDlg p{color:#c3cad2!important}
+body.tes.dk #canDlg .g{color:#5fe39a!important}body.tes.dk #canDlg .r{color:#ff7a6e!important}body.tes.dk #canDlg .y{color:#ffc54a!important}
+body.tes.dk #canDlg button{background:#3a5ccc!important}
+body.tes.dk #obd{background:#181b1f!important}
+</style>
 </body>
 </html>

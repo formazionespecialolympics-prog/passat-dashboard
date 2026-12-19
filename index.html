@@ -348,7 +348,7 @@ body.blk-sx #me .igL,body.blk-q #me .igL,body.blk-dx #me .igR,body.blk-q #me .ig
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #bar button{flex:none;white-space:nowrap}#wxnow{min-width:0;overflow:hidden}#wxnow #wxd{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #canCard{border:1px solid var(--edge);border-radius:14px;padding:8px 12px;margin-bottom:10px;background:rgba(79,178,255,.06)}#canCard>b{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
-#canChips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}#canChips span{border:1px solid var(--edge);border-radius:999px;padding:5px 12px;font-size:15px;background:#0b1017}#canChips span.on{border-color:#ffb020;color:#ffb020}
+#canChips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}#canChips span{border:1px solid var(--edge);border-radius:999px;padding:5px 12px;font-size:15px;background:#0b1017}#canChips span.on{border-color:#ffb020;color:#ffb020}#canChips span{color:#eef3f8}body.tes:not(.dk) #canChips span,body.sun #canChips span{background:#fff!important;color:#16191d!important;border:1px solid #cfd5dc!important}body.tes:not(.dk) #canChips span.on,body.sun #canChips span.on{color:#b35a00!important;border-color:#ffb020!important;background:#fff6e5!important}
 #mcuDlg{width:96vw;max-width:900px}#calPanel{position:absolute;right:10px;top:122px;bottom:26px;width:320px;padding:12px 14px!important;z-index:4;background:rgba(5,8,12,.9);border:1px solid var(--blue);border-radius:16px;padding:14px 16px;color:#e8eef4;display:flex;flex-direction:column;box-sizing:border-box}#calPanel[hidden],#calPanel [hidden]{display:none!important}
 #calDots{display:flex;margin-bottom:8px}#calDots i{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.18);margin-right:5px}#calDots i:last-child{margin-right:0}#calDots i.on{background:var(--blue)}#calDots i.done{background:#3ddc84}
 #calN{font-size:14px;color:var(--dim);font-weight:600}#calH{margin:2px 0 6px;font:800 23px 'Inter Tight',Inter,sans-serif;color:#fff}#calPanel p{margin:0 0 8px;font-size:17px;line-height:1.32}
@@ -1460,7 +1460,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.8.1';
+var PAGE_VER='4.8.2';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -3055,7 +3055,7 @@ function canDecode(type,hex){
     mcuSet('CAN porte aperte',L.length?L.join(', '):'nessuna','can');canLast.doors={open:L,at:now};return true}
   if(type===0x41&&b[0]===3&&b.length>=2){canLast.warn={b:b[1],at:now};mcuSet('CAN avviso batteria bassa',b[1]&0x40?1:0,'can');mcuSet('CAN avviso riserva',b[1]&0x80?1:0,'can');return true}
   /* v4.8: in auto (19/12) la retromarcia accendeva l'icona del freno a mano: bit 1 = retromarcia, bit 0 = freno a mano (da confermare, il codice grezzo è nella schermata CAN) */
-  if(type===0x24&&b.length>=1){mcuSet('CAN retromarcia',b[0]&2?1:0,'can');mcuSet('CAN freno a mano',b[0]&1?1:0,'can');mcuSet('CAN luci anabbaglianti',b[0]&4?1:0,'can');canLast.state={b:b[0],at:now};return true}
+  if(type===0x24&&b.length>=1){mcuSet('CAN retromarcia',b[0]&2?1:0,'can');mcuSet('CAN stato 0x24 bit 0 (freno a mano?)',b[0]&1?1:0,'can');mcuSet('CAN stato 0x24 bit 2 (luci?)',b[0]&4?1:0,'can');canLast.state={b:b[0],at:now};return true}
   /* frecce (rapporto del 16/12 con frecce dx, sx e quattro frecce): tipo 0x7D sub 1, valori 80/c0/c4/c8/d0/d8.
      0x08 e 0x10 sono le due frecce (insieme = quattro frecce, d8). Il lato si può invertire dal tasto «Frecce» in Dati MCU. */
   if(type===0x7d&&b[0]===1&&b.length>=2){const d=b[1],sw=!!car.blSwap,L=sw?d&0x08:d&0x10,R=sw?d&0x10:d&0x08;
@@ -3610,7 +3610,7 @@ body.lights #me .tg{opacity:.32}body.lights #me .lensR{opacity:.32}
   dlg.addEventListener('click',()=>{dlg.hidden=true});
   setInterval(()=>{const S=state();st.className=S.c;st.textContent=S.t;st.title=S.why||'';
     /* luci di posizione e icona fari dal box CAN (tipo 0x24 bit 2) */
-    /* v4.8.1: il bit 2 del tipo 0x24 resta acceso anche coi fari spenti (19/12): icona fari sospesa finché non si capisce dal codice grezzo */
+    /* v4.8.2: il bit 2 del tipo 0x24 resta acceso anche coi fari spenti (19/12): icona fari sospesa finché non si capisce dal codice grezzo */
     const cs=canLast.state,on=false;document.body.classList.toggle('lights',on);const lb=$('lowB');if(lb)lb.hidden=!on;
     /* ripartenza: se il box non manda niente da 25 s, riavvia l'ascolto (al massimo una volta al minuto) */
     if(!hasMcu()||!window.__setDeep)return;const quiet=!last501||Date.now()-last501>25000;

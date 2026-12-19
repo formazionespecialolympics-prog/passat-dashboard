@@ -1470,7 +1470,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.10';
+var PAGE_VER='4.10.1';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -3124,7 +3124,7 @@ function mcuSet(k,v,src){mcuVals[k]={v,src,t:Date.now()}}
 /* box CAN dello stereo (protocollo Raise per VW, letto dalla MCU Topway con il codice 0x501): a1 = tipo, dati = byte del messaggio */
 let canLast={},canOdoSet=false;
 /* v4.8.4: il box manda freno a mano e fari solo quando cambiano: all'avvio si riparte dall'ultimo stato visto (al massimo di 12 ore fa) finché non arriva un messaggio nuovo */
-try{const o=JSON.parse(localStorage.getItem('passat-can24')||'null');if(o&&Date.now()-o.at<12*3600e3)canLast.state={b:o.b,at:o.at,mem:true}}catch(e){}
+try{const o=JSON.parse(localStorage.getItem('passat-can24')||'null');if(o&&Date.now()-o.at<12*3600e3)canLast.state={b:o.b&~4,at:o.at,mem:true}/* v4.10.1: il freno a mano non si riprende dalla memoria: a stereo spento il box non vede quando lo abbassi */}catch(e){}
 function canDecode(type,hex){
   if(typeof hex!=='string')return false;try{window.__canSeen&&window.__canSeen(type,hex.trim())}catch(e){}const b=hex.trim().split(/\s+/).map(x=>parseInt(x,16));if(b.some(isNaN))return false;
   const u16=i=>(b[i]<<8)|b[i+1],now=Date.now();
@@ -3135,11 +3135,11 @@ function canDecode(type,hex){
     canLast.info={rpm,kmh,volt,t,odo,fuelL,at:now};
     if(odo>1000&&odo<2000000&&Math.abs((car.odo||0)-odo)>0.5){car.odo=odo;store('passat-car',car);if(!canOdoSet){canOdoSet=true;try{showCar()}catch(e){}}}
     return true}
-  if(type===0x41&&b[0]===1&&b.length>=2){const d=b[1],L=[];if(d&1)L.push('ant. sx');if(d&2)L.push('ant. dx');if(d&4)L.push('post. sx');if(d&8)L.push('post. dx');if(d&16)L.push('baule');if(d&32)L.push('cofano');
-    mcuSet('CAN porte aperte',L.length?L.join(', '):'nessuna','can');canLast.doors={open:L,at:now};return true}
+  if(type===0x41&&b[0]===1&&b.length>=2){const d=b[1],L=[];if(d&1)L.push('ant. sx');if(d&2)L.push('ant. dx');if(d&4)L.push('post. sx');if(d&8)L.push('post. dx');if(d&16)L.push('baule');/* v4.10.1: bit 0x20 «cofano» mai verificato, dava spesso cofano aperto falso: ignorato finché non lo proviamo in auto */
+    mcuSet('CAN porte aperte',L.length?L.join(', '):'nessuna','can');mcuSet('CAN porte (bit)','0x'+d.toString(16),'can');canLast.doors={open:L,at:now};return true}
   if(type===0x41&&b[0]===3&&b.length>=2){canLast.warn={b:b[1],at:now};mcuSet('CAN avviso batteria bassa',b[1]&0x40?1:0,'can');mcuSet('CAN avviso riserva',b[1]&0x80?1:0,'can');return true}
   /* v4.8: in auto (19/12) la retromarcia accendeva l'icona del freno a mano: bit 2 = freno a mano (0x04), bit 1 = fari (0x06 coi fari accesi, 0x04 spenti: confermati in auto 19/12); bit 0 = retromarcia (da verificare) */
-  if(type===0x24&&b.length>=1){mcuSet('CAN retromarcia',b[0]&1?1:0,'can');mcuSet('CAN freno a mano',b[0]&4?1:0,'can');mcuSet('CAN luci anabbaglianti',b[0]&2?1:0,'can');canLast.state={b:b[0],at:now};canLast.lit={on:!!(b[0]&2),at:now,src:'24',v:b[0]};try{localStorage.setItem('passat-can24',JSON.stringify({b:b[0],at:Date.now()}))}catch(e){}return true}
+  if(type===0x24&&b.length>=1){mcuSet('CAN retromarcia',b[0]&1?1:0,'can');mcuSet('CAN freno a mano',b[0]&4?1:0,'can');mcuSet('CAN luci anabbaglianti',b[0]&2?1:0,'can');canLast.state={b:b[0],at:now};if(!canLast.lit||canLast.lit.src!=='7d')canLast.lit={on:!!(b[0]&2),at:now,src:'24',v:b[0]};/* v4.10.1: se 7d/01 ha già detto lo stato delle luci, 0x24 non lo cambia (19/12 sera: tirando il freno 0x24 spegneva l'icona fari a fari accesi) */try{localStorage.setItem('passat-can24',JSON.stringify({b:b[0],at:Date.now()}))}catch(e){}return true}
   /* v4.8.6: freno a mano dal tipo 0x7D sub 6 (foto 19/12 15:01: 06 38 tirato, 06 39 abbassato; arriva solo quando cambia). bit0=1 abbassato. 0x24 bit 2 resta valido. */
   if(type===0x7d&&b[0]===6&&b.length>=2){const pull=!(b[1]&1),ob=canLast.state?canLast.state.b:0,nb=pull?(ob|4):(ob&~4);canLast.state={b:nb,at:now,src:'7d06',v:b[1]};canLast.hb7d={pull,at:now,v:b[1]};mcuSet('CAN freno a mano',pull?1:0,'can');try{localStorage.setItem('passat-can24',JSON.stringify({b:nb,at:Date.now()}))}catch(e){}return true}
   /* frecce (rapporto del 16/12 con frecce dx, sx e quattro frecce): tipo 0x7D sub 1, valori 80/c0/c4/c8/d0/d8.
@@ -3696,7 +3696,7 @@ body.lights #me .tg{opacity:.32}body.lights #me .lensR{opacity:.32}
       row('Freno a mano',cs?(cs.b&4?'TIRATO':'abbassato')+(canLast.hb7d?' (0x7d/06 = '+canLast.hb7d.v.toString(16)+')':cs.mem?' (ricordato)':''):'nessun dato: abbassalo e rialzalo',cs?'':'r')+row('Retromarcia',cs?(cs.b&1?'INSERITA':'no'):'—')+row('Codice stato (0x24)',cs?'0x'+('0'+cs.b.toString(16)).slice(-2)+' · '+Math.round((Date.now()-cs.at)/1000)+' s fa'+(cs.mem?' (ricordato dall\'ultima volta)':''):'nessuno')+
       row('Luci',(()=>{const lt=canLast.lit;if(lt)return (lt.on?'ACCESE':'spente')+' · da 0x'+lt.src+' = 0x'+('0'+lt.v.toString(16)).slice(-2);return cs?(cs.b&2?'ACCESE':'spente')+' (ricordato)':'nessun dato: accendile e spegnile'})(),canLast.lit||cs?'':'r')+
       row('Frecce',bs?bs:(raw7d.length?'spente':'—'),raw7d.length?'':'r')+
-      row('Codici frecce visti',raw7d.length?raw7d.join(' '):'nessuno')+row('Tipi di messaggio visti',Object.keys(typeCnt).sort().map(k=>k+' ×'+typeCnt[k]+(/^(41\/|7d\/01)/.test(k)?'':' ['+esc(typeLast[k])+']')).join(' · ')||'nessuno')+
+      row('Codici frecce visti',raw7d.length?raw7d.join(' '):'nessuno')+row('Tipi di messaggio visti',Object.keys(typeCnt).sort().map(k=>k+' ×'+typeCnt[k]+(/^(41\/02|7d\/01)/.test(k)?'':' ['+esc(typeLast[k])+']')).join(' · ')||'nessuno')+
       row('Voce',(()=>{if(!(window.PassatApp&&PassatApp.voiceState))return 'serve app 13';try{const v=JSON.parse(PassatApp.voiceState());return esc((v.stato||'?')+(v.voce?' · '+v.voce:''))}catch(e){return '?'}})(),ttsMissing()?'r':'')+
       row('Suoni',car.sound===false?'SPENTI (tasto Suoni in alto)':car.voice===false?'voce spenta in Impostazioni':'accesi')+
       `</table>`+(ttsMissing()?'<div class="ttsHelp" id="ttsHelpCan">'+ttsHelpHTML()+'</div>':'')+`<p>Fai una foto a questa schermata e mandamela: mi basta per capire. Tocca per chiudere.</p>`;{const h=$('ttsHelpCan');if(h)ttsWire(h)}}

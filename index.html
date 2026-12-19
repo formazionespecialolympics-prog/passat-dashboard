@@ -3851,7 +3851,9 @@ setInterval(obdSt,300);
 </script>
 <script>
 (function(){/* v4.1: stile scelto in Impostazioni auto (Attuale, Futuristico, Minimal, TESLA). I due chiari valgono solo di giorno. */
-var K='passat-style',$=function(i){return document.getElementById(i)},B=document.body;
+var K='passat-theme',$=function(i){return document.getElementById(i)},B=document.body;
+/* v4.8.1: prima la scelta finiva in 'passat-style', la stessa chiave dello storico dei voti di guida: a fine viaggio veniva sovrascritta. Ora ha una chiave sua. */
+try{var o=localStorage.getItem('passat-style');if(o!=null&&/^(fut|min|min3|)$/.test(o)){if(o&&!localStorage.getItem(K))localStorage.setItem(K,o);localStorage.removeItem('passat-style')}}catch(e){}
 function get(){try{return localStorage.getItem(K)||''}catch(e){return''}}
 function apply(){var s=get(),h=new Date().getHours(),night=B.classList.contains('night')||h>=20||h<6,sun=B.classList.contains('sun');
  var fut=s==='fut'&&!sun,tes=(s==='min'&&!night)||s==='min3',dk=s==='min3'&&night;

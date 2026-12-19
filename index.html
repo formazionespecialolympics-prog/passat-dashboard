@@ -979,6 +979,47 @@ body.tes.t3.dk .side:not(.open) #tabbar button,body.tes.t3.dk .side.open #tabbar
 body.tes.t3.dk .side:not(.open) #tabbar button svg,body.tes.t3.dk .side.open #tabbar button svg{color:#aab2bb!important}
 body.tes.t3.dk .side.open #tabbar button[aria-selected=true]{color:#fff!important}body.tes.t3.dk .side.open #tabbar button[aria-selected=true] svg{color:#fff!important}
 </style>
+<style id="regcss">
+/* v4.6 registro km */
+#regCard{display:flex;align-items:center;margin-top:12px;padding:12px 14px;border-radius:16px;border:1px solid var(--edge,var(--line));background:var(--card,var(--panel));border-left:4px solid var(--blue)}
+#regCard .rcT{flex:1;min-width:0}
+#regCard .rcT small{display:block;color:var(--dim);font:600 14px Inter,sans-serif;letter-spacing:.02em}
+#regCard .rcT b{display:block;font:700 26px "Inter Tight",Inter,sans-serif;color:var(--ink);margin-top:2px}
+#regCard .rcT span{color:var(--dim);font-size:15px}
+#regCard button{min-height:56px;padding:0 20px;margin-left:12px;border-radius:14px;border:1px solid var(--blue);background:rgba(79,178,255,.12);color:var(--ink);font:600 17px Inter,sans-serif}
+#regDlg{max-width:900px;width:96vw;padding:16px 18px}
+#regDlg .rgHead{display:flex;align-items:center}
+#regDlg .rgHead h2{flex:1;margin:0}
+#regDlg .rgNav{display:flex;align-items:center}
+#regDlg .rgNav button,#regDlg .rgSeg button{min-height:48px;min-width:48px;border-radius:12px;border:1px solid var(--line);background:#0b0f15;color:var(--ink);font:600 18px Inter,sans-serif}
+#regDlg .rgNav b{min-width:170px;text-align:center;font:600 18px Inter,sans-serif;text-transform:capitalize}
+#regDlg .rgSeg{display:flex;margin:0 14px}
+#regDlg .rgSeg button{font-size:16px;margin-right:6px;padding:0 16px}
+#regDlg .rgSeg button:last-child{margin-right:0}
+#regDlg .rgSeg button[aria-pressed="true"]{border-color:var(--blue);background:rgba(79,178,255,.16)}
+#rgList{margin-top:10px;max-height:calc(92vh - 292px);min-height:120px;overflow:auto;border-top:1px solid var(--line)}
+.rgRow{display:grid;grid-template-columns:92px 1fr 86px 92px;grid-gap:10px;align-items:center;width:100%;padding:9px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;font:15px Inter,sans-serif}
+.rgRow .d b{display:block;font-size:16px}.rgRow .d span,.rgRow .w span{color:var(--dim);font-size:13px}
+.rgRow .w{min-width:0}.rgRow .w b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rgRow .w span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rgRow .k{font:700 20px "Inter Tight",Inter,sans-serif;text-align:right}
+.rgRow .t{display:flex;align-items:center;justify-content:center;min-height:40px;border-radius:10px;border:1px solid var(--line);background:#0b0f15;color:var(--dim);font:600 13px Inter,sans-serif;letter-spacing:.04em}
+.rgRow .t.on{border-color:#3ddc84;color:#3ddc84;background:rgba(61,220,132,.12)}
+.rgEmpty{padding:26px 6px;color:var(--dim);text-align:center}
+#rgTot{display:flex;flex-wrap:wrap;align-items:baseline;padding:10px 2px 2px;font-size:16px;color:var(--dim)}
+#rgTot b{color:var(--ink);font:700 22px "Inter Tight",Inter,sans-serif;margin:0 4px 0 0}
+#rgTot span{margin-right:18px}
+#rgTot .eur b{color:#3ddc84}
+#rgOpt{display:grid;grid-template-columns:1.3fr 1fr 1.2fr;grid-gap:10px;align-items:end;margin-top:6px}#rgOpt label{font-size:13px}#rgOpt input[type=text],#rgOpt input:not([type]){min-height:46px}#rgOpt .chk{display:flex;align-items:center;min-height:46px;font-size:15px}#rgOpt .chk input{width:26px;height:26px;margin:0 8px 0 0;flex:none}
+#regDlg .act{margin-top:8px}
+#regDlg .act button.pr{border-color:var(--blue);background:rgba(79,178,255,.16);font-weight:600}
+#reEd{max-width:760px;padding:16px 20px}#reEd h2{margin-bottom:4px}#reEd .chk{display:flex;align-items:center;font-size:17px;align-self:end;min-height:52px}#reEd .two{display:grid;grid-template-columns:1fr 1fr;grid-gap:10px}
+#reEd .chk input{width:28px;height:28px;margin:0 10px 0 0}
+#reEd .three{display:grid;grid-template-columns:1fr 1fr 1fr;grid-gap:10px}
+#rgMsg{color:var(--dim);font-size:14px;margin-top:8px;min-height:18px}
+body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.tes #regDlg .rgSeg button{background:transparent}
+@media(max-height:520px){#rgList{max-height:calc(96vh - 280px)}.rgRow{padding:6px 4px}}
+</style>
 </head>
 <body>
 <header id="bar">
@@ -1409,7 +1450,7 @@ body.tes.t3.dk .side.open #tabbar button[aria-selected=true]{color:#fff!importan
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.5';
+var PAGE_VER='4.6';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -3536,6 +3577,114 @@ body.lights #me .tg{opacity:.32}body.lights #me .lensR{opacity:.32}
       try{window.__setDeep(false)}catch(e){}setTimeout(()=>{try{window.__setDeep(true)}catch(e){}},2500)}
   },1000);
 })();
+/* ---------- v4.6 Registro km (per rimborsi o lavoro): ogni viaggio con data, ore, da/a, km del contachilometri; PDF dalla pagina registro.html ---------- */
+{
+const RK='passat-reg',RCK='passat-reg-cur',REG_URL='https://formazionespecialolympics-prog.github.io/passat-dashboard/registro.html';
+let REG=load(RK,[]),RC=load(RCK,null),rgStop=0,rgSave=0,rgLastT=0,rgMon=null,rgOnly=false,rgCur=null;
+if(!Array.isArray(REG))REG=[];
+const rgPos=()=>{try{return last&&last.lat!=null?{lat:last.lat,lon:last.lon}:null}catch(e){return null}};
+async function rgAddr(p){if(!p)return '';try{const j=await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=it&lat=${p.lat}&lon=${p.lon}`)).json();const a=j.address||{};
+  const via=[a.road||a.pedestrian||a.square||a.neighbourhood,a.house_number].filter(Boolean).join(' '),citta=a.city||a.town||a.village||a.hamlet||a.suburb||'';return [via,citta].filter(Boolean).join(', ')}catch(e){return ''}}
+const rgSaveAll=()=>{if(REG.length>2000)REG=REG.slice(-2000);store(RK,REG)};
+function rgStart(now){RC={id:now,t0:now,t1:now,o0:car.odo,o1:car.odo,kv:0,p0:rgPos(),p1:null,da:''};store(RCK,RC);
+  // il punto di partenza: se il GPS non c'è ancora, lo prende appena arriva
+  const go=n=>{const p=RC&&(RC.p0||rgPos());if(!RC)return;if(!p){if(n<20)setTimeout(()=>go(n+1),3000);return}RC.p0=p;rgAddr(p).then(s=>{if(RC&&!RC.da){RC.da=s;store(RCK,RC)}else if(!RC){const r=REG.find(x=>x.id===now);if(r&&!r.da){r.da=s;rgSaveAll()}}})};go(0)}
+function rgEnd(){if(!RC)return;const c=RC;RC=null;store(RCK,null);rgStop=0;
+  const od=(c.o1||0)-(c.o0||0),km=od>0.2&&od<2000?od:c.kv;if(!(km>=0.5))return;
+  const r={id:c.id,t0:c.t0,t1:c.t1,km:Math.round(km*10)/10,o0:Math.round(c.o0||0),da:c.da||'',a:'',mot:'',lav:!!car.regLav};
+  REG.push(r);rgSaveAll();rgShow();
+  if(c.p1)rgAddr(c.p1).then(s=>{r.a=s;rgSaveAll();rgShow()})}
+window.__regEnd=rgEnd;window.__reg=()=>({cur:RC,n:REG.length});
+// all'accensione: il viaggio rimasto aperto quando lo stereo si è spento viene chiuso
+if(RC&&Date.now()-(RC.t1||0)>10*60000)setTimeout(rgEnd,4000);
+setInterval(()=>{if(demoOn)return;const now=Date.now();let v=typeof carSpeed==='function'?carSpeed():null;if(v==null)v=speed||0;
+  const dt=rgLastT?Math.min(5,(now-rgLastT)/1000):0;rgLastT=now;
+  if(!RC&&v>10)rgStart(now);
+  if(!RC)return;
+  if(v>2){RC.t1=now;RC.o1=car.odo;RC.kv+=v*dt/3600;const p=rgPos();if(p)RC.p1=p;rgStop=0}else if(!rgStop)rgStop=now;
+  if(now-rgSave>20000){rgSave=now;store(RCK,RC)}
+  // fine viaggio: fermo da 5 minuti
+  if(rgStop&&now-rgStop>5*60000)rgEnd()},2000);
+
+/* --- interfaccia: riquadro nella scheda Viaggio + finestra del registro --- */
+const pad=n=>String(n).padStart(2,'0'),hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const GG=['dom','lun','mar','mer','gio','ven','sab'];
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const kmTxt=x=>n1(x,1).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const monOf=t=>{const d=new Date(t);return d.getFullYear()*12+d.getMonth()};
+const monName=m=>MESI[m%12]+' '+Math.floor(m/12);
+const inMon=m=>REG.filter(r=>monOf(r.t0)===m).sort((a,b)=>a.t0-b.t0);
+const card=document.createElement('div');card.id='regCard';
+card.innerHTML='<div class="rcT"><small>REGISTRO KM</small><b id="rcKm">0 km</b><span id="rcSub"></span></div><button type="button" id="regOpen">Apri registro</button>';
+{const v=$('viaggio'),bt=v&&v.querySelector('.btns');if(bt)bt.parentNode.insertBefore(card,bt.nextSibling);else if(v)v.appendChild(card)}
+const dlg=document.createElement('dialog');dlg.id='regDlg';
+dlg.innerHTML=`<div class="rgHead"><h2>Registro km</h2><div class="rgSeg"><button type="button" id="rgAll" aria-pressed="true">Tutti</button><button type="button" id="rgOnly" aria-pressed="false">Solo lavoro</button></div><div class="rgNav"><button type="button" id="rgPrev" aria-label="Mese prima">‹</button><b id="rgMon"></b><button type="button" id="rgNext" aria-label="Mese dopo">›</button></div></div>
+<div id="rgList"></div><div id="rgTot"></div>
+<form class="f" id="rgOpt" onsubmit="return false"><label>Nome sul PDF<input id="rgName" maxlength="40" autocomplete="off"></label><label>€ al km (facoltativo)<input id="rgEur" type="text" inputmode="decimal" autocomplete="off" placeholder="es. 0,30"></label><label class="chk"><input type="checkbox" id="rgLav">Nuovi viaggi = lavoro</label></form>
+<div class="act"><button type="button" class="pr" id="rgPdf">Crea PDF</button><button type="button" id="rgTxt">Invia come testo</button><button type="button" id="rgAdd">+ Viaggio a mano</button><button type="button" class="close">Chiudi</button></div><div id="rgMsg"></div>`;
+document.body.appendChild(dlg);
+const ed=document.createElement('dialog');ed.id='reEd';
+ed.innerHTML=`<h2 id="reT">Viaggio</h2><form class="f" id="reF">
+<div class="three"><label>Data<input id="reD" type="date" required></label><label>Partenza<input id="reH0" type="time" required></label><label>Arrivo<input id="reH1" type="time" required></label></div>
+<div class="two"><label>Da<input id="reDa" maxlength="80" autocomplete="off" placeholder="Via, città"></label><label>A<input id="reA" maxlength="80" autocomplete="off" placeholder="Via, città"></label></div>
+<div class="three"><label>Km percorsi<input id="reKm" type="text" inputmode="decimal" autocomplete="off" required></label><label>Contachilometri partenza<input id="reO0" type="text" inputmode="numeric" autocomplete="off"></label><label class="chk"><input type="checkbox" id="reL">Di lavoro</label></div>
+<label>Motivo<input id="reM" maxlength="60" autocomplete="off" list="reML" placeholder="es. visita cliente"></label><datalist id="reML"></datalist>
+<div class="act"><button type="submit">Salva</button><button type="button" id="reDel">Elimina</button><button type="button" class="close">Annulla</button></div></form>`;
+document.body.appendChild(ed);
+[dlg,ed].forEach(d=>d.querySelectorAll('.close').forEach(b=>b.addEventListener('click',()=>d.close())));
+function rgShow(){const m=monOf(Date.now()),L=inMon(m),km=L.reduce((a,r)=>a+r.km,0),lk=L.filter(r=>r.lav).reduce((a,r)=>a+r.km,0);
+  $('rcKm').textContent=kmTxt(km)+' km';$('rcSub').textContent=MESI[m%12]+' · '+L.length+(L.length===1?' viaggio':' viaggi')+(lk?' · lavoro '+kmTxt(lk)+' km':'')+(RC?' · in corso':'');
+  if(dlg.open)rgList()}
+const eurV=()=>{const e=num($('rgEur').value);return e>0&&e<10?e:0};
+function rgList(){const L=inMon(rgMon).filter(r=>!rgOnly||r.lav);$('rgMon').textContent=monName(rgMon);
+  $('rgAll').setAttribute('aria-pressed',!rgOnly);$('rgOnly').setAttribute('aria-pressed',rgOnly);
+  $('rgList').innerHTML=L.length?L.map(r=>{const d=new Date(r.t0);return `<button type="button" class="rgRow" data-id="${r.id}"><span class="d"><b>${GG[d.getDay()]} ${d.getDate()}</b><span>${hm(r.t0)}–${hm(r.t1)}</span></span><span class="w"><b>${esc(r.da||'—')} → ${esc(r.a||'—')}</b><span>${r.mot?esc(r.mot):'tocca per scrivere il motivo'}</span></span><span class="k">${kmTxt(r.km)} km</span><span class="t${r.lav?' on':''}" data-t="1">${r.lav?'LAVORO':'PERSONALE'}</span></button>`}).join(''):`<div class="rgEmpty">${rgOnly?'Nessun viaggio di lavoro':'Nessun viaggio'} in ${MESI[rgMon%12]}.<br>I viaggi si registrano da soli quando guidi.</div>`;
+  rgTotals()}
+function rgTotals(){const all=inMon(rgMon),km=all.reduce((a,r)=>a+r.km,0),lk=all.filter(r=>r.lav).reduce((a,r)=>a+r.km,0),e=eurV();
+  $('rgTot').innerHTML=`<span><b>${kmTxt(km)}</b>km in ${all.length} viaggi</span><span><b>${kmTxt(lk)}</b>km di lavoro</span>`+(e?`<span class="eur"><b>${n1(lk*e,2)} €</b>rimborso (${n1(e,2)} €/km)</span>`:'');
+  const L=all.filter(r=>!rgOnly||r.lav);$('rgPdf').disabled=!L.length;$('rgTxt').disabled=!L.length}
+$('regOpen').addEventListener('click',()=>{rgMon=monOf(Date.now());rgOnly=false;$('rgName').value=car.regName!=null?car.regName:(car.name||'');$('rgEur').value=car.regEur?n1(car.regEur,2):'';$('rgLav').checked=!!car.regLav;$('rgMsg').textContent='';rgList();dlg.showModal()});
+$('rgPrev').addEventListener('click',()=>{rgMon--;rgList()});$('rgNext').addEventListener('click',()=>{rgMon++;rgList()});
+$('rgAll').addEventListener('click',()=>{rgOnly=false;rgList()});$('rgOnly').addEventListener('click',()=>{rgOnly=true;rgList()});
+const optSave=()=>{car.regName=$('rgName').value.trim().slice(0,40);car.regEur=eurV();car.regLav=$('rgLav').checked;store('passat-car',car)};
+['rgName','rgEur','rgLav'].forEach(i=>$(i).addEventListener('change',()=>{optSave();rgTotals()}));$('rgEur').addEventListener('input',rgTotals);
+$('rgList').addEventListener('click',e=>{const b=e.target.closest('.rgRow');if(!b)return;const r=REG.find(x=>x.id===+b.dataset.id);if(!r)return;
+  if(e.target.closest('[data-t]')){r.lav=!r.lav;rgSaveAll();rgList();rgShow();return}
+  rgEdit(r)});
+function rgEdit(r){rgCur=r;const d=r?new Date(r.t0):new Date();$('reT').textContent=r?'Modifica viaggio':'Nuovo viaggio';
+  $('reD').value=isoDay(d);$('reH0').value=r?hm(r.t0):'08:00';$('reH1').value=r?hm(r.t1):'09:00';$('reDa').value=r?r.da:'';$('reA').value=r?r.a:'';
+  $('reKm').value=r?n1(r.km,1):'';$('reO0').value=r&&r.o0?String(r.o0):'';$('reM').value=r?r.mot:'';$('reL').checked=r?!!r.lav:!!car.regLav;$('reDel').hidden=!r;
+  const ms={};REG.forEach(x=>{if(x.mot)ms[x.mot]=1});$('reML').innerHTML=Object.keys(ms).slice(-30).map(m=>`<option value="${esc(m)}">`).join('');ed.showModal()}
+$('rgAdd').addEventListener('click',()=>{if(rgMon!==monOf(Date.now())){rgEdit(null);const d=new Date(Math.floor(rgMon/12),rgMon%12,1);$('reD').value=isoDay(d)}else rgEdit(null)});
+$('reF').addEventListener('submit',e=>{e.preventDefault();const p=$('reD').value.split('-').map(Number);if(p.length<3)return;
+  const at=s=>{const q=s.split(':').map(Number);return +new Date(p[0],p[1]-1,p[2],q[0]||0,q[1]||0)};let t0=at($('reH0').value),t1=at($('reH1').value);if(t1<t0)t1+=86400000;
+  const km=num($('reKm').value);if(!(km>0)){$('reKm').focus();return}
+  const r=rgCur||{id:Date.now()};Object.assign(r,{t0:t0,t1:t1,km:Math.round(km*10)/10,o0:Math.round(num($('reO0').value))||0,da:$('reDa').value.trim(),a:$('reA').value.trim(),mot:$('reM').value.trim(),lav:$('reL').checked});
+  if(!rgCur)REG.push(r);rgSaveAll();ed.close();rgMon=monOf(t0);rgList();rgShow()});
+$('reDel').addEventListener('click',()=>{if(!rgCur)return;if($('reDel').dataset.ok!=='1'){$('reDel').dataset.ok='1';$('reDel').textContent='Tocca ancora per eliminare';setTimeout(()=>{$('reDel').dataset.ok='';$('reDel').textContent='Elimina'},4000);return}
+  REG=REG.filter(x=>x!==rgCur);rgSaveAll();$('reDel').dataset.ok='';$('reDel').textContent='Elimina';ed.close();rgList();rgShow()});
+/* --- PDF: i dati del mese vanno alla pagina registro.html (nel browser), che crea il PDF e lo condivide o lo scarica --- */
+function rgData(){const L=inMon(rgMon).filter(r=>!rgOnly||r.lav);
+  return {v:1,m:monName(rgMon),n:$('rgName').value.trim(),car:'Volkswagen Passat '+(car.eng||''),e:eurV(),only:rgOnly,c:Date.now(),
+    r:L.map(r=>[r.t0,r.t1,r.da||'',r.a||'',r.mot||'',r.o0||0,r.km,r.lav?1:0])}}
+function b64u(s){const b=unescape(encodeURIComponent(s));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function regUrl(local){const q='?d='+b64u(JSON.stringify(rgData()));return (local||/^file:/.test(location.href)?'registro.html':REG_URL)+q}
+window.__regUrl=regUrl;
+$('rgPdf').addEventListener('click',()=>{optSave();const u=regUrl();
+  if(window.PassatApp){// nell'app: si apre il browser dello stereo (Chrome), che sa creare e condividere il PDF
+    $('rgMsg').textContent='Si apre il browser con il registro: lì tocca «Condividi PDF» o «Scarica PDF».';
+    location.href='intent://'+u.replace(/^https:\/\//,'')+'#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end'}
+  else{const w=window.open(u,'_blank');if(!w)location.href=u}});
+$('rgTxt').addEventListener('click',()=>{optSave();const D=rgData();let tot=0,lav=0;
+  const lines=['REGISTRO KM - '+D.m.toUpperCase(),D.n?'Nome: '+D.n:'',D.car,''].filter((x,i)=>x||i===3);
+  D.r.forEach(r=>{const d=new Date(r[0]);tot+=r[6];if(r[7])lav+=r[6];lines.push(pad(d.getDate())+'/'+pad(d.getMonth()+1)+' '+hm(r[0])+'-'+hm(r[1])+' | '+(r[2]||'-')+' → '+(r[3]||'-')+' | '+kmTxt(r[6])+' km'+(r[5]?' (da '+fmtKm(r[5])+' a '+fmtKm(r[5]+r[6])+')':'')+(r[4]?' | '+r[4]:'')+(r[7]?' | LAVORO':''))});
+  lines.push('','Totale: '+kmTxt(tot)+' km'+(D.only?'':' · di lavoro: '+kmTxt(lav)+' km'));if(D.e)lines.push('Rimborso: '+kmTxt(D.only?tot:lav)+' km × '+n1(D.e,2)+' € = '+n1((D.only?tot:lav)*D.e,2)+' €');
+  const txt=lines.join('\n');
+  if(window.PassatApp&&PassatApp.share){PassatApp.share(txt);$('rgMsg').textContent='Scegli dove mandarlo (WhatsApp, email…).'}
+  else if(navigator.share)navigator.share({title:'Registro km',text:txt}).catch(()=>{});
+  else{try{navigator.clipboard.writeText(txt);$('rgMsg').textContent='Testo copiato.'}catch(e){}}});
+rgShow();setInterval(rgShow,30000);
+}
 }
 </script>
 <script>(function(){/* v4.0 leggibilità in marcia */

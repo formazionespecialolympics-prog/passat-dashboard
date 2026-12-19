@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Registro km</title>
+<style>
+:root{color-scheme:dark;--bg:#07090d;--panel:#10141b;--line:#1f2733;--ink:#eef3f8;--dim:#7f8b99;--blue:#4fb2ff;--green:#3ddc84}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;padding:12px 16px;background:rgba(7,9,13,.94);border-bottom:1px solid var(--line)}
+header h1{flex:1 1 200px;margin:0;font-size:22px}
+header h1 small{display:block;color:var(--dim);font-size:14px;font-weight:500}
+header button{min-height:54px;padding:0 22px;margin:4px 0 4px 10px;border-radius:14px;border:1px solid var(--line);background:#0b0f15;color:var(--ink);font-family:inherit;font-weight:600;font-size:17px}
+header button.pr{border-color:var(--blue);background:rgba(79,178,255,.18)}
+#msg{width:100%;color:var(--dim);font-size:14px;min-height:0}
+#msg:not(:empty){margin-top:6px}
+main{padding:16px;overflow:auto}
+.sheet{background:#fff;color:#111;max-width:1100px;margin:0 auto;padding:28px 30px;border-radius:6px;box-shadow:0 6px 30px rgba(0,0,0,.5)}
+.sheet h2{margin:0;font-size:22px}
+.sheet .top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #1d4f80;padding-bottom:8px}
+.sheet .top b{font-size:18px;color:#1d4f80;text-transform:capitalize}
+.sheet .who{color:#333;font-size:14px;margin:8px 0 12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#1d4f80;color:#fff;text-align:left;padding:6px 5px;font-weight:600}
+td{padding:5px;border-bottom:1px solid #d9dee5;vertical-align:top}
+tr:nth-child(even) td{background:#f3f6f9}
+td.n,th.n{text-align:right;white-space:nowrap}td:nth-child(2),td:nth-child(3),td:nth-child(4){white-space:nowrap}
+.tot{display:flex;flex-wrap:wrap;margin-top:14px;font-size:15px}
+.tot div{margin-right:28px;padding:8px 12px;background:#eef3f8;border-radius:6px;margin-bottom:6px}
+.tot b{font-size:18px}
+.sign{display:flex;margin-top:30px;font-size:14px;color:#333}.sign div{flex:1}
+.foot{margin-top:18px;font-size:11px;color:#777}
+.empty{text-align:center;color:var(--dim);padding:60px 10px}
+</style>
+</head>
+<body>
+<header><h1>Registro km<small id="sub"></small></h1>
+<button type="button" class="pr" id="share">Condividi PDF</button><button type="button" id="dl">Scarica PDF</button>
+<div id="msg"></div></header>
+<main id="main"></main>
+<script src="lib/jspdf.min.js"></script>
+<script src="lib/jspdf.autotable.min.js"></script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+var GG=['dom','lun','mar','mer','gio','ven','sab'];
+function pad(n){return String(n).padStart(2,'0')}
+function hm(t){var d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())}
+function dmy(t){var d=new Date(t);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()}
+function n1(x,d){return Number(x).toFixed(d==null?1:d).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.')}
+function int(x){return String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g,'.')}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+// i dati arrivano dalla dashboard nell'indirizzo (?d=...); se mancano, prova quelli salvati in questo browser (mese corrente)
+function getData(){
+  var q=new URLSearchParams(location.search).get('d');
+  if(q){try{var b=atob(q.replace(/-/g,'+').replace(/_/g,'/'));return JSON.parse(decodeURIComponent(escape(b)))}catch(e){}}
+  try{var R=JSON.parse(localStorage.getItem('passat-reg'))||[],car=JSON.parse(localStorage.getItem('passat-car'))||{},n=new Date();
+    var L=R.filter(function(r){var d=new Date(r.t0);return d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth()}).sort(function(a,b){return a.t0-b.t0});
+    return {v:1,m:MESI[n.getMonth()]+' '+n.getFullYear(),n:car.regName||car.name||'',car:'Volkswagen Passat '+(car.eng||''),e:car.regEur||0,only:false,c:Date.now(),
+      r:L.map(function(r){return [r.t0,r.t1,r.da||'',r.a||'',r.mot||'',r.o0||0,r.km,r.lav?1:0]})}}catch(e){return null}}
+var D=getData();
+if(!D||!D.r||!D.r.length){$('main').innerHTML='<div class="empty">Nessun viaggio da mettere nel registro.<br>Apri il registro dalla dashboard (scheda Viaggio) e tocca «Crea PDF».</div>';$('share').disabled=$('dl').disabled=true;return}
+var tot=0,lav=0;D.r.forEach(function(r){tot+=r[6];if(r[7])lav+=r[6]});
+var kmR=D.only?tot:lav,fname='registro-km-'+D.m.replace(/\s+/g,'-')+(D.only?'-lavoro':'')+'.pdf';
+$('sub').textContent=D.m+' · '+D.r.length+' viaggi · '+n1(tot)+' km';
+document.title='Registro km '+D.m;
+function rows(){return D.r.map(function(r,i){var d=new Date(r[0]);var x=[String(i+1),GG[d.getDay()]+' '+pad(d.getDate())+'/'+pad(d.getMonth()+1),hm(r[0]),hm(r[1]),r[2]||'—',r[3]||'—',r[4]||'',r[5]?int(r[5]):'—',r[5]?int(r[5]+r[6]):'—',n1(r[6])];if(!D.only)x.push(r[7]?'Lavoro':'Personale');return x})}
+var HEAD=['#','Data','Partenza','Arrivo','Da','A','Motivo','Km inizio','Km fine','Km'];if(!D.only)HEAD.push('Tipo');
+var NUM={0:1,7:1,8:1,9:1};
+function totLines(){var t=[['Totale km',n1(tot)+' km']];if(!D.only)t.push(['Km di lavoro',n1(lav)+' km']);if(D.e)t.push(['Rimborso',n1(kmR)+' km × '+n1(D.e,2)+' € = '+n1(kmR*D.e,2)+' €']);return t}
+var who=(D.n?'Nome: '+D.n+'   ·   ':'')+'Veicolo: '+D.car.trim()+(D.only?'   ·   Solo viaggi di lavoro':'');
+var made='Creato il '+dmy(D.c||Date.now())+' con la dashboard Passat. I km vengono dal contachilometri dell\'auto e dal GPS.';
+$('main').innerHTML='<div class="sheet"><div class="top"><h2>Registro chilometri</h2><b>'+esc(D.m)+'</b></div><div class="who">'+esc(who)+'</div><table><thead><tr>'+HEAD.map(function(h,i){return '<th'+(NUM[i]?' class="n"':'')+'>'+h+'</th>'}).join('')+'</tr></thead><tbody>'+rows().map(function(r){return '<tr>'+r.map(function(c,i){return '<td'+(NUM[i]?' class="n"':'')+'>'+esc(c)+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table><div class="tot">'+totLines().map(function(t){return '<div>'+t[0]+': <b>'+esc(t[1])+'</b></div>'}).join('')+'</div><div class="sign"><div>Data ____________________</div><div>Firma ______________________________</div></div><div class="foot">'+esc(made)+'</div></div>';
+function makePdf(){
+  var J=window.jspdf&&window.jspdf.jsPDF;if(!J)throw new Error('jsPDF non caricato');
+  var doc=new J({orientation:'landscape',unit:'pt',format:'a4'}),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),M=36;
+  doc.setProperties({title:'Registro km '+D.m,creator:'Dashboard Passat'});
+  doc.setFont('helvetica','bold');doc.setFontSize(18);doc.setTextColor(17);doc.text('Registro chilometri',M,M+14);
+  doc.setTextColor(29,79,128);doc.setFontSize(14);var mm=D.m.charAt(0).toUpperCase()+D.m.slice(1);doc.text(mm,W-M,M+14,{align:'right'});
+  doc.setDrawColor(29,79,128);doc.setLineWidth(1.5);doc.line(M,M+22,W-M,M+22);
+  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(50);doc.text(who,M,M+38);
+  var colSt={0:{halign:'right',cellWidth:20},1:{cellWidth:62},2:{cellWidth:44},3:{cellWidth:40},7:{halign:'right',cellWidth:54},8:{halign:'right',cellWidth:54},9:{halign:'right',cellWidth:40,fontStyle:'bold'}};
+  if(!D.only)colSt[10]={cellWidth:52};
+  doc.autoTable({head:[HEAD],body:rows(),startY:M+48,margin:{left:M,right:M,bottom:40},styles:{font:'helvetica',fontSize:8.5,cellPadding:3.5,overflow:'linebreak',textColor:20,lineColor:[217,222,229],lineWidth:{bottom:.5}},
+    headStyles:{fillColor:[29,79,128],textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:[243,246,249]},columnStyles:colSt,
+    didParseCell:function(h){if(h.section==='head'&&NUM[h.column.index])h.cell.styles.halign='right'}});
+  var y=doc.lastAutoTable.finalY+18;if(y>H-110){doc.addPage();y=M+10}
+  var t=totLines();doc.setFontSize(11);t.forEach(function(l,i){doc.setFont('helvetica','normal');doc.setTextColor(60);doc.text(l[0]+':',M,y+i*17);doc.setFont('helvetica','bold');doc.setTextColor(17);doc.text(l[1],M+100,y+i*17)});
+  y+=t.length*17+30;doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(50);doc.text('Data ____________________',M,y);doc.text('Firma ______________________________',W/2,y);
+  var n=doc.getNumberOfPages();for(var p=1;p<=n;p++){doc.setPage(p);doc.setFontSize(7.5);doc.setTextColor(130);doc.text(made,M,H-20);doc.text('Pagina '+p+' di '+n,W-M,H-20,{align:'right'})}
+  return doc}
+function blob(){return makePdf().output('blob')}
+window.__pdfB64=function(){return makePdf().output('datauristring').split(',')[1]};
+function say(t){$('msg').textContent=t}
+$('dl').addEventListener('click',function(){try{var u=URL.createObjectURL(blob()),a=document.createElement('a');a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},60000);say('PDF scaricato: lo trovi nella cartella Download ('+fname+').')}catch(e){say('Non riesco a creare il PDF: '+e.message)}});
+$('share').addEventListener('click',function(){try{var f=new File([blob()],fname,{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Registro km '+D.m}).then(function(){say('')}).catch(function(e){if(e&&e.name!=='AbortError')say('Condivisione non riuscita: usa «Scarica PDF».')})}
+  else{$('dl').click();say('Questo browser non può condividere file: il PDF è stato scaricato, lo trovi nella cartella Download.')}}catch(e){say('Non riesco a creare il PDF: '+e.message)}});
+})();
+</script>
+</body>
+</html>

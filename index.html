@@ -1470,7 +1470,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.10.3';
+var PAGE_VER='4.10.4';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -3664,6 +3664,7 @@ $('sVoiceT').addEventListener('click',()=>{const nm=$('sName').value.trim();cons
 #canSt.ok{background:rgba(61,220,132,.16);color:#3ddc84}#canSt.ko{background:rgba(255,74,58,.18);color:#ff6a5a}#canSt[hidden]{display:none}
 #lowB{position:absolute;left:0;top:0;z-index:2;width:36px;height:36px;border-radius:50%;border:3px solid #3ddc84;background:rgba(61,220,132,.12);box-shadow:0 0 10px rgba(61,220,132,.45)}#lowB[hidden]{display:none}
 #lowB svg{width:100%;height:100%}
+/* v4.10.4: nello stile TESLA il limite sta in alto a destra: la (P) va alla sua sinistra (19/12 sera si sovrapponevano) */body.tes.t3 #pbrake{right:58px;top:7px}
 body.lights #me .tg{opacity:.32}body.lights #me .lensR{opacity:.32}
 #canDlg{position:fixed;left:30px;right:30px;top:24px;bottom:24px;z-index:950;border-radius:18px;background:rgba(6,10,16,.97);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);color:#fff;font-family:"Inter Tight",Inter,sans-serif;padding:18px 22px;overflow:auto}
 #canDlg[hidden]{display:none}#canDlg h2{margin:0 0 10px;font-size:24px}#canDlg table{width:100%;border-collapse:collapse;font:500 18px Inter,sans-serif}#canDlg td{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.08)}#canDlg td:last-child{text-align:right;font-weight:800}

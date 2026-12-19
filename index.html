@@ -1296,6 +1296,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
     <label class="chk"><input id="sGreet" type="checkbox"> Saluto all'accensione</label>
     <label class="chk"><input id="sVoice" type="checkbox"> Voce (saluto, avvisi importanti, voto del viaggio)</label>
     <div class="two" id="voiceBox" hidden><label>Voce<select id="sVoiceN"></select></label><div class="act" style="align-self:end"><button type="button" id="sVoiceT">Prova voce</button></div></div>
+    <div id="ttsHelpSet" class="ttsHelp" hidden></div>
     <label class="chk"><input id="sHud" type="checkbox"> Vista head-up da sola di notte (in marcia)</label>
     <label class="chk"><input id="sLite" type="checkbox"> Modalità leggera (senza bagliori, se lo stereo rallenta)</label>
     <div id="autoBox" hidden><label class="chk"><input id="sAuto" type="checkbox"> Apri l'app da sola quando accendi lo stereo</label><div class="act" id="ovBox" hidden><button type="button" id="sOverlay">Concedi il permesso «Mostra sopra le altre app»</button></div><p class="obnote" id="autoNote"></p></div>
@@ -1450,7 +1451,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.7';
+var PAGE_VER='4.8';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -3516,7 +3517,18 @@ const itNum=(x,d)=>n1(x,d||0);
 })();
 
 /* impostazioni voce */
-function voiceUI(){const box=$('voiceBox');if(!hasVoice()){box.hidden=true;return}box.hidden=false;let L=[],st={};try{L=JSON.parse(PassatApp.voices())}catch(e){}try{st=JSON.parse(PassatApp.voiceState())}catch(e){}
+/* v4.8: se sullo stereo manca il motore di sintesi vocale (o l'italiano) la voce non può parlare: spiega come installarlo, con i tasti per aprire Play Store e Impostazioni */
+function ttsState(){if(!(window.PassatApp&&PassatApp.voiceState))return '';try{return String(JSON.parse(PassatApp.voiceState()).stato||'')}catch(e){return ''}}
+function ttsMissing(){return /nessun motore|italiano non installato/.test(ttsState())}
+function ttsHelpHTML(){const noIt=/italiano non installato/.test(ttsState());
+  return '<b>'+(noIt?'Alla voce dello stereo manca l\'italiano':'Sullo stereo manca la voce (motore di sintesi vocale)')+'</b>'+
+  (noIt?'<ol><li>Apri <i>Impostazioni</i> › <i>Sistema</i> › <i>Lingue e immissione</i> › <i>Output di sintesi vocale</i>.</li><li>Tocca l\'ingranaggio accanto al motore › <i>Installa dati vocali</i> › <i>Italiano</i>.</li><li>Spegni e riaccendi lo stereo.</li></ol>'
+  :'<ol><li>Tocca <i>Apri Play Store</i> e cerca <b>Riconoscimento e sintesi vocale di Google</b> (si chiamava «Servizi di sintesi vocale Google»). Installalo o aggiornalo.</li><li>Tocca <i>Impostazioni</i> e vai in <i>Sistema</i> › <i>Lingue e immissione</i> › <i>Output di sintesi vocale</i> (se non lo trovi, cerca «sintesi»). Scegli <b>Google</b> come motore e lingua <b>Italiano</b>.</li><li>Spegni e riaccendi lo stereo: poi la voce parla da sola.</li></ol>')+
+  '<div class="act"><button type="button" data-tts="store">Apri Play Store</button><button type="button" data-tts="set">Impostazioni</button></div><div class="ttsMsg">'+(window.__ttsMsg||'')+'</div>'}
+function ttsWire(box){box.querySelectorAll('[data-tts]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const w=b.getAttribute('data-tts');let ok=false;
+  try{ok=PassatApp.openApp(w==='store'?'com.android.vending':'com.android.settings')}catch(x){}
+  window.__ttsMsg=ok?'':(w==='store'?'Su questo stereo il Play Store non c\'è: si può installare l\'app scaricando il file APK (chiedimelo).':'Non riesco ad aprire le Impostazioni: aprile dal menu dello stereo.');const m=box.querySelector('.ttsMsg');if(m)m.textContent=window.__ttsMsg}))}
+function voiceUI(){const box=$('voiceBox');if(!hasVoice()){box.hidden=true;return}box.hidden=false;{const h=$('ttsHelpSet');if(h){const miss=ttsMissing();h.hidden=!miss;if(miss){h.innerHTML=ttsHelpHTML();ttsWire(h)}}}let L=[],st={};try{L=JSON.parse(PassatApp.voices())}catch(e){}try{st=JSON.parse(PassatApp.voiceState())}catch(e){}
   const sel=$('sVoiceN');sel.innerHTML=L.length?L.map(n=>`<option value="${n}">${n}</option>`).join(''):'<option value="">'+(st.stato||'nessuna voce italiana')+'</option>';if(st.voce)sel.value=st.voce}
 $('sVoiceN').addEventListener('change',()=>{try{PassatApp.setVoice($('sVoiceN').value)}catch(e){}});
 $('sVoiceT').addEventListener('click',()=>{const nm=$('sName').value.trim();const ok=hasVoice()&&PassatApp.speak('Ciao'+(nm?' '+nm:'')+', sono la voce della tua Passat. Buon viaggio.',car.vol==null?.8:Math.max(.5,car.vol));
@@ -3531,7 +3543,8 @@ $('sVoiceT').addEventListener('click',()=>{const nm=$('sName').value.trim();cons
 body.lights #me .tg{opacity:.32}body.lights #me .lensR{opacity:.32}
 #canDlg{position:fixed;left:30px;right:30px;top:24px;bottom:24px;z-index:950;border-radius:18px;background:rgba(6,10,16,.97);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);color:#fff;font-family:"Inter Tight",Inter,sans-serif;padding:18px 22px;overflow:auto}
 #canDlg[hidden]{display:none}#canDlg h2{margin:0 0 10px;font-size:24px}#canDlg table{width:100%;border-collapse:collapse;font:500 18px Inter,sans-serif}#canDlg td{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.08)}#canDlg td:last-child{text-align:right;font-weight:800}
-#canDlg .g{color:#3ddc84}#canDlg .r{color:#ff6a5a}#canDlg .y{color:#ffc54a}#canDlg p{font:500 15px Inter,sans-serif;color:#9fb0c3;margin:10px 0 0}#canDlg button{margin-top:12px;min-height:50px;padding:0 22px;font-size:18px}`;document.head.appendChild(css);
+#canDlg .g{color:#3ddc84}#canDlg .r{color:#ff6a5a}#canDlg .y{color:#ffc54a}#canDlg p{font:500 15px Inter,sans-serif;color:#9fb0c3;margin:10px 0 0}#canDlg button{margin-top:12px;min-height:50px;padding:0 22px;font-size:18px}
+.ttsHelp{margin-top:12px;padding:12px 16px;border-radius:14px;background:rgba(255,197,74,.10);box-shadow:inset 0 0 0 1px rgba(255,197,74,.45);color:#fff;font:500 16px Inter,sans-serif;text-align:left}.ttsHelp b{color:#ffc54a}.ttsHelp ol{margin:8px 0 0;padding-left:22px}.ttsHelp li{margin:5px 0;line-height:1.35}.ttsHelp .act{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}.ttsHelp .act button{flex:1;min-height:52px;font-size:18px}.ttsMsg{color:#ffc54a;margin-top:6px}`;document.head.appendChild(css);
   const ver=$('ver');if(!ver)return;const st=document.createElement('span');st.id='canSt';st.textContent='CAN …';ver.parentNode.appendChild(st);
   const ring=$('pbrake')&&$('pbrake').parentNode;if(ring){const lb=document.createElement('div');lb.id='lowB';lb.hidden=true;lb.title='Luci accese';
     lb.innerHTML='<svg viewBox="0 0 36 36"><path d="M16 10 Q8 10 8 18 Q8 26 16 26 Z" fill="#3ddc84"/><path d="M19 12 H28 M19 16 H28 M19 20 H28 M19 24 H28" stroke="#3ddc84" stroke-width="2.4" stroke-linecap="round" transform="rotate(8 23 18)"/></svg>';ring.appendChild(lb)}
@@ -3558,13 +3571,13 @@ body.lights #me .tg{opacity:.32}body.lights #me .lensR{opacity:.32}
       row('Messaggi ricevuti',cnt501+(last501?' · ultimo '+age(last501)+' s fa':''))+
       row('Riavvii automatici',restarts)+
       row('Giri / km',ci?ci.rpm+' giri · '+ci.odo+' km · '+ci.fuelL+' l':'—',ci?'g':'r')+
-      row('Freno a mano',cs?(cs.b&2?'TIRATO':'abbassato'):'—',cs?'':'r')+
-      row('Luci',cs?(cs.b&4?'ACCESE':'spente'):'—',cs?'':'r')+
+      row('Freno a mano',cs?(cs.b&2?'TIRATO':'abbassato'):'nessun dato: abbassalo e rialzalo',cs?'':'r')+
+      row('Luci',cs?(cs.b&4?'ACCESE':'spente'):'nessun dato: accendile e spegnile',cs?'':'r')+
       row('Frecce',bs?bs:(raw7d.length?'spente':'—'),raw7d.length?'':'r')+
       row('Codici frecce visti',raw7d.length?raw7d.join(' '):'nessuno')+
-      row('Voce',(()=>{if(!(window.PassatApp&&PassatApp.voiceState))return 'serve app 13';try{const v=JSON.parse(PassatApp.voiceState());return esc((v.stato||'?')+(v.voce?' · '+v.voce:''))}catch(e){return '?'}})())+
+      row('Voce',(()=>{if(!(window.PassatApp&&PassatApp.voiceState))return 'serve app 13';try{const v=JSON.parse(PassatApp.voiceState());return esc((v.stato||'?')+(v.voce?' · '+v.voce:''))}catch(e){return '?'}})(),ttsMissing()?'r':'')+
       row('Suoni',car.sound===false?'SPENTI (tasto Suoni in alto)':car.voice===false?'voce spenta in Impostazioni':'accesi')+
-      `</table><p>Fai una foto a questa schermata e mandamela: mi basta per capire. Tocca per chiudere.</p>`}
+      `</table>`+(ttsMissing()?'<div class="ttsHelp" id="ttsHelpCan">'+ttsHelpHTML()+'</div>':'')+`<p>Fai una foto a questa schermata e mandamela: mi basta per capire. Tocca per chiudere.</p>`;{const h=$('ttsHelpCan');if(h)ttsWire(h)}}
   st.addEventListener('click',e=>{e.stopPropagation();fill();dlg.hidden=false;const iv=setInterval(()=>{if(dlg.hidden)clearInterval(iv);else fill()},700)});
   dlg.addEventListener('click',()=>{dlg.hidden=true});
   setInterval(()=>{const S=state();st.className=S.c;st.textContent=S.t;st.title=S.why||'';

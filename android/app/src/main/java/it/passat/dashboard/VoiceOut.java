@@ -17,12 +17,23 @@ class VoiceOut {
     static TextToSpeech tts; static volatile String state = "spenta"; static volatile String chosen = ""; static volatile long spoken = 0;
     static String wanted = ""; static float pitch = 0.92f, rate = 0.94f;
     static AudioManager.OnAudioFocusChangeListener fl = new AudioManager.OnAudioFocusChangeListener() { public void onAudioFocusChange(int f) { } };
+    static long failedAt = 0; static int engineTry = 0; static volatile boolean bad = false;
+    static final String[] ENGINES = {null, "com.google.android.tts", "com.samsung.SMT", "com.svox.pico", "org.nobody.multitts", "com.github.olga_yakovleva.rhvoice.android", "com.reecedunn.espeak"};
+    /** app 15: se il motore non parte riprova da solo (ogni 15 s) e prova anche i motori installati per nome, così dopo aver installato la voce di Google non serve riavviare lo stereo */
     static synchronized void init(final Context ctx) {
+        if (tts != null && bad) { try { tts.shutdown(); } catch (Exception e) { } tts = null; bad = false; }
         if (tts != null) return;
+        if (failedAt > 0 && System.currentTimeMillis() - failedAt < 15000) return;
         state = "avvio";
         wanted = ctx.getSharedPreferences("app", 0).getString("voice", "");
-        tts = new TextToSpeech(ctx.getApplicationContext(), new TextToSpeech.OnInitListener() { public void onInit(int st) {
-            if (st != TextToSpeech.SUCCESS) { state = "nessun motore di sintesi vocale"; return; }
+        final String eng = ENGINES[engineTry % ENGINES.length];
+        TextToSpeech.OnInitListener li = new TextToSpeech.OnInitListener() { public void onInit(int st) {
+            if (st != TextToSpeech.SUCCESS) {
+                bad = true; engineTry++;
+                if (engineTry % ENGINES.length == 0) { failedAt = System.currentTimeMillis(); state = "nessun motore di sintesi vocale"; } else state = "avvio";
+                return;
+            }
+            failedAt = 0;
             try {
                 int r = tts.setLanguage(Locale.ITALIAN);
                 if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) state = "italiano non installato";
@@ -37,7 +48,9 @@ class VoiceOut {
                     public void onError(String id) { if (am != null) am.abandonAudioFocus(fl); }
                 });
             } catch (Exception e) { state = "errore: " + e; }
-        }});
+        }};
+        try { tts = eng == null ? new TextToSpeech(ctx.getApplicationContext(), li) : new TextToSpeech(ctx.getApplicationContext(), li, eng); }
+        catch (Exception e) { tts = null; engineTry++; failedAt = System.currentTimeMillis(); state = "nessun motore di sintesi vocale"; }
     }
     /** punteggio: italiano, locale (non rete), femminile se il nome o le caratteristiche lo dicono; voci Google femminili note */
     static int score(Voice v) {

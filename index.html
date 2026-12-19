@@ -3054,12 +3054,12 @@ function canDecode(type,hex){
   if(type===0x41&&b[0]===1&&b.length>=2){const d=b[1],L=[];if(d&1)L.push('ant. sx');if(d&2)L.push('ant. dx');if(d&4)L.push('post. sx');if(d&8)L.push('post. dx');if(d&16)L.push('baule');if(d&32)L.push('cofano');
     mcuSet('CAN porte aperte',L.length?L.join(', '):'nessuna','can');canLast.doors={open:L,at:now};return true}
   if(type===0x41&&b[0]===3&&b.length>=2){canLast.warn={b:b[1],at:now};mcuSet('CAN avviso batteria bassa',b[1]&0x40?1:0,'can');mcuSet('CAN avviso riserva',b[1]&0x80?1:0,'can');return true}
-  /* v4.8: in auto (19/12) la retromarcia accendeva l'icona del freno a mano: bit 1 = retromarcia, bit 2 = freno a mano (confermato da Alfonso: tirando il freno si accendeva l'icona «fari»). Fari: segnale non ancora trovato */
-  if(type===0x24&&b.length>=1){mcuSet('CAN retromarcia',b[0]&2?1:0,'can');mcuSet('CAN freno a mano',b[0]&4?1:0,'can');mcuSet('CAN stato 0x24 bit 0',b[0]&1?1:0,'can');canLast.state={b:b[0],at:now};return true}
+  /* v4.8: in auto (19/12) la retromarcia accendeva l'icona del freno a mano: bit 2 = freno a mano (0x04), bit 1 = fari (0x06 coi fari accesi, 0x04 spenti: confermati in auto 19/12); bit 0 = retromarcia (da verificare) */
+  if(type===0x24&&b.length>=1){mcuSet('CAN retromarcia',b[0]&1?1:0,'can');mcuSet('CAN freno a mano',b[0]&4?1:0,'can');mcuSet('CAN luci anabbaglianti',b[0]&2?1:0,'can');canLast.state={b:b[0],at:now};return true}
   /* frecce (rapporto del 16/12 con frecce dx, sx e quattro frecce): tipo 0x7D sub 1, valori 80/c0/c4/c8/d0/d8.
      0x08 e 0x10 sono le due frecce (insieme = quattro frecce, d8). Il lato si può invertire dal tasto «Frecce» in Dati MCU. */
   if(type===0x7d&&b[0]===1&&b.length>=2){const d=b[1],sw=!!car.blSwap,L=sw?d&0x08:d&0x10,R=sw?d&0x10:d&0x08;
-    if(L)canLast.blL=now;if(R)canLast.blR=now;if(d&0xC0)canLast.litAt=now;/* v4.8.3: 0x80/0x40 compaiono solo coi fari accesi (foto 19/12: mattina coi fari spenti solo 08/00, pomeriggio coi fari 80/c0) */mcuSet('CAN frecce',L&&R?'quattro frecce':L?'sinistra':R?'destra':'spente','can');mcuSet('CAN stato 0x7d/1 (bit)','0x'+d.toString(16),'can');try{blinkUpd()}catch(e){}return true}
+    if(L)canLast.blL=now;if(R)canLast.blR=now;mcuSet('CAN frecce',L&&R?'quattro frecce':L?'sinistra':R?'destra':'spente','can');mcuSet('CAN stato 0x7d/1 (bit)','0x'+d.toString(16),'can');try{blinkUpd()}catch(e){}return true}
   mcuSet('CAN tipo 0x'+(type>>>0).toString(16)+' dati',hex,'can');return true}
 function blinkState(){const n=Date.now(),l=n-(canLast.blL||0)<1200,r=n-(canLast.blR||0)<1200;return l&&r?'quattro':l?'sx':r?'dx':''}
 window.__blink=blinkState;window.__canDecode=(t,h)=>canDecode(t,h);setInterval(()=>{try{blinkUpd()}catch(e){}
@@ -3599,8 +3599,8 @@ body.lights #me .tg{opacity:.32}body.lights #me .lensR{opacity:.32}
       row('Messaggi ricevuti',cnt501+(last501?' · ultimo '+age(last501)+' s fa':''))+
       row('Riavvii automatici',restarts)+
       row('Giri / km',ci?ci.rpm+' giri · '+ci.odo+' km · '+ci.fuelL+' l':'—',ci?'g':'r')+
-      row('Freno a mano',cs?(cs.b&4?'TIRATO':'abbassato'):'nessun dato: abbassalo e rialzalo',cs?'':'r')+row('Retromarcia',cs?(cs.b&2?'INSERITA':'no'):'—')+row('Codice stato (0x24)',cs?'0x'+('0'+cs.b.toString(16)).slice(-2)+' · '+Math.round((Date.now()-cs.at)/1000)+' s fa':'nessuno')+
-      row('Luci',canLast.litAt&&Date.now()-canLast.litAt<3000?'ACCESE':'spente')+
+      row('Freno a mano',cs?(cs.b&4?'TIRATO':'abbassato'):'nessun dato: abbassalo e rialzalo',cs?'':'r')+row('Retromarcia',cs?(cs.b&1?'INSERITA':'no'):'—')+row('Codice stato (0x24)',cs?'0x'+('0'+cs.b.toString(16)).slice(-2)+' · '+Math.round((Date.now()-cs.at)/1000)+' s fa':'nessuno')+
+      row('Luci',cs?(cs.b&2?'ACCESE':'spente'):'nessun dato: accendile e spegnile',cs?'':'r')+
       row('Frecce',bs?bs:(raw7d.length?'spente':'—'),raw7d.length?'':'r')+
       row('Codici frecce visti',raw7d.length?raw7d.join(' '):'nessuno')+
       row('Voce',(()=>{if(!(window.PassatApp&&PassatApp.voiceState))return 'serve app 13';try{const v=JSON.parse(PassatApp.voiceState());return esc((v.stato||'?')+(v.voce?' · '+v.voce:''))}catch(e){return '?'}})(),ttsMissing()?'r':'')+
@@ -3610,8 +3610,8 @@ body.lights #me .tg{opacity:.32}body.lights #me .lensR{opacity:.32}
   dlg.addEventListener('click',()=>{dlg.hidden=true});
   setInterval(()=>{const S=state();st.className=S.c;st.textContent=S.t;st.title=S.why||'';
     /* luci di posizione e icona fari dal box CAN (tipo 0x24 bit 2) */
-    /* v4.8.3: fari dal tipo 0x7D sub 1 (bit 0x80/0x40 visti negli ultimi 3 s); il bit 2 di 0x24 è il freno a mano */
-    const on=!!(canLast.litAt&&Date.now()-canLast.litAt<3000);document.body.classList.toggle('lights',on);const lb=$('lowB');if(lb)lb.hidden=!on;
+    /* v4.8.3: fari = tipo 0x24 bit 1 (0x02), confermato in auto */
+    const cs=canLast.state,on=!!(cs&&cs.b&2);document.body.classList.toggle('lights',on);const lb=$('lowB');if(lb)lb.hidden=!on;
     /* ripartenza: se il box non manda niente da 25 s, riavvia l'ascolto (al massimo una volta al minuto) */
     if(!hasMcu()||!window.__setDeep)return;const quiet=!last501||Date.now()-last501>25000;
     if(quiet&&Date.now()-firstT>20000&&Date.now()-lastRestart>60000&&!/disattivata|non trovata/.test(String(window.__mcuDeepR||''))){

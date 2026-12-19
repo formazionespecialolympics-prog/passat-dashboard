@@ -1460,7 +1460,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.8';
+var PAGE_VER='4.8.1';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -3600,7 +3600,7 @@ body.lights #me .tg{opacity:.32}body.lights #me .lensR{opacity:.32}
       row('Riavvii automatici',restarts)+
       row('Giri / km',ci?ci.rpm+' giri · '+ci.odo+' km · '+ci.fuelL+' l':'—',ci?'g':'r')+
       row('Freno a mano',cs?(cs.b&1?'TIRATO':'abbassato'):'nessun dato: abbassalo e rialzalo',cs?'':'r')+row('Retromarcia',cs?(cs.b&2?'INSERITA':'no'):'—')+row('Codice stato (0x24)',cs?'0x'+('0'+cs.b.toString(16)).slice(-2)+' · '+Math.round((Date.now()-cs.at)/1000)+' s fa':'nessuno')+
-      row('Luci',cs?(cs.b&4?'ACCESE':'spente'):'nessun dato: accendile e spegnile',cs?'':'r')+
+      row('Bit 2 (luci?)',cs?(cs.b&4?'acceso':'spento'):'nessun dato: accendile e spegnile',cs?'':'r')+
       row('Frecce',bs?bs:(raw7d.length?'spente':'—'),raw7d.length?'':'r')+
       row('Codici frecce visti',raw7d.length?raw7d.join(' '):'nessuno')+
       row('Voce',(()=>{if(!(window.PassatApp&&PassatApp.voiceState))return 'serve app 13';try{const v=JSON.parse(PassatApp.voiceState());return esc((v.stato||'?')+(v.voce?' · '+v.voce:''))}catch(e){return '?'}})(),ttsMissing()?'r':'')+
@@ -3610,7 +3610,8 @@ body.lights #me .tg{opacity:.32}body.lights #me .lensR{opacity:.32}
   dlg.addEventListener('click',()=>{dlg.hidden=true});
   setInterval(()=>{const S=state();st.className=S.c;st.textContent=S.t;st.title=S.why||'';
     /* luci di posizione e icona fari dal box CAN (tipo 0x24 bit 2) */
-    const cs=canLast.state,on=!!(cs&&cs.b&4);document.body.classList.toggle('lights',on);const lb=$('lowB');if(lb)lb.hidden=!on;
+    /* v4.8.1: il bit 2 del tipo 0x24 resta acceso anche coi fari spenti (19/12): icona fari sospesa finché non si capisce dal codice grezzo */
+    const cs=canLast.state,on=false;document.body.classList.toggle('lights',on);const lb=$('lowB');if(lb)lb.hidden=!on;
     /* ripartenza: se il box non manda niente da 25 s, riavvia l'ascolto (al massimo una volta al minuto) */
     if(!hasMcu()||!window.__setDeep)return;const quiet=!last501||Date.now()-last501>25000;
     if(quiet&&Date.now()-firstT>20000&&Date.now()-lastRestart>60000&&!/disattivata|non trovata/.test(String(window.__mcuDeepR||''))){

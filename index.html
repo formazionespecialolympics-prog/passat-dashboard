@@ -1470,7 +1470,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.8.6';
+var PAGE_VER='4.9.2';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -2228,11 +2228,41 @@ function inEgo(d){const vw=fw(),vh=fh(),cx=d.bbox[0]+d.bbox[2]/2,yb=d.bbox[1]+d.
   if(lanes&&lanes.l&&lanes.r){const y9=yb*90/vh,xl=(lanes.l.a*y9+lanes.l.b)*vw/160,xr=(lanes.r.a*y9+lanes.r.b)*vw/160;return cx>xl&&cx<xr}
   const dy=yb-cal.vy*vh;if(dy<=0)return false;const half=dy*(vw*.42)/((cal.hood-cal.vy)*vh);return Math.abs(cx-cal.vx*vw)<half}
 /* v3.9: il veicolo deve stare SULLA traiettoria (coprire il centro della corsia), non a lato: così le auto parcheggiate e i cartelli non fanno scattare avvisi */
-function onPath(d,k){k=k||1;const vw=fw(),vh=fh(),x0=d.bbox[0],x1=d.bbox[0]+d.bbox[2],yb=d.bbox[1]+d.bbox[3];let pc,half;
-  if(lanes&&lanes.l&&lanes.r){const y9=yb*90/vh,xl=(lanes.l.a*y9+lanes.l.b)*vw/160,xr=(lanes.r.a*y9+lanes.r.b)*vw/160;pc=(xl+xr)/2;half=Math.abs(xr-xl)/2}
-  else{const dy=yb-cal.vy*vh;if(dy<=0)return false;pc=cal.vx*vw;half=dy*(vw*.42)/((cal.hood-cal.vy)*vh)}
-  const c=half*.3*k;return x0<pc+c&&x1>pc-c}
-window.__onPath=onPath;var fSeen=0,pedSeen=0,pedPrev=null;
+function laneAt(yb){const vw=fw(),vh=fh();
+  if(lanes&&lanes.l&&lanes.r){const y9=yb*90/vh,xl=(lanes.l.a*y9+lanes.l.b)*vw/160,xr=(lanes.r.a*y9+lanes.r.b)*vw/160;return{pc:(xl+xr)/2,half:Math.abs(xr-xl)/2}}
+  const dy=yb-cal.vy*vh;if(dy<=0)return null;return{pc:cal.vx*vw,half:dy*(vw*.42)/((cal.hood-cal.vy)*vh)}}
+function onPath(d,k){k=k||1;const x0=d.bbox[0],x1=d.bbox[0]+d.bbox[2],L=laneAt(d.bbox[1]+d.bbox[3]);if(!L)return false;
+  const c=L.half*.3*k;return x0<L.pc+c&&x1>L.pc-c}
+window.__onPath=onPath;
+/* v4.9: ogni veicolo ha un ruolo. 'path' = sulla mia traiettoria, 'cut' = sta entrando nella mia corsia,
+   'side' = a lato e si muove con me, 'park' = a lato e fermo (si avvicina alla mia stessa velocità: auto parcheggiate, camper, cantieri).
+   Solo 'path' e 'cut' vengono evidenziati e possono dare avvisi; 'side' resta tenue, 'park' quasi invisibile.
+   La distanza dal centro corsia è misurata in "mezze corsie" alla riga del veicolo: un'auto ferma a lato resta alla stessa misura
+   mentre ci avviciniamo, una che entra in corsia la vede scendere. */
+var vTrk=new Map(),trkN=0;window.__trk=vTrk;
+function gapOf(d){const L=laneAt(d.bbox[1]+d.bbox[3]);if(!L||L.half<2)return null;const x0=d.bbox[0],x1=x0+d.bbox[2];return x1<L.pc?(L.pc-x1)/L.half:x0>L.pc?(x0-L.pc)/L.half:0}
+function rolesTick(now,prev,iou){
+  // stesso veicolo del controllo prima: sovrapposizione, oppure centro vicino e misura simile (i veicoli vicini crescono in fretta)
+  const same=(A,B)=>{if(iou(A,B)>.2)return true;const mw=Math.max(A[2],B[2]),mh=Math.max(A[3],B[3]),r=A[2]/B[2];return Math.abs(A[0]+A[2]/2-B[0]-B[2]/2)<mw*.6&&Math.abs(A[1]+A[3]-B[1]-B[3])<mh*.6&&r>.55&&r<1.8};
+  const used=new Set();
+  for(const d of dets){const p=prev.find(x=>x.tid&&!used.has(x.tid)&&x.class===d.class&&same(x.bbox,d.bbox));if(p)used.add(p.tid);d.tid=p?p.tid:++trkN;
+    let T=vTrk.get(d.tid);if(!T){T={h:[],role:null,cutT:0};vTrk.set(d.tid,T)}T.seen=now;
+    T.h.push({t:now,g:gapOf(d),w:d.bbox[2],m:distOf(d)});T.h=T.h.filter(x=>now-x.t<2000);
+    let role;const H=T.h.filter(x=>x.g!=null),m=distOf(d);
+    if(d.class==='person')role=onPath(d,1.6)?'path':'side';
+    else{role='side';
+      if(H.length>=3){const b=H[H.length-1],a=H.find(x=>b.t-x.t<=1100)||H[0],dt=(b.t-a.t)/1000;
+        // entra in corsia: il bordo interno si avvicina al centro della mia corsia di almeno 0,35 mezze corsie al secondo
+        if(dt>=.4&&a.g-b.g>.3&&(a.g-b.g)/dt>.35&&b.g<1.05&&(m==null||m<Math.max(15,speed/3.6*2.5))&&(lanes&&lanes.l&&lanes.r||Math.abs(turnRate)<5))T.cutT=now+1500;
+        // fermo a lato: si avvicina circa alla mia velocità (dalla crescita della larghezza)
+        const W=T.h.filter(x=>x.w>0);if(speed>12&&W.length>=3&&m!=null){const w0=W[0],w1=W[W.length-1],dw=(w1.t-w0.t)/1000;
+          if(dw>=.4){const k=Math.log(w1.w/w0.w)/dw,M=W.filter(x=>x.m!=null),dm=M.length>=2&&M[M.length-1].t>M[0].t?(M[0].m-M[M.length-1].m)/((M[M.length-1].t-M[0].t)/1000):0,close=Math.max(k*m,dm);
+            if(close>speed/3.6*.45)T.park=true;else if(close<speed/3.6*.15&&W.length>=5)T.park=false}}}
+      if(now<T.cutT)role='cut';else if(onPath(d,1.2))role='path';else if(T.park)role='park'}
+    T.role=role;d.role=role}
+  for(const [k,T] of vTrk)if(now-T.seen>2500)vTrk.delete(k)}
+const isHot=d=>!d.role||d.role==='path'||d.role==='cut';
+window.__adas=()=>({w:lastWarn,front:frontDet&&frontDet.class+':'+frontDet.role,roles:dets.map(d=>d.class+':'+d.role+':'+(gapOf(d)||0).toFixed(2))});var fSeen=0,pedSeen=0,pedPrev=null;
 var prevDets=[];
 async function detect(){
   // intervallo adattivo: il riconoscimento non occupa mai più di circa un terzo del tempo, così i tocchi restano immediati
@@ -2252,10 +2282,12 @@ async function detect(){
   const nowD=Date.now(),all=(nowD-dFullT<1500?dFull:[]).concat(nowD-dCropT<1500?dCrop:[]).sort((a,b)=>b.score-a.score);
   dets=dedupeDets(all,iou);
   // riquadri più fermi: si fondono con quelli di prima dello stesso oggetto
-  dets=dets.map(d=>{const p=prevDets.find(x=>x.class===d.class&&iou(x.bbox,d.bbox)>.3);return p?{class:d.class,score:d.score,bbox:d.bbox.map((v,i)=>p.bbox[i]*.55+v*.45)}:d});prevDets=dets;
+  dets=dets.map(d=>{const p=prevDets.find(x=>x.class===d.class&&iou(x.bbox,d.bbox)>.3);return p?{class:d.class,score:d.score,bbox:d.bbox.map((v,i)=>p.bbox[i]*.55+v*.45)}:d});
+  try{rolesTick(Date.now(),prevDets,iou)}catch(e){}prevDets=dets;
   detMs=detMs*.7+(performance.now()-t0)*.3;detT=Date.now()+(model==='app'?90:every);busy=false;
   const vw=fw(),vh=fh(),now=Date.now();
-  const f=dets.filter(d=>d.class!=='person'&&inEgo(d)).sort((a,b)=>(b.bbox[1]+b.bbox[3])-(a.bbox[1]+a.bbox[3]))[0]||null;
+  /* v4.9: il veicolo davanti è solo quello sulla traiettoria o che sta entrando in corsia (prima bastava il centro dentro un corridoio largo: un camper parcheggiato vicino diventava «il veicolo davanti») */
+  const f=dets.filter(d=>d.class!=='person'&&(d.role==='path'||d.role==='cut')).sort((a,b)=>(b.bbox[1]+b.bbox[3])-(a.bbox[1]+a.bbox[3]))[0]||null;
   // stesso veicolo di prima? (sovrapposizione), altrimenti si ricomincia la storia
   if(f&&frontDet){const A=f.bbox,B=frontDet.bbox,ix=Math.max(0,Math.min(A[0]+A[2],B[0]+B[2])-Math.max(A[0],B[0])),iy=Math.max(0,Math.min(A[1]+A[3],B[1]+B[3])-Math.max(A[1],B[1]));if(ix*iy<.3*Math.min(A[2]*A[3],B[2]*B[3]))fHist=[]}
   if(f&&frontDet&&fHist.length)fSeen++;else fSeen=f?1:0;frontDet=f;if(f)fHist.push({t:now,w:f.bbox[2],a:f.bbox[2]*f.bbox[3]/(vw*vh)});else fHist.push({t:now,w:0,a:0});
@@ -2275,6 +2307,9 @@ async function detect(){
   if(fOk&&speed>20&&frontTTC!=null&&frontTTC<2.0)warn('Attenzione: veicolo davanti vicino');
   else if(fOk&&speed>40&&dF!=null&&dF<speed/3.6*0.7&&(frontTTC==null||frontTTC<8))warn('Attenzione: veicolo davanti vicino');
   else if(fOk&&speed>8&&speed<=40&&dF!=null&&dF<speed/3.6*0.9+2&&frontTTC!=null&&frontTTC<2.5)warn('Attenzione: veicolo davanti vicino');
+  /* v4.9: veicolo che entra nella mia corsia, vicino */
+  const ci=dets.find(d=>d.role==='cut'&&d.class!=='person'&&(vTrk.get(d.tid)||{h:[]}).h.length>=3&&(distOf(d)||99)<Math.max(10,speed/3.6*1.6));
+  if(ci&&speed>15)warn('Attenzione: veicolo che entra in corsia');
 }
 /* motore: gira sempre quando la camera è accesa, anche a schermata chiusa */
 let laneT=0;
@@ -2287,7 +2322,7 @@ setInterval(()=>{
   if(!laneOn)lanes=null;
   if(carOn){if(!model)loadModel();else detect()}else dets=[];
   try{tailTick()}catch(e){tailDet=null}
-  dets=dets.filter(d=>!d.tail);if(tailDet&&!dets.some(d=>!d.tail&&d.class!=='person'&&inEgo(d)))dets.push(tailDet);
+  dets=dets.filter(d=>!d.tail);if(tailDet&&!dets.some(d=>!d.tail&&d.class!=='person'&&(d.role==='path'||d.role==='cut')))dets.push(tailDet);
   nightWarn();
   if(now>warnUntil){warnEl.classList.remove('on');hideAlert('adas')}
 },100);
@@ -2316,15 +2351,18 @@ function draw(){
     line(lanes.l,bad&&lanes.off>0);line(lanes.r,bad&&lanes.off<0);
   }
   /* v4.8: scritte più grandi e mai una sopra l'altra: prima il veicolo davanti e i più vicini; i riquadri piccoli e lontani restano senza scritta */
-  {const placed=[],ord=dets.slice().sort((a,b)=>(b===frontDet)-(a===frontDet)||(b.bbox[1]+b.bbox[3])-(a.bbox[1]+a.bbox[3]));
-  for(const d of dets){const[x,y,w,h]=d.bbox,isF=d===frontDet;const col=d.class==='person'?'#ffb020':isF?(frontTTC!=null&&frontTTC<2.5?'#ff2b1c':'#ffd60a'):'#3ddc84';X.strokeStyle=col;X.lineWidth=isF?4:3;X.strokeRect(ox+x*sc,oy+y*sc,w*sc,h*sc)}
+  /* v4.9: i veicoli a lato (fermi o nella loro corsia) restano tenui e senza scritta: in evidenza solo quelli sulla traiettoria o che entrano in corsia */
+  {const placed=[],ord=dets.filter(isHot).sort((a,b)=>(b===frontDet)-(a===frontDet)||(b.bbox[1]+b.bbox[3])-(a.bbox[1]+a.bbox[3]));
+  for(const d of dets){const[x,y,w,h]=d.bbox,isF=d===frontDet;
+    if(!isHot(d)){X.strokeStyle=d.role==='park'?'rgba(170,180,190,.35)':'rgba(170,180,190,.6)';X.lineWidth=1.5;if(d.role==='park')X.setLineDash([6,6]);X.strokeRect(ox+x*sc,oy+y*sc,w*sc,h*sc);X.setLineDash([]);continue}
+    const col=d.class==='person'?'#ffb020':isF?(frontTTC!=null&&frontTTC<2.5?'#ff2b1c':d.role==='cut'?'#ff8a00':'#ffd60a'):d.role==='cut'?'#ff8a00':'#3ddc84';X.strokeStyle=col;X.lineWidth=isF||d.role==='cut'?4:3;X.strokeRect(ox+x*sc,oy+y*sc,w*sc,h*sc)}
   X.font='700 19px Inter,sans-serif';X.textBaseline='middle';
   for(const d of ord){const[x,y,w,h]=d.bbox,isF=d===frontDet;if(!isF&&(w*sc<34||placed.length>=4))continue;
-    const dist=distOf(d),label=VEH[d.class]+(dist?' ≈'+dist+' m':'')+(isF&&frontTTC!=null&&frontTTC<6?' · '+frontTTC.toFixed(1)+' s':''),tw=X.measureText(label).width+16,th=30;
+    const dist=distOf(d),label=VEH[d.class]+(dist?' ≈'+dist+' m':'')+(d.role==='cut'?' · entra':'')+(isF&&frontTTC!=null&&frontTTC<6?' · '+frontTTC.toFixed(1)+' s':''),tw=X.measureText(label).width+16,th=30;
     let lx=Math.max(ox,Math.min(ox+dw-tw,ox+x*sc)),ly=oy+y*sc-th-3;if(ly<oy+64)ly=oy+y*sc+3;
     const hit=r=>placed.some(q=>r[0]<q[0]+q[2]&&q[0]<r[0]+r[2]&&r[1]<q[1]+q[3]&&q[1]<r[1]+r[3]);
     if(hit([lx,ly,tw,th])){ly=oy+(y+h)*sc+3;if(hit([lx,ly,tw,th])||ly+th>oy+dh)continue}
-    placed.push([lx,ly,tw,th]);const col=d.class==='person'?'#ffb020':isF?(frontTTC!=null&&frontTTC<2.5?'#ff2b1c':'#ffd60a'):'#3ddc84';
+    placed.push([lx,ly,tw,th]);const col=d.class==='person'?'#ffb020':isF?(frontTTC!=null&&frontTTC<2.5?'#ff2b1c':d.role==='cut'?'#ff8a00':'#ffd60a'):d.role==='cut'?'#ff8a00':'#3ddc84';
     X.fillStyle='rgba(0,0,0,.82)';X.fillRect(lx,ly,tw,th);X.fillStyle=col;X.fillRect(lx,ly,4,th);X.fillStyle='#fff';X.fillText(label,lx+10,ly+th/2+1)}
   X.textBaseline='alphabetic'}
   if(calOn){ // guide di calibrazione: si vede bene solo quello che serve nel passo attuale
@@ -2552,15 +2590,15 @@ function roadFrame(ts){
   if((stream&&video.videoWidth)||demoOn){const vw=demoOn?1280:fw(),vh=demoOn?720:fh();
     // v3.2: ogni veicolo alla sua distanza vera (piano della strada dalla calibrazione) e nella sua corsia (spostamento laterale in metri)
     const vy=(demoOn?.5:cal.vy)*vh,vx=(demoOn?.5:cal.vx)*vw,f=(vw/2)/Math.tan(50*Math.PI/180);
-    for(const d of dets){const yb=d.bbox[1]+d.bbox[3],dy=yb-vy;let m=d.tail&&d.dist?d.dist:dy>3?1.25*f/dy:80;m=Math.max(2,Math.min(90,m));
-      const lat=((d.bbox[0]+d.bbox[2]/2)-vx)*m/f,du=m/.86+8;src.push({cls:d.class,t:Math.max(.05,Math.min(.42,K/du)),lx:Math.max(-7,Math.min(7,lat/1.75)),m})}}
+    for(const d of dets){if(d.role==='park')continue;const yb=d.bbox[1]+d.bbox[3],dy=yb-vy;let m=d.tail&&d.dist?d.dist:dy>3?1.25*f/dy:80;m=Math.max(2,Math.min(90,m));
+      const lat=((d.bbox[0]+d.bbox[2]/2)-vx)*m/f,du=m/.86+8;src.push({cls:d.class,t:Math.max(.05,Math.min(.42,K/du)),lx:Math.max(-7,Math.min(7,lat/1.75)),m,r:d.role})}}
   const k=Math.min(1,dt*3),next=[];
   for(const sv of src){let best=null,bd=9;for(const o of shown){if(o.cls!==sv.cls||o.used)continue;const dd=Math.abs(o.lx-sv.lx)+Math.abs(o.t-sv.t)*3;if(dd<bd){bd=dd;best=o}}
-    if(best&&bd<1.5){best.used=true;best.t+=(sv.t-best.t)*k;best.lx+=(sv.lx-best.lx)*k;best.m=best.m==null?sv.m:best.m+(sv.m-best.m)*k;best.a=Math.min(1,best.a+dt*3);next.push(best)}else next.push({cls:sv.cls,t:sv.t,lx:sv.lx,m:sv.m,a:0})}
+    if(best&&bd<1.5){best.used=true;best.t+=(sv.t-best.t)*k;best.lx+=(sv.lx-best.lx)*k;best.m=best.m==null?sv.m:best.m+(sv.m-best.m)*k;best.a=Math.min(1,best.a+dt*3);best.r=sv.r;next.push(best)}else next.push({cls:sv.cls,t:sv.t,lx:sv.lx,m:sv.m,a:0,r:sv.r})}
   for(const o of shown)if(!o.used&&o.a>0){o.a-=dt*3;if(o.a>0)next.push(o)}
   next.forEach(o=>o.used=false);shown=next;
   shown.slice().sort((a,b)=>a.t-b.t).forEach(o=>{
-    const t=o.t,x=xw(o.lx,t),yy=y(t);X.globalAlpha=Math.max(0,Math.min(1,o.a));
+    const t=o.t,x=xw(o.lx,t),yy=y(t);X.globalAlpha=Math.max(0,Math.min(1,o.a))*(o.r==='side'?.4:1);
     if(o.cls==='person'){const s=t*1.6;X.fillStyle='rgba(0,0,0,.5)';X.beginPath();X.ellipse(x,yy,6*s,1.5*s,0,0,7);X.fill();X.fillStyle='#ffb020';X.beginPath();X.arc(x,yy-26*s,4.5*s,0,7);X.fill();X.fillRect(x-3.5*s,yy-21*s,7*s,12*s);X.fillRect(x-3.5*s,yy-10*s,2.6*s,10*s);X.fillRect(x+.9*s,yy-10*s,2.6*s,10*s);X.globalAlpha=1;return}
     if(o.cls==='motorcycle'||o.cls==='bicycle'){const s=t*1.5,mc=o.cls==='motorcycle',bk=isFrontLane(o.lx);X.fillStyle='rgba(0,0,0,.55)';X.beginPath();X.ellipse(x,yy,9*s,1.8*s,0,0,7);X.fill();
       X.fillStyle='#0c0e11';X.fillRect(x-1.6*s,yy-12*s,3.2*s,12*s);X.fillStyle=mc?'#2b3036':'#3a3f45';X.beginPath();X.ellipse(x,yy-15*s,mc?6*s:4*s,5*s,0,0,7);X.fill();
@@ -2568,7 +2606,7 @@ function roadFrame(ts){
       X.fillStyle=mc?'#e8ecf0':'#f2c230';X.beginPath();X.arc(x,yy-34*s,4.4*s,0,7);X.fill();if(mc){X.fillStyle='#0b0f14';X.fillRect(x-3.6*s,yy-35*s,7.2*s,2*s)}
       X.fillStyle=mc?(speed<20?'#ff3b24':'#b0170c'):'#ff3b24';X.fillRect(x-2*s,yy-13.5*s,4*s,2*s);
       if(bk){X.strokeStyle='rgba(46,230,214,.9)';X.lineWidth=1;X.strokeRect(x-9*s,yy-40*s,18*s,42*s)}X.globalAlpha=1;return}
-    const big=o.cls==='truck'||o.cls==='bus',w=(big?1.3:1)*HW*.62*t,h=w*(big?.95:.62),isFront=Math.abs(o.lx)<.9,hot=danger&&isFront;
+    const big=o.cls==='truck'||o.cls==='bus',w=(big?1.3:1)*HW*.62*t,h=w*(big?.95:.62),isFront=o.r==='cut'||Math.abs(o.lx)<.9&&o.r!=='side',hot=danger&&isFront;
     // v3.2: veicoli disegnati come auto vere viste da dietro (colori diversi, lunotto, fanali, targa, gomme)
     const COLS=[['#e9edf1','#a9b2bb','#5d666f'],['#2d3a4f','#1a2230','#0b0f16'],['#8a1c1c','#5c1010','#2a0707'],['#3c4046','#26292d','#111315'],['#c9ccd0','#8d939a','#4a5057']];
     const cc=COLS[(o.id||(o.id=1+Math.floor(Math.random()*997)))%COLS.length],brk=isFront&&(speed<20||hot);
@@ -2587,12 +2625,12 @@ function roadFrame(ts){
     if(!big){X.fillStyle=brk?'#ff6a4a':'#5e0805';X.fillRect(x-w*.1,yy-h*.985,w*.2,Math.max(.4,h*.02))}
     if(brk&&!lite){X.fillStyle='rgba(255,43,28,.35)';X.beginPath();X.ellipse(x-w*.37,ly+lh/2,w*.18,h*.12,0,0,7);X.ellipse(x+w*.37,ly+lh/2,w*.18,h*.12,0,0,7);X.fill()}
     X.fillStyle='#eef0f2';X.fillRect(x-w*.12,yy-h*.4,w*.24,h*.09);X.fillStyle='#1f4fa8';X.fillRect(x-w*.12,yy-h*.4,w*.025,h*.09);
-    const bx=x-w*.62,by=yy-h*1.18,bw=w*1.24,bh=h*1.3,rr=Math.min(bw,bh)*.28,gc=hot?'255,43,28':'46,230,214';
+    const bx=x-w*.62,by=yy-h*1.18,bw=w*1.24,bh=h*1.3,rr=Math.min(bw,bh)*.28,gc=hot?'255,43,28':o.r==='cut'?'255,138,0':'46,230,214';
     if(isFront){X.beginPath();X.moveTo(bx+rr,by);X.arcTo(bx+bw,by,bx+bw,by+bh,rr);X.arcTo(bx+bw,by+bh,bx,by+bh,rr);X.arcTo(bx,by+bh,bx,by,rr);X.arcTo(bx,by,bx+bw,by,rr);X.closePath();
       const gg=X.createLinearGradient(0,by,0,by+bh);gg.addColorStop(0,`rgba(${gc},.04)`);gg.addColorStop(1,`rgba(${gc},.2)`);X.fillStyle=gg;X.fill();
       if(!lite){X.strokeStyle=`rgba(${gc},.25)`;X.lineWidth=4;X.stroke()}X.strokeStyle=`rgba(${gc},.95)`;X.lineWidth=hot?1.8:1.2;X.stroke();
       {const m=Math.round(o.m||Math.max(2,(K/t-8)*.86)),txt=m+' m';X.font='800 6.5px Inter,sans-serif';const tw=X.measureText(txt).width+8,px=x-tw/2,py=by-11;X.fillStyle=hot?'rgba(255,43,28,.92)':'rgba(6,20,24,.82)';X.beginPath();X.moveTo(px+7,py);X.arcTo(px+tw,py,px+tw,py+9,4.5);X.arcTo(px+tw,py+9,px,py+9,4.5);X.arcTo(px,py+9,px,py,4.5);X.arcTo(px,py,px+tw,py,4.5);X.fill();X.strokeStyle=`rgba(${gc},.9)`;X.lineWidth=.6;X.stroke();X.fillStyle='#fff';X.textAlign='center';X.fillText(txt,x,py+6.9);X.textAlign='start'}}
-    else{X.strokeStyle='rgba(46,230,214,.55)';X.lineWidth=1;const c=Math.min(bw,bh)*.2;X.beginPath();
+    else if(o.r!=='side'){X.strokeStyle='rgba(46,230,214,.55)';X.lineWidth=1;const c=Math.min(bw,bh)*.2;X.beginPath();
       X.moveTo(bx,by+c);X.lineTo(bx,by);X.lineTo(bx+c,by);X.moveTo(bx+bw-c,by);X.lineTo(bx+bw,by);X.lineTo(bx+bw,by+c);X.moveTo(bx+bw,by+bh-c);X.lineTo(bx+bw,by+bh);X.lineTo(bx+bw-c,by+bh);X.moveTo(bx+c,by+bh);X.lineTo(bx,by+bh);X.lineTo(bx,by+bh-c);X.stroke()}
     X.globalAlpha=1;
   });
@@ -2677,8 +2715,10 @@ function drawAR(ts,W,H,dpr){
   }
   // veicoli e pedoni: angoli, etichetta e distanza indicativa
   const s=dw/vw,VEH2={car:'Auto',truck:'Camion',bus:'Bus',motorcycle:'Moto',bicycle:'Bici',person:'Pedone'};
-  dets.forEach(d=>{const[x,y,w,h]=d.bbox,bx=ox+x*s,by=oy+y*s,bw=w*s,bh=h*s,front=demoOn?d.class!=='person'&&Math.abs(x+w/2-vw/2)<vw*.18:d===frontDet,hot=danger&&front;
-    const col=hot?'#ff2b1c':d.class==='person'?'#ffb020':'#22d3ee',c=Math.min(bw,bh)*.25;
+  dets.forEach(d=>{const[x,y,w,h]=d.bbox,bx=ox+x*s,by=oy+y*s,bw=w*s,bh=h*s;
+    if(d.role==='park')return;if(d.role==='side'){X.strokeStyle='rgba(180,190,200,.45)';X.lineWidth=1;X.strokeRect(bx,by,bw,bh);return}
+    const front=demoOn?d.class!=='person'&&Math.abs(x+w/2-vw/2)<vw*.18:d===frontDet,hot=danger&&front;
+    const col=hot?'#ff2b1c':d.class==='person'?'#ffb020':d.role==='cut'?'#ff8a00':'#22d3ee',c=Math.min(bw,bh)*.25;
     X.fillStyle=hot?`rgba(255,43,28,${.2+.15*pulse})`:d.class==='person'?'rgba(255,176,32,.12)':'rgba(34,211,238,.16)';X.fillRect(bx,by,bw,bh);X.strokeStyle=hot?'rgba(255,43,28,.8)':'rgba(34,211,238,.7)';X.lineWidth=1;X.strokeRect(bx,by,bw,bh);
     X.strokeStyle=col;X.lineWidth=hot?4:3;if(!lite){X.shadowColor=col;X.shadowBlur=8}
     X.beginPath();X.moveTo(bx,by+c);X.lineTo(bx,by);X.lineTo(bx+c,by);X.moveTo(bx+bw-c,by);X.lineTo(bx+bw,by);X.lineTo(bx+bw,by+c);X.moveTo(bx+bw,by+bh-c);X.lineTo(bx+bw,by+bh);X.lineTo(bx+bw-c,by+bh);X.moveTo(bx+c,by+bh);X.lineTo(bx,by+bh);X.lineTo(bx,by+bh-c);X.stroke();X.shadowBlur=0;
@@ -2741,6 +2781,7 @@ function demoStep(){
   if(t>=6&&t<18)at('truck',ease(14,30,6,18,t),-3.6,2.5,.95);
   if(t>=19&&t<29)at('motorcycle',ease(3,40,19,29,t),-3.4,.8,1.6);
   if(t>=24&&t<34)at('car',ease(30,7,24,27,t)*(t<31?1:1)+ (t>=31?ease(0,25,31,34,t):0),-3.5,1.8,.7);
+  dets.forEach(d=>{d.role=Math.abs(d.bbox[0]+d.bbox[2]/2-640)<230?'path':'side'});
   // stessi avvisi del sistema vero
   if(off>.22&&v>50)warn('Stai uscendo a sinistra');
   const a=w*w*.7/(1280*720),now=Date.now();front.push({t:now,a});front=front.filter(x=>now-x.t<2500);
@@ -3201,6 +3242,10 @@ function obdFresh(){return obdSt&&obdSt.state==='connesso'&&obdV.rpm!=null}
 function obdFuelRate(){return obdFresh()&&obdV.lph!=null?obdV.lph:null}
 const OG=[['cool','Acqua','°C',40,130,105],['rpm','Giri','giri/min',0,5000,4200],['load','Carico','%',0,100,null],['boost','Turbo','bar',0,2,1.7],['iat','Aria aspirata','°C',-10,80,60],['volt','Batteria','V',10,16,15]];
 function obdGaugesInit(){$('obGauges').innerHTML=OG.map(([k,n,u,mn,mx])=>`<div class="obgg" id="og-${k}"><svg viewBox="0 0 120 74"><path class="t" d="M10 66 A50 50 0 0 1 110 66" pathLength="100"/><path class="f" d="M10 66 A50 50 0 0 1 110 66" pathLength="100" stroke-dasharray="0 100"/></svg><b>—</b><small>${u}</small><span>${n}</span></div>`).join('')}
+var loadHiT=0,loadHiV=0,loadHiAl=0;const LOAD_HI_MS=25000;
+function loadTrack(v){const sp=v.kmh!=null?v.kmh:speed,now=Date.now();
+  if(v.load!=null&&v.load>=80&&sp>3&&sp<40&&v.rpm>0&&v.rpm<2200){if(!loadHiT||Math.abs(sp-loadHiV)>10){loadHiT=now;loadHiV=sp}}else loadHiT=0;
+  if(loadHiT&&now-loadHiT>=LOAD_HI_MS&&now-loadHiAl>10*60000&&!alertKind){loadHiAl=now;showAlert('obd','Carico motore alto andando piano: guarda la scheda OBD')}}
 function obdWarnings(v){const W=[];const mv=(v.kmh||speed)>5;
   if(v.cool!=null&&v.cool>=108)W.push(['bad','Temperatura acqua troppo alta ('+v.cool+'°): fermati appena puoi in sicurezza e spegni il motore']);
   else if(v.cool!=null&&v.cool>=104)W.push(['warn','Temperatura acqua alta ('+v.cool+'°): controlla il liquido di raffreddamento']);
@@ -3210,6 +3255,8 @@ function obdWarnings(v){const W=[];const mv=(v.kmh||speed)>5;
   if(v.boost!=null&&v.boost>1.7)W.push(['warn','Turbo: pressione molto alta ('+n1(v.boost,2)+' bar)']);
   if(v.boost!=null&&v.load>85&&v.rpm>2200&&v.boost<.5)W.push(['warn','Turbo: pressione bassa sotto sforzo ('+n1(v.boost,2)+' bar): possibili perdite dai manicotti']);
   if(v.iat!=null&&v.iat>65)W.push(['info','Aria aspirata molto calda ('+v.iat+'°): il motore rende meno']);
+  // v4.9: carico alto a lungo andando piano senza accelerare = qualcosa che frena il motore
+  if(loadHiT&&Date.now()-loadHiT>=LOAD_HI_MS)W.push(['warn','Carico motore alto ('+v.load+'%) da '+Math.round((Date.now()-loadHiT)/1000)+' s andando piano: se non sei in salita o col rimorchio, può essere un freno che resta tirato, la frizione che slitta o il filtro antiparticolato che si pulisce']);
   if(v.mil)W.push(['bad','Spia motore accesa'+(v.ndtc?' ('+v.ndtc+' errori)':'')+': apri Diagnosi']);
   return W}
 function obdRender(){const st=obdSt,v=obdV,on=obdFresh(),s=st?st.state:'spento';
@@ -3264,7 +3311,8 @@ window.__obdFake=st=>{obdSt=st;obdV=obdDecode(st);obdRender();return obdV};
 function obdPoll(){if(!hasObd())return;try{obdSt=JSON.parse(PassatApp.obdState())}catch(e){return}
   obdV=obdDecode(obdSt);const now=Date.now(),dt=obdLastT?(now-obdLastT)/1000:0;obdLastT=now;
   if(obdFresh()&&dt>0&&dt<5){const sp=obdV.kmh!=null?obdV.kmh:speed;if(obdV.lph!=null){obdTrip.l+=obdV.lph*dt/3600;if(sp<3&&obdV.rpm>0)obdIdle=obdIdle==null?obdV.lph:obdIdle*.9+obdV.lph*.1}obdTrip.km+=sp*dt/3600;if(now-(obdTrip.t||0)>15000){obdTrip.t=now;store('passat-obd-trip',obdTrip)}
-    if(!obdV.mil&&!(obdV.cool>=108))hideAlert('obd');
+    loadTrack(obdV);
+    if(!obdV.mil&&!(obdV.cool>=108)&&!loadHiT)hideAlert('obd');
     const W=obdWarnings(obdV).filter(w=>w[0]==='bad');W.forEach(w=>{const k=w[1].slice(0,12);if(!obdWarned[k]||now-obdWarned[k]>10*60000){obdWarned[k]=now;if(!alertKind){showAlert('obd',w[1]);try{beep('warn')}catch(e){}}}})}
   obdRender()}
 function obdLoop(){clearInterval(obdTimer);obdTimer=setInterval(obdPoll,obdOpen?500:1000)}
@@ -3319,7 +3367,7 @@ const SGN=(()=>{
   }})();
 let signT=0,signKind='';
 function signFor(kind,t){if(kind==='cam')return SGN.cam;if(kind==='ztl')return SGN.ztl;if(kind!=='adas')return null;
-  if(/Freno a mano/i.test(t))return SGN.hb;if(/Porta aperta/i.test(t))return SGN.door;if(/uscendo|corsia/i.test(t))return SGN.lane;if(/Pedone/i.test(t))return SGN.ped;if(/ripartit/i.test(t))return SGN.go;if(/vicino|frena|distanza/i.test(t))return SGN.coll;return SGN.gen}
+  if(/Freno a mano/i.test(t))return SGN.hb;if(/Porta aperta/i.test(t))return SGN.door;if(/entra in corsia/i.test(t))return SGN.coll;if(/uscendo|corsia/i.test(t))return SGN.lane;if(/Pedone/i.test(t))return SGN.ped;if(/ripartit/i.test(t))return SGN.go;if(/vicino|frena|distanza/i.test(t))return SGN.coll;return SGN.gen}
 function showSign(sg,ms,kind){const el=$('sign');if(!el)return;if(signKind==='cool'&&kind!=='cool'&&!el.hidden&&Date.now()<signT)return;if(el._k!==sg.w){el._k=sg.w;el.querySelector('.sg').innerHTML=sg.svg;el.querySelector('b').textContent=sg.w}el.classList.toggle('hot',!!sg.hot);el.hidden=false;signKind=kind||'';signT=Date.now()+(ms||3000);if(sg.hot&&kind!=='lim'&&typeof sideOpen==='function'&&sideOpen())closeTabs()}
 window.__sign=()=>{const el=$('sign');return el&&!el.hidden?el.querySelector('b').textContent:''};
 setInterval(()=>{const el=$('sign');if(!el)return;
@@ -3851,7 +3899,7 @@ function obdSt(){
  Object.keys(GI).forEach(function(k){var el=$('og-'+k);if(!el)return;var sp=el.querySelector('span');if(sp&&!sp.querySelector('svg'))sp.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24">'+GI[k]+'</svg>');
   var x=parseFloat(el.querySelector('b').textContent.replace(',','.')),c='';
   if(isFinite(x)){if(k==='cool')c=x>=105?'s-red':x>=100?'s-am':x<60?'s-blue':x<80?'s-am':'s-ok';
-   else if(k==='rpm')c=x>=4200?'s-red':x>=3500?'s-am':'s-ok';else if(k==='load')c=x>=90?'s-am':'s-blue';
+   else if(k==='rpm')c=x>=4200?'s-red':x>=3500?'s-am':'s-ok';else if(k==='load')c=x>=80?'s-red':x>=50?'s-am':'s-ok';
    else if(k==='boost')c=x>=1.7?'s-red':'s-ok';else if(k==='iat')c=x>=60?'s-red':x>=45?'s-am':'s-ok';
    else if(k==='volt')c=x<12.2||x>15.2?'s-red':x<13&&x>12.6?'s-am':'s-ok'}
   cls(el,c)});
@@ -3870,7 +3918,8 @@ var K='passat-theme',$=function(i){return document.getElementById(i)},B=document
 /* v4.8.1: prima la scelta finiva in 'passat-style', la stessa chiave dello storico dei voti di guida: a fine viaggio veniva sovrascritta. Ora ha una chiave sua. */
 try{var o=localStorage.getItem('passat-style');if(o!=null&&/^(fut|min|min3|)$/.test(o)){if(o&&!localStorage.getItem(K))localStorage.setItem(K,o);localStorage.removeItem('passat-style')}}catch(e){}
 function get(){try{return localStorage.getItem(K)||''}catch(e){return''}}
-function apply(){var s=get(),h=new Date().getHours(),night=B.classList.contains('night')||h>=20||h<6,sun=B.classList.contains('sun');
+function mode(){try{return (JSON.parse(localStorage.getItem('passat-car'))||{}).night||'auto'}catch(e){return'auto'}}
+function apply(){var s=get(),h=new Date().getHours(),m=mode(),night=m==='night'||m==='day'?true:m==='sun'?false:(B.classList.contains('night')||h>=20||h<6),sun=B.classList.contains('sun');
  var fut=s==='fut'&&!sun,tes=(s==='min'&&!night)||s==='min3',dk=s==='min3'&&night;
  B.classList.toggle('fut',fut);B.classList.toggle('tes',tes);B.classList.toggle('t3',s==='min3');B.classList.toggle('dk',dk)}
 var n=$('sNight');if(n){var lab=document.createElement('label');lab.innerHTML='Stile<select id="sStyle"><option value="">Attuale</option><option value="fut">Futuristico</option><option value="min">Minimal (chiaro, di giorno)</option><option value="min3">TESLA (chiaro di giorno, scuro di notte)</option></select>';
@@ -3881,5 +3930,50 @@ apply();setInterval(apply,2000);
 window.__setStyle=function(v){try{localStorage.setItem(K,v||'')}catch(e){}apply()};
 })();
 </script>
+<style id="tesfix">/* v4.9: TESLA rifinito (finestre leggibili, notte più luminosa) */
+body.tes{--panel:#ffffff;--line:#dfe3e8}
+body.tes dialog{background:#fff!important;color:#16191d!important;border:0!important;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+body.tes dialog h2{color:#16191d}body.tes dialog p,body.tes form.f label{color:#4a525c!important;font-weight:500}
+body.tes form.f label.chk{color:#16191d!important;font-size:17px}
+body.tes form.f input,body.tes form.f select,body.tes #custom{background:#f1f3f5!important;color:#16191d!important;border:1px solid #d5dae0!important}
+body.tes dialog .act button,body.tes #pk button{background:#eef0f3!important;color:#16191d!important;border:0!important;font-weight:600}
+body.tes dialog .act button[type=submit],body.tes dialog .act button.pri{background:#16191d!important;color:#fff!important}
+body.tes dialog pre,body.tes #mcuEv,body.tes #mcuScan{background:#f1f3f5!important;color:#16191d!important}
+body.tes dialog::backdrop{background:rgba(20,24,30,.45)}
+body.tes #canDlg{background:rgba(255,255,255,.98)!important;color:#16191d!important;box-shadow:0 20px 60px rgba(0,0,0,.35)!important}
+body.tes #canDlg td{border-bottom-color:#e6e9ed!important}body.tes #canDlg p{color:#4a525c!important}
+body.tes #canDlg .g{color:#1d8a4e!important}body.tes #canDlg .r{color:#d6362b!important}body.tes #canDlg .y{color:#b36f00!important}
+body.tes #canDlg button{background:#16191d!important;color:#fff!important;border:0!important;border-radius:12px}
+/* striscia sensori sulla scena e autonomia leggibili */
+body.tes #sens .c b,body.tes #sens span b{color:#16191d!important}body.tes #sens .c small,body.tes #sens u{color:#5a636e!important}
+body.v4.tes .drng b{color:#16191d!important}
+/* velocità un po' più piena */
+body.tes #dspd{font-weight:400!important}
+/* ---- notte: più luminosa e più contrasto ---- */
+body.tes.dk{--bg:#181b1f;--panel:#272c32;--line:#3e454e;--ink:#ffffff;--dim:#b4bcc6;--lab:#b4bcc6;background:#181b1f!important}
+body.tes.dk section,body.tes.dk #gauge,body.tes.dk #tabs,body.tes.dk #apps a,body.tes.dk .wcard,body.tes.dk #wHours,body.tes.dk .obcard,body.tes.dk .obgg,body.tes.dk .wday,body.tes.dk #auto #fuel,body.tes.dk .btns>*,body.tes.dk #gauge,body.tes.dk #hero,body.tes.dk .side.open #hero{background:#272c32!important;color:#fff!important}
+body.tes.dk .drow>div,body.tes.dk #quick>div,body.tes.dk .side.open .pane .kv,body.tes.dk .mi,body.tes.dk .pl{background:#333941!important}
+body.tes.dk .pane.on,body.tes.dk #tabbar{background:#202429!important}
+body.tes.dk #quick small,body.tes.dk .kv span,body.tes.dk .drng small,body.tes.dk .dfuel small,body.tes.dk .obcard span,body.tes.dk .obgg span,body.tes.dk #quick .qsub,body.tes.dk .mi small,body.tes.dk .pl a small{color:#b4bcc6!important}
+body.tes.dk #dspd,body.tes.dk #quick>div>b,body.tes.dk .side.open .pane .kv b{color:#fff!important}
+body.tes.dk #roadC{filter:grayscale(1) brightness(1.1) contrast(1.05)}
+body.tes.t3.dk .side:not(.open) #tabbar button,body.tes.t3.dk .side.open #tabbar button{color:#f1f3f5!important}
+body.tes.t3.dk .side:not(.open) #tabbar button svg,body.tes.t3.dk .side.open #tabbar button svg{color:#c3cad2!important}
+body.tes.t3.dk .side.open #tabbar button[aria-selected=true]{background:#3a4a70!important}
+body.tes.dk #apps a{color:#fff!important}body.tes.dk #apps a svg{color:#9db7ff!important}
+body.tes.dk header#bar button,body.tes.dk #bar .brand span,body.tes.dk #canSt,body.tes.dk #ver{background:#272c32!important;color:#fff!important}
+body.tes.dk #sens .c,body.tes.dk #sens span{background:rgba(42,47,53,.95)!important}body.tes.dk #sens .c b,body.tes.dk #sens span b{color:#fff!important}body.tes.dk #sens .c small,body.tes.dk #sens u{color:#b4bcc6!important}
+body.tes.dk .drng b{color:#fff!important}
+body.tes.dk dialog{background:#272c32!important;color:#fff!important}
+body.tes.dk dialog h2{color:#fff}body.tes.dk dialog p,body.tes.dk form.f label{color:#c3cad2!important}body.tes.dk form.f label.chk{color:#fff!important}
+body.tes.dk form.f input,body.tes.dk form.f select,body.tes.dk #custom{background:#333941!important;color:#fff!important;border-color:#3a4048!important}
+body.tes.dk dialog .act button,body.tes.dk #pk button{background:#333941!important;color:#fff!important}
+body.tes.dk dialog .act button[type=submit],body.tes.dk dialog .act button.pri{background:#3a5ccc!important;color:#fff!important}
+body.tes.dk dialog pre,body.tes.dk #mcuEv,body.tes.dk #mcuScan{background:#333941!important;color:#fff!important}
+body.tes.dk #canDlg{background:rgba(31,35,40,.98)!important;color:#fff!important}body.tes.dk #canDlg td{border-bottom-color:#3e454e!important}body.tes.dk #canDlg p{color:#c3cad2!important}
+body.tes.dk #canDlg .g{color:#5fe39a!important}body.tes.dk #canDlg .r{color:#ff7a6e!important}body.tes.dk #canDlg .y{color:#ffc54a!important}
+body.tes.dk #canDlg button{background:#3a5ccc!important}
+body.tes.dk #obd{background:#181b1f!important}
+</style>
 </body>
 </html>

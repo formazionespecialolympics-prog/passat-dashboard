@@ -1460,7 +1460,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.8.2';
+var PAGE_VER='4.8.3';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -3059,7 +3059,7 @@ function canDecode(type,hex){
   /* frecce (rapporto del 16/12 con frecce dx, sx e quattro frecce): tipo 0x7D sub 1, valori 80/c0/c4/c8/d0/d8.
      0x08 e 0x10 sono le due frecce (insieme = quattro frecce, d8). Il lato si può invertire dal tasto «Frecce» in Dati MCU. */
   if(type===0x7d&&b[0]===1&&b.length>=2){const d=b[1],sw=!!car.blSwap,L=sw?d&0x08:d&0x10,R=sw?d&0x10:d&0x08;
-    if(L)canLast.blL=now;if(R)canLast.blR=now;mcuSet('CAN frecce',L&&R?'quattro frecce':L?'sinistra':R?'destra':'spente','can');mcuSet('CAN stato 0x7d/1 (bit)','0x'+d.toString(16),'can');try{blinkUpd()}catch(e){}return true}
+    if(L)canLast.blL=now;if(R)canLast.blR=now;if(d&0xC0)canLast.litAt=now;/* v4.8.3: 0x80/0x40 compaiono solo coi fari accesi (foto 19/12: mattina coi fari spenti solo 08/00, pomeriggio coi fari 80/c0) */mcuSet('CAN frecce',L&&R?'quattro frecce':L?'sinistra':R?'destra':'spente','can');mcuSet('CAN stato 0x7d/1 (bit)','0x'+d.toString(16),'can');try{blinkUpd()}catch(e){}return true}
   mcuSet('CAN tipo 0x'+(type>>>0).toString(16)+' dati',hex,'can');return true}
 function blinkState(){const n=Date.now(),l=n-(canLast.blL||0)<1200,r=n-(canLast.blR||0)<1200;return l&&r?'quattro':l?'sx':r?'dx':''}
 window.__blink=blinkState;window.__canDecode=(t,h)=>canDecode(t,h);setInterval(()=>{try{blinkUpd()}catch(e){}
@@ -3600,7 +3600,7 @@ body.lights #me .tg{opacity:.32}body.lights #me .lensR{opacity:.32}
       row('Riavvii automatici',restarts)+
       row('Giri / km',ci?ci.rpm+' giri · '+ci.odo+' km · '+ci.fuelL+' l':'—',ci?'g':'r')+
       row('Freno a mano',cs?(cs.b&4?'TIRATO':'abbassato'):'nessun dato: abbassalo e rialzalo',cs?'':'r')+row('Retromarcia',cs?(cs.b&2?'INSERITA':'no'):'—')+row('Codice stato (0x24)',cs?'0x'+('0'+cs.b.toString(16)).slice(-2)+' · '+Math.round((Date.now()-cs.at)/1000)+' s fa':'nessuno')+
-      row('Luci','segnale non ancora trovato','y')+
+      row('Luci',canLast.litAt&&Date.now()-canLast.litAt<3000?'ACCESE':'spente')+
       row('Frecce',bs?bs:(raw7d.length?'spente':'—'),raw7d.length?'':'r')+
       row('Codici frecce visti',raw7d.length?raw7d.join(' '):'nessuno')+
       row('Voce',(()=>{if(!(window.PassatApp&&PassatApp.voiceState))return 'serve app 13';try{const v=JSON.parse(PassatApp.voiceState());return esc((v.stato||'?')+(v.voce?' · '+v.voce:''))}catch(e){return '?'}})(),ttsMissing()?'r':'')+
@@ -3610,8 +3610,8 @@ body.lights #me .tg{opacity:.32}body.lights #me .lensR{opacity:.32}
   dlg.addEventListener('click',()=>{dlg.hidden=true});
   setInterval(()=>{const S=state();st.className=S.c;st.textContent=S.t;st.title=S.why||'';
     /* luci di posizione e icona fari dal box CAN (tipo 0x24 bit 2) */
-    /* v4.8.2: il bit 2 del tipo 0x24 è il freno a mano, non i fari: icona fari spenta finché non si trova il segnale giusto */
-    const cs=canLast.state,on=false;document.body.classList.toggle('lights',on);const lb=$('lowB');if(lb)lb.hidden=!on;
+    /* v4.8.3: fari dal tipo 0x7D sub 1 (bit 0x80/0x40 visti negli ultimi 3 s); il bit 2 di 0x24 è il freno a mano */
+    const on=!!(canLast.litAt&&Date.now()-canLast.litAt<3000);document.body.classList.toggle('lights',on);const lb=$('lowB');if(lb)lb.hidden=!on;
     /* ripartenza: se il box non manda niente da 25 s, riavvia l'ascolto (al massimo una volta al minuto) */
     if(!hasMcu()||!window.__setDeep)return;const quiet=!last501||Date.now()-last501>25000;
     if(quiet&&Date.now()-firstT>20000&&Date.now()-lastRestart>60000&&!/disattivata|non trovata/.test(String(window.__mcuDeepR||''))){

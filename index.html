@@ -1233,6 +1233,7 @@ body.tes.t3.dk .side.open #tabbar button[aria-selected=true]{color:#fff!importan
   <h2>La tua Passat B6</h2>
   <p>Valori di partenza per stimare consumi e autonomia. Cambiali quando vuoi.</p>
   <form class="f" id="setForm">
+    <label>Il tuo nome (così il saluto ti chiama per nome)<input id="sName" maxlength="24" autocomplete="off" placeholder="es. Alfonso"></label>
     <label>Motorizzazione<select id="sEng"></select></label>
     <div class="two">
       <label>Consumo medio l/100 km<input id="sCons" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done"></label>
@@ -1251,7 +1252,6 @@ body.tes.t3.dk .side.open #tabbar button[aria-selected=true]{color:#fff!importan
     </div>
     <label class="chk"><input id="sSnd" type="checkbox"> Suoni degli avvisi</label>
     <div class="two"><label>Volume avvisi<input id="sVol" type="range" min="0" max="1" step="0.1" style="min-height:44px;padding:0"></label><div class="act" style="align-self:end"><button type="button" id="sTest">Prova suono</button></div></div>
-    <label>Il tuo nome (per il saluto)<input id="sName" maxlength="24" autocomplete="off"></label>
     <label class="chk"><input id="sGreet" type="checkbox"> Saluto all'accensione</label>
     <label class="chk"><input id="sVoice" type="checkbox"> Voce (saluto, avvisi importanti, voto del viaggio)</label>
     <div class="two" id="voiceBox" hidden><label>Voce<select id="sVoiceN"></select></label><div class="act" style="align-self:end"><button type="button" id="sVoiceT">Prova voce</button></div></div>
@@ -1409,7 +1409,7 @@ body.tes.t3.dk .side.open #tabbar button[aria-selected=true]{color:#fff!importan
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.5';
+var PAGE_VER='4.6';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -2823,13 +2823,13 @@ async function rwCheck(lat,lon,hd,spd,force){
       return {D,eta:Math.round(eta),kind:best,code,vis}});
     rw.err=null;
     const here=rw.pts[0].kind,hit=rw.pts.find(p=>p.D>0&&p.kind&&p.kind!==here)||null;rw.hit=hit;
-    if(hit){const dir=DIRS[Math.round(hd/45)%8].toLowerCase(),dw=hit.D<=3?'tra pochi chilometri':`tra circa ${hit.D} chilometri`;
+    if(hit){const dir=DIRS[Math.round(hd/45)%8].toLowerCase(),dw=hit.D<=3?'tra pochi chilometri':hit.D>=8&&hit.D<=12?'tra una decina di chilometri':`tra circa ${hit.D} chilometri`;
       wxAhead=['ahead',`Sulla strada verso ${dir}: ${RW_V[hit.kind]} ${hit.D<=3?'tra pochi km':'tra '+hit.D+' km'} (circa ${Math.max(1,hit.eta)} min)`];
       const s=rw.said[hit.kind];
       if(!s||Date.now()-s.t>20*60000||(hit.D<s.D&&hit.D<=10&&s.D>10)){rw.said[hit.kind]={t:Date.now(),D:hit.D};
         showSign({svg:SGN['w'+hit.kind].svg,w:RW_W[hit.kind]+' · '+(hit.D<=3?'3':hit.D)+' km',hot:1},9000,'wx');
         try{beep('info')}catch(e){}
-        say(`Attenzione, ${RW_V[hit.kind]} sulla strada ${dw}.`+(hit.kind==='fog'?' Accendi i fendinebbia e tieni la distanza.':hit.kind==='snow'?' Rallenta e tieni la distanza.':' Rallenta e accendi gli anabbaglianti.'))}}
+        say(`Occhio: ${dw}, sulla tua strada, ${{snow:'sta nevicando',rain:'piove forte',fog:'c\'è nebbia fitta'}[hit.kind]}.`+(hit.kind==='fog'?' Accendi i fendinebbia e tieni più distanza.':hit.kind==='snow'?' Vai piano e tieni più distanza.':' Rallenta un po\' e accendi gli anabbaglianti.'))}}
     else wxAhead=null;
   }catch(e){rw.err=String(e&&e.message||e);rw.at=Date.now()-3*60000}
   rw.busy=false;renderWxAlerts();rwRender()}
@@ -3344,24 +3344,24 @@ const itNum=(x,d)=>n1(x,d||0);
   g.addEventListener('click',()=>close());let tmo=0;
   function close(){clearTimeout(tmo);g.classList.add('out');setTimeout(()=>{g.hidden=true;g.classList.remove('on','out');if(window.__afterGreet){const f=window.__afterGreet;window.__afterGreet=null;f()}},600)}
   function hello(h){return h>=5&&h<12?'Buongiorno':h>=12&&h<18?'Buon pomeriggio':'Buonasera'}
-  function svcSoon(){const out=[];try{const o=maint.olio;if(o&&o.everyKm&&o.lastKm!=null){const left=o.lastKm+o.everyKm-car.odo;if(left<2000)out.push({t:left<0?'tagliando scaduto':'tagliando tra '+fmtKm(Math.max(0,Math.round(left/100)*100))+' km',v:left<0?'Tagliando scaduto':'Il tagliando è tra '+Math.max(0,Math.round(left/100)*100)+' chilometri',k:left<0?'rd':'am'})}
-    SCAD.forEach(id=>{const x=maint[id];if(!x||!x.lastDate||!x.everyM)return;const d=new Date(x.lastDate);d.setMonth(d.getMonth()+x.everyM);const days=Math.round((d-Date.now())/864e5);if(days<15){const n=x.name.toLowerCase();out.push({t:days<0?n+' scaduto':n+' tra '+days+' gg',v:days<0?x.name+' scaduta':x.name+' tra '+days+' giorni',k:days<0?'rd':'am'})}})}catch(e){}return out}
+  function svcSoon(){const out=[];try{const o=maint.olio;if(o&&o.everyKm&&o.lastKm!=null){const left=o.lastKm+o.everyKm-car.odo;if(left<2000)out.push({t:left<0?'tagliando scaduto':'tagliando tra '+fmtKm(Math.max(0,Math.round(left/100)*100))+' km',v:left<0?'Ti ricordo che il tagliando è già scaduto':'Tra '+Math.max(0,Math.round(left/100)*100)+' chilometri tocca fare il tagliando',k:left<0?'rd':'am'})}
+    SCAD.forEach(id=>{const x=maint[id];if(!x||!x.lastDate||!x.everyM)return;const d=new Date(x.lastDate);d.setMonth(d.getMonth()+x.everyM);const days=Math.round((d-Date.now())/864e5);if(days<15){const n=x.name.toLowerCase();out.push({t:days<0?n+' scaduto':n+' tra '+days+' gg',v:days<0?'Ti ricordo che '+(/bollo/i.test(x.name)?'il ':/^[aeiou]/i.test(x.name)?'l\'':'la ')+x.name.toLowerCase()+' è '+(/bollo/i.test(x.name)?'scaduto':'scaduta'):(/bollo/i.test(x.name)?'Il ':/^[aeiou]/i.test(x.name)?'L\'':'La ')+x.name.toLowerCase()+(days===0?' scade oggi':days===1?' scade domani':' scade tra '+days+' giorni'),k:days<0?'rd':'am'})}})}catch(e){}return out}
   function show(){if(demoOn)return;const now=new Date(),ci=canLast.info,canOk=ci&&Date.now()-ci.at<10000,o=obdFresh()?obdV:{};
     const nm=(car.name||'').trim(),hi=hello(now.getHours())+(nm?' '+nm:'');
-    const T=iceTemp(),w=window.wxCur,parts=[],voice=[hi+'.'];
-    if(T!=null){parts.push(itNum(T,0)+'°'+(w&&WMO[w.code]?' '+WMO[w.code].toLowerCase():''));voice.push('Fuori ci sono '+Math.round(T)+' gradi.')}
-    if(T!=null&&T<=3){parts.push('possibile ghiaccio');voice.push('Attenzione, possibile ghiaccio.')}
+    const T=iceTemp(),w=window.wxCur,parts=[],voice=[hi+'!'];
+    if(T!=null){parts.push(itNum(T,0)+'°'+(w&&WMO[w.code]?' '+WMO[w.code].toLowerCase():''));voice.push('Fuori ci sono '+Math.round(T)+' gradi'+(w&&WMO[w.code]?', '+WMO[w.code].toLowerCase():'')+'.')}
+    if(T!=null&&T<=3){parts.push('possibile ghiaccio');voice.push('Occhio, la strada potrebbe essere ghiacciata.')}
     const sv=svcSoon();sv.forEach(x=>{parts.push(x.t);voice.push(x.v+'.')});
     const C=[];const volt=o.volt!=null?o.volt:canOk&&ci.volt>5?ci.volt:null;
-    if(volt!=null){const bad=volt<12.2;C.push(`<div class="${bad?'rd':''}"><small>batteria</small><b>${n1(volt,1)} V</b><i>${bad?'!':'✓'}</i></div>`);if(bad)voice.push('La batteria è un po\' debole.')}
+    if(volt!=null){const bad=volt<12.2;C.push(`<div class="${bad?'rd':''}"><small>batteria</small><b>${n1(volt,1)} V</b><i>${bad?'!':'✓'}</i></div>`);if(bad)voice.push('La batteria mi sembra un po\' debole, tienila d\'occhio.')}
     if(o.cool!=null)C.push(`<div class="${o.cool<60?'bl':''}"><small>acqua</small><b>${o.cool}°</b><i>${o.cool<60?'❄':'✓'}</i></div>`);
-    const lv=curLevel();if(lv!=null){const rk=rangeKm(),low=rk!=null&&rk<80;C.push(`<div class="${low?'am':''}"><small>carburante</small><b>${Math.round(lv)} l${rk!=null?' · '+rk+' km':''}</b><i>${low?'!':'✓'}</i></div>`);if(low)voice.push('Carburante in riserva.')}
+    const lv=curLevel();if(lv!=null){const rk=rangeKm(),low=rk!=null&&rk<80;C.push(`<div class="${low?'am':''}"><small>carburante</small><b>${Math.round(lv)} l${rk!=null?' · '+rk+' km':''}</b><i>${low?'!':'✓'}</i></div>`);if(low)voice.push('Sei quasi a secco: restano circa '+rk+' chilometri, meglio fare il pieno.')}
     if(sv.length)C.push(`<div class="${sv[0].k}"><small>scadenze</small><b>${sv[0].t}</b><i>!</i></div>`);
-    voice.push('Buon viaggio.');
+    voice.push(nm?'Buon viaggio, '+nm.split(/\s+/)[0]+'!':'Buon viaggio!');
     const sc=$('scene').cloneNode(true);sc.removeAttribute('id');const ob=sc.querySelector('#objs');if(ob)ob.remove();sc.setAttribute('viewBox','95 40 170 110');[].forEach.call(sc.querySelectorAll('[id]'),e=>e.removeAttribute('id'));
     g.innerHTML='<div class="car"></div><h1></h1><div class="sub"></div><div class="ck">'+C.join('')+'</div><div class="vo"></div>';g.querySelector('.car').appendChild(sc);
     g.querySelector('h1').textContent=hi;g.querySelector('.sub').textContent=parts.join(' · ');
-    g.querySelector('.vo').textContent=hasVoice()&&car.voice!==false?'🔊 '+voice.slice(1,3).join(' '):'';
+    g.querySelector('.vo').textContent=!nm?'✎ Scrivi il tuo nome in Impostazioni auto e ti saluterò per nome':hasVoice()&&car.voice!==false?'🔊 '+voice.slice(1,3).join(' '):'';
     g.hidden=false;void g.offsetWidth;g.classList.add('on');store('passat-greet-t',Date.now());window.__greetShown=hi+' | '+parts.join(' · ');
     setTimeout(()=>say(voice.join(' ')),700);tmo=setTimeout(close,5500)}
   window.__greet=show;
@@ -3380,13 +3380,13 @@ const itNum=(x,d)=>n1(x,d||0);
   // controlli rispetto al solito (servono almeno 3 viaggi imparati)
   function check(){if(!T)return;const b=B;
     // limiti fissi da manuale (valgono subito, anche senza viaggi imparati): ricarica 13,5-14,8 V a motore acceso, turbo TDI ~1 bar a pieno carico, acqua a 80° entro 20 minuti
-    if(T.volt.length>=60){const m=pct(T.volt,.5);if(m<13)flag('batt','CONTROLLA ALTERNATORE','A motore acceso la tensione è '+n1(m,1)+' V: dovrebbe stare tra 13,5 e 14,8 V. Alternatore o batteria da controllare.','Attenzione: la batteria non si carica bene.');else if(m>15)flag('reg','CONTROLLA REGOLATORE','A motore acceso la tensione è '+n1(m,1)+' V: sopra i 14,8 V il regolatore dell\'alternatore non lavora bene.','Attenzione: tensione della batteria troppo alta.')}
-    if(T.boost.length>=10){const p=pct(T.boost,.8);if(p<.5)flag('turbo','CONTROLLA TURBO','A pieno carico arriva solo a '+n1(p,1)+' bar: su questo motore di solito supera 1 bar. Possibili perdite dai manicotti.','Attenzione: il turbo spinge poco.')}
-    if(T.warm0&&T.warmMin==null&&T.sec>600&&Date.now()-T.warm0>20*60000)flag('term','CONTROLLA TERMOSTATO','Dopo 20 minuti di marcia l\'acqua non è ancora a 80°. Possibile termostato bloccato aperto.','Il motore non si scalda come dovrebbe.');
-    if(b.boost&&b.boost.n>=3&&T.boost.length>=10){const p=pct(T.boost,.8);if(p<b.boost.v*.7)flag('turbo','CONTROLLA TURBO','A pieno carico arriva a '+n1(p,1)+' bar invece dei soliti '+n1(b.boost.v,1)+' bar. Possibili perdite dai manicotti: fallo controllare.','Attenzione: il turbo spinge meno del solito.')}
-    if(b.volt&&b.volt.n>=3&&T.volt.length>=60){const m=pct(T.volt,.5);if(m<Math.min(13.2,b.volt.v-.5))flag('batt','CONTROLLA ALTERNATORE','A motore acceso la tensione è '+n1(m,1)+' V invece dei soliti '+n1(b.volt.v,1)+' V. Alternatore o batteria da controllare.','Attenzione: la batteria si carica meno del solito.')}
-    if(b.coolHot&&b.coolHot.n>=3&&T.coolHot.length>=60){const p=pct(T.coolHot,.9);if(p>b.coolHot.v+7)flag('acqua','CONTROLLA RAFFREDDAMENTO','In marcia l\'acqua arriva a '+p+'° invece dei soliti '+Math.round(b.coolHot.v)+'°. Controlla il liquido di raffreddamento.','Attenzione: il motore scalda più del solito.')}
-    if(b.warm&&b.warm.n>=3&&T.warm0&&T.warmMin==null&&T.cool0!=null){const m=(Date.now()-T.warm0)/60000;if(m>Math.max(b.warm.v*1.7,b.warm.v+6))flag('term','CONTROLLA TERMOSTATO','L\'acqua ci mette '+Math.round(m)+' minuti a scaldarsi invece dei soliti '+Math.round(b.warm.v)+'. Possibile termostato bloccato aperto.','Il motore ci mette più del solito a scaldarsi.')}}
+    if(T.volt.length>=60){const m=pct(T.volt,.5);if(m<13)flag('batt','CONTROLLA ALTERNATORE','A motore acceso la tensione è '+n1(m,1)+' V: dovrebbe stare tra 13,5 e 14,8 V. Alternatore o batteria da controllare.','Attenzione, la batteria non si sta caricando bene. Fai controllare l\'alternatore.');else if(m>15)flag('reg','CONTROLLA REGOLATORE','A motore acceso la tensione è '+n1(m,1)+' V: sopra i 14,8 V il regolatore dell\'alternatore non lavora bene.','Attenzione: tensione della batteria troppo alta.')}
+    if(T.boost.length>=10){const p=pct(T.boost,.8);if(p<.5)flag('turbo','CONTROLLA TURBO','A pieno carico arriva solo a '+n1(p,1)+' bar: su questo motore di solito supera 1 bar. Possibili perdite dai manicotti.','Il turbo mi sembra un po\' fiacco. Quando puoi fallo controllare.')}
+    if(T.warm0&&T.warmMin==null&&T.sec>600&&Date.now()-T.warm0>20*60000)flag('term','CONTROLLA TERMOSTATO','Dopo 20 minuti di marcia l\'acqua non è ancora a 80°. Possibile termostato bloccato aperto.','Il motore fa fatica a scaldarsi, forse è il termostato.');
+    if(b.boost&&b.boost.n>=3&&T.boost.length>=10){const p=pct(T.boost,.8);if(p<b.boost.v*.7)flag('turbo','CONTROLLA TURBO','A pieno carico arriva a '+n1(p,1)+' bar invece dei soliti '+n1(b.boost.v,1)+' bar. Possibili perdite dai manicotti: fallo controllare.','Il turbo oggi spinge meno del solito. Quando puoi fallo controllare.')}
+    if(b.volt&&b.volt.n>=3&&T.volt.length>=60){const m=pct(T.volt,.5);if(m<Math.min(13.2,b.volt.v-.5))flag('batt','CONTROLLA ALTERNATORE','A motore acceso la tensione è '+n1(m,1)+' V invece dei soliti '+n1(b.volt.v,1)+' V. Alternatore o batteria da controllare.','La batteria oggi si carica meno del solito, tienila d\'occhio.')}
+    if(b.coolHot&&b.coolHot.n>=3&&T.coolHot.length>=60){const p=pct(T.coolHot,.9);if(p>b.coolHot.v+7)flag('acqua','CONTROLLA RAFFREDDAMENTO','In marcia l\'acqua arriva a '+p+'° invece dei soliti '+Math.round(b.coolHot.v)+'°. Controlla il liquido di raffreddamento.','Il motore oggi scalda più del solito: controlla il liquido di raffreddamento.')}
+    if(b.warm&&b.warm.n>=3&&T.warm0&&T.warmMin==null&&T.cool0!=null){const m=(Date.now()-T.warm0)/60000;if(m>Math.max(b.warm.v*1.7,b.warm.v+6))flag('term','CONTROLLA TERMOSTATO','L\'acqua ci mette '+Math.round(m)+' minuti a scaldarsi invece dei soliti '+Math.round(b.warm.v)+'. Possibile termostato bloccato aperto.','Il motore ci mette più del solito a scaldarsi, forse è il termostato.')}}
   function endTrip(show){if(!T)return;const t=T;T=null;store('passat-style-trip',null);if(t.km<1||t.sec<120)return;
     // impara solo i valori senza avvisi
     if(!diag.turbo&&t.boost.length>=10)learn('boost',pct(t.boost,.8));if(!diag.batt&&t.volt.length>=60)learn('volt',pct(t.volt,.5));if(!diag.acqua&&t.coolHot.length>=60)learn('coolHot',pct(t.coolHot,.9));if(!diag.term&&t.warmMin!=null)learn('warm',t.warmMin);store('passat-base',B);
@@ -3442,7 +3442,7 @@ const itNum=(x,d)=>n1(x,d||0);
     ${Object.keys(r.s).map(k=>{const v=r.s[k],c=v>=70?'#3ddc84':v>=55?'#ffb020':'#ff6a5a';return `<div class="bar"><span>${NAMES[k]}</span><i><s style="width:${v}%;background:${c}"></s></i><b>${v}</b></div>`}).join('')}
     <div class="tip"></div><div class="hi">${last.map((x,i)=>`<div class="${i===last.length-1?'now':''}" style="height:${Math.max(4,(x.tot-40)*.93)}px"><small>${i===last.length-1?'oggi':DAYS[new Date(x.t).getDay()]}</small></div>`).join('')}</div></div>`;
     sc.querySelector('.tip').textContent='💡 '+r.tip;sc.hidden=false;clearTimeout(scT);scT=setTimeout(()=>sc.hidden=true,30000);
-    say('Viaggio finito. Voto '+r.tot+' su 100. '+r.tip)}
+    say((r.tot>=85?'Siamo arrivati. Guida perfetta':r.tot>=70?'Siamo arrivati. Bella guida':r.tot>=55?'Siamo arrivati. Non male':'Siamo arrivati. Si può fare meglio')+': '+r.tot+' su 100. '+r.tip)}
   window.__showScore=showScore;window.__styleHist=()=>hist;
   setInterval(()=>{if(!sc.hidden&&speed>15)sc.hidden=true},2000);
 })();
@@ -3535,6 +3535,65 @@ body.lights #me .tg{opacity:.32}body.lights #me .lensR{opacity:.32}
       lastRestart=Date.now();restarts++;try{window.__errLog&&window.__errLog('CAN muto: riavvio ascolto MCU ('+restarts+')')}catch(e){}
       try{window.__setDeep(false)}catch(e){}setTimeout(()=>{try{window.__setDeep(true)}catch(e){}},2500)}
   },1000);
+})();
+/* ===== v4.6: avvisi a voce naturali (limiti, autovelox, ZTL, pausa, scadenze, ADAS, spie, refrigerante, ghiaccio) =====
+   Una sola regia per la voce: frasi parlate come le direbbe una persona, niente ripetizioni a raffica,
+   un avviso importante interrompe uno meno importante, uno meno importante aspetta che l'altro finisca. */
+(function(){
+  const said={},q=[];let busyTo=0,busyPri=0,qT=0;
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  const nm=()=>{const n=(car.name||'').trim();return n?n.split(/\s+/)[0]:''};
+  const num=n=>String(Math.round(n));
+  const metri=m=>m>=950?'un chilometro':m>=180?num(Math.round(m/100)*100)+' metri':'pochi metri';
+  const durata=t=>900+t.length*72;
+  function run(){clearTimeout(qT);if(!q.length)return;const w=busyTo-Date.now();if(w>0){qT=setTimeout(run,w+150);return}
+    const it=q.shift();if(Date.now()-it.at>it.ttl){run();return}speakNow(it.t,it.p);if(q.length)qT=setTimeout(run,durata(it.t)+250)}
+  function speakNow(t,p){if(say(t)){busyTo=Date.now()+durata(t);busyPri=p}}
+  /* talk(chiave, frase, priorità 1-3, pausa minima tra due volte la stessa chiave) */
+  function talk(key,t,p,cool){if(!t)return false;const now=Date.now();if(key&&said[key]&&now-said[key]<cool)return false;if(key)said[key]=now;
+    if(now<busyTo&&p<=busyPri){for(let i=q.length-1;i>=0;i--)if(q[i].key===key)q.splice(i,1);q.push({key,t,p,at:now,ttl:p>=3?6000:45000});q.sort((a,b)=>b.p-a.p);run();return true}
+    speakNow(t,p);return true}
+  window.__talk=talk;window.__talkReset=()=>{for(const k in said)delete said[k];q.length=0;busyTo=0};
+  const vOn=()=>car.voice!==false&&car.sound!==false;
+  const PORTE={'ant. sx':'la portiera del guidatore','ant. dx':'la portiera del passeggero','post. sx':'la portiera dietro a sinistra','post. dx':'la portiera dietro a destra','baule':'il bagagliaio','cofano':'il cofano'};
+  /* frasi per gli avvisi che passano da showAlert */
+  function phrase(kind,text){
+    if(kind==='cam'){const m=/tra (\d+) m/.exec(text),L=/limite (\d+)/.exec(text);const d=m?metri(+m[1]):'poco';
+      return ['cam',(L?pick([`Autovelox tra ${d}. Il limite è ${L[1]}.`,`Tra ${d} c'è un autovelox, limite ${L[1]}.`]):pick([`Autovelox tra ${d}.`,`Occhio, tra ${d} c'è un autovelox.`]))+(L&&speed>+L[1]+3?' Stai andando un po\' forte.':''),2,120000]}
+    if(kind==='ztl'){const z=text.replace(/^Attenzione:\s*/,'').replace(/\s*vicina$/,'').replace(/^\s*ZTL\s*[-:]?\s*/i,'').trim();return ['ztl',!z?'Attenzione, qui vicino c\'è una zona a traffico limitato.':`Attenzione, qui vicino c'è la zona a traffico limitato ${z}.`,2,600000]}
+    if(kind==='pause'){const m=/da (\d+) h (\d+) min/.exec(text);let d='più di due ore';if(m){const h=+m[1],mi=+m[2];d=(h===1?'un\'ora':h+' ore')+(mi>=40?' e tre quarti':mi>=25?' e mezza':mi>=10?' e un quarto':'')}
+      const n=nm();return ['pause',pick([`${n?n+', guidi':'Guidi'} da ${d}. Che ne dici di fermarti per un caffè?`,`Sei al volante da ${d}${n?', '+n:''}. Una pausa di dieci minuti ti farebbe bene.`]),1,30*60000]}
+    if(kind==='scad'){const it=text.replace(/^In scadenza:\s*/,'').split(/,\s*/).map(x=>(/bollo/i.test(x)?'il ':/^[aeiou]/i.test(x)?'l\'':'la ')+x.toLowerCase());return ['scad',it.length>1?`Ti ricordo che stanno per scadere ${it.slice(0,-1).join(', ')} e ${it[it.length-1]}.`:`Ti ricordo che ${it[0]} sta per scadere.`,1,6*3600000]}
+    if(kind==='obd'){const t=text.toLowerCase();if(/temperatura acqua/.test(t)){const g=/\((\d+)°/.exec(text);return ['obd-acqua',`Attenzione, il motore è troppo caldo${g?', l\'acqua è a '+g[1]+' gradi':''}. Accosta appena puoi e spegni il motore.`,3,120000]}
+      if(/spia motore|errori/.test(t))return ['obd-mil','Si è accesa la spia del motore. Niente panico: guida con calma e falla controllare appena puoi.',2,30*60000];
+      return ['obd-'+t.slice(0,12),'Attenzione: '+text.split(':')[0].toLowerCase()+'.',2,10*60000]}
+    if(kind==='adas'){
+      if(/Freno a mano/i.test(text))return ['hb','Attenzione, hai il freno a mano tirato!',3,30000];
+      if(/Porta aperta/i.test(text)){const o=text.replace(/^Porta aperta:\s*/,'').split(/,\s*/).map(x=>PORTE[x]||x);return ['door',(o.length>1?'Attenzione, '+o.slice(0,-1).join(', ')+' e '+o[o.length-1]+' sono aperti':'Attenzione, '+o[0]+(/bagagliaio|cofano/.test(o[0])?' è aperto':' è aperta'))+'.',3,30000]}
+      if(/Pedone/i.test(text))return ['ped',pick(['Attenzione, pedone!','Occhio al pedone!']),3,8000];
+      if(/ripartit/i.test(text))return ['go',pick(['Si riparte, l\'auto davanti è partita.','Puoi andare, quella davanti è ripartita.']),1,30000];
+      if(/vicino|frena|distanza/i.test(text))return ['coll',pick(['Attenzione, frena!','Frena, l\'auto davanti è vicina!']),3,8000];
+      return null}
+    return null}
+  const sa=showAlert;showAlert=function(kind,text){const r=sa.apply(this,arguments);try{if(vOn()){const p=phrase(kind,text);if(p)talk(p[0],p[1],p[2],p[3])}}catch(e){}return r};
+  const wa=warn;warn=function(t){const r=wa.apply(this,arguments);try{if(vOn()){const p=phrase('adas',t);if(p)talk(p[0],p[1],p[2],p[3])}}catch(e){}return r};
+  /* limite: se lo superi per 4 secondi di fila te lo dice, poi non prima di un minuto e mezzo (o se il limite cambia) */
+  let overT=0,overLim=null,lastLimSaid=0,prevLim=null;
+  setInterval(()=>{if(!vOn()||demoOn)return;const now=Date.now();
+    if(limit&&speed>limit+5){if(!overT)overT=now;
+      if(now-overT>4000&&(overLim!==limit||now-lastLimSaid>90000)){overLim=limit;lastLimSaid=now;const n=nm(),much=speed>limit+20;
+        talk('lim',much?pick([`Rallenta${n?' '+n:''}, qui il limite è ${limit} e sei a ${num(speed)}.`,`Stai andando troppo forte, il limite è ${limit}.`]):pick([`Il limite qui è ${limit}.`,`Piano piano, qui si va a ${limit}.`,`Occhio, il limite è ${limit}.`]),2,0)}}
+    else{overT=0;if(limit&&speed<limit-3)overLim=null}
+    /* limite che scende mentre vai più forte del nuovo limite */
+    if(limit&&prevLim&&limit<prevLim&&speed>limit+5&&speed>20)talk('limd',`Il limite scende a ${limit}.`,2,20000);
+    if(limit)prevLim=limit},1000);
+  /* cartelli che non passano da showAlert: refrigerante, ghiaccio, spie dal box CAN */
+  const ss=showSign;showSign=function(sg,ms,kind){const r=ss.apply(this,arguments);try{if(vOn()&&!demoOn){
+    if(kind==='cool'){const c=obdV&&obdV.cool;talk('cool',`Attenzione, il motore si sta scaldando troppo${c?', l\'acqua è a '+c+' gradi':''}. Se puoi accosta e lascialo raffreddare.`,3,120000)}
+    else if(kind==='ice'){const t=iceTemp();talk('ice',`Fuori ci sono ${t!=null?num(t)+' gradi':'temperature basse'}: la strada potrebbe essere ghiacciata, vai piano.`,2,20*60000)}
+    else if(kind==='spia'){if(/BATTERIA/.test(sg.w))talk('sp-batt','Si è accesa la spia della batteria. Fai controllare l\'alternatore appena puoi.',2,10*60000);
+      else if(/RISERVA/.test(sg.w)){const k=rangeKm();talk('sp-ris',`Sei in riserva${k!=null?', hai ancora circa '+num(k)+' chilometri':''}. Meglio fare il pieno presto.`,2,30*60000)}}}}catch(e){}return r};
+  window.__voceFrasi=(kind,text)=>phrase(kind,text);window.__limSpd=(l,v)=>{setLimit(l);setSpeed(v)};
 })();
 }
 </script>

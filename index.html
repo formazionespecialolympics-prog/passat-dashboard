@@ -1470,7 +1470,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.8.6';
+var PAGE_VER='4.9';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -3201,6 +3201,10 @@ function obdFresh(){return obdSt&&obdSt.state==='connesso'&&obdV.rpm!=null}
 function obdFuelRate(){return obdFresh()&&obdV.lph!=null?obdV.lph:null}
 const OG=[['cool','Acqua','°C',40,130,105],['rpm','Giri','giri/min',0,5000,4200],['load','Carico','%',0,100,null],['boost','Turbo','bar',0,2,1.7],['iat','Aria aspirata','°C',-10,80,60],['volt','Batteria','V',10,16,15]];
 function obdGaugesInit(){$('obGauges').innerHTML=OG.map(([k,n,u,mn,mx])=>`<div class="obgg" id="og-${k}"><svg viewBox="0 0 120 74"><path class="t" d="M10 66 A50 50 0 0 1 110 66" pathLength="100"/><path class="f" d="M10 66 A50 50 0 0 1 110 66" pathLength="100" stroke-dasharray="0 100"/></svg><b>—</b><small>${u}</small><span>${n}</span></div>`).join('')}
+var loadHiT=0,loadHiV=0,loadHiAl=0;const LOAD_HI_MS=25000;
+function loadTrack(v){const sp=v.kmh!=null?v.kmh:speed,now=Date.now();
+  if(v.load!=null&&v.load>=80&&sp>3&&sp<40&&v.rpm>0&&v.rpm<2200){if(!loadHiT||Math.abs(sp-loadHiV)>10){loadHiT=now;loadHiV=sp}}else loadHiT=0;
+  if(loadHiT&&now-loadHiT>=LOAD_HI_MS&&now-loadHiAl>10*60000&&!alertKind){loadHiAl=now;showAlert('obd','Carico motore alto andando piano: guarda la scheda OBD')}}
 function obdWarnings(v){const W=[];const mv=(v.kmh||speed)>5;
   if(v.cool!=null&&v.cool>=108)W.push(['bad','Temperatura acqua troppo alta ('+v.cool+'°): fermati appena puoi in sicurezza e spegni il motore']);
   else if(v.cool!=null&&v.cool>=104)W.push(['warn','Temperatura acqua alta ('+v.cool+'°): controlla il liquido di raffreddamento']);
@@ -3210,6 +3214,8 @@ function obdWarnings(v){const W=[];const mv=(v.kmh||speed)>5;
   if(v.boost!=null&&v.boost>1.7)W.push(['warn','Turbo: pressione molto alta ('+n1(v.boost,2)+' bar)']);
   if(v.boost!=null&&v.load>85&&v.rpm>2200&&v.boost<.5)W.push(['warn','Turbo: pressione bassa sotto sforzo ('+n1(v.boost,2)+' bar): possibili perdite dai manicotti']);
   if(v.iat!=null&&v.iat>65)W.push(['info','Aria aspirata molto calda ('+v.iat+'°): il motore rende meno']);
+  // v4.9: carico alto a lungo andando piano senza accelerare = qualcosa che frena il motore
+  if(loadHiT&&Date.now()-loadHiT>=LOAD_HI_MS)W.push(['warn','Carico motore alto ('+v.load+'%) da '+Math.round((Date.now()-loadHiT)/1000)+' s andando piano: se non sei in salita o col rimorchio, può essere un freno che resta tirato, la frizione che slitta o il filtro antiparticolato che si pulisce']);
   if(v.mil)W.push(['bad','Spia motore accesa'+(v.ndtc?' ('+v.ndtc+' errori)':'')+': apri Diagnosi']);
   return W}
 function obdRender(){const st=obdSt,v=obdV,on=obdFresh(),s=st?st.state:'spento';
@@ -3264,7 +3270,8 @@ window.__obdFake=st=>{obdSt=st;obdV=obdDecode(st);obdRender();return obdV};
 function obdPoll(){if(!hasObd())return;try{obdSt=JSON.parse(PassatApp.obdState())}catch(e){return}
   obdV=obdDecode(obdSt);const now=Date.now(),dt=obdLastT?(now-obdLastT)/1000:0;obdLastT=now;
   if(obdFresh()&&dt>0&&dt<5){const sp=obdV.kmh!=null?obdV.kmh:speed;if(obdV.lph!=null){obdTrip.l+=obdV.lph*dt/3600;if(sp<3&&obdV.rpm>0)obdIdle=obdIdle==null?obdV.lph:obdIdle*.9+obdV.lph*.1}obdTrip.km+=sp*dt/3600;if(now-(obdTrip.t||0)>15000){obdTrip.t=now;store('passat-obd-trip',obdTrip)}
-    if(!obdV.mil&&!(obdV.cool>=108))hideAlert('obd');
+    loadTrack(obdV);
+    if(!obdV.mil&&!(obdV.cool>=108)&&!loadHiT)hideAlert('obd');
     const W=obdWarnings(obdV).filter(w=>w[0]==='bad');W.forEach(w=>{const k=w[1].slice(0,12);if(!obdWarned[k]||now-obdWarned[k]>10*60000){obdWarned[k]=now;if(!alertKind){showAlert('obd',w[1]);try{beep('warn')}catch(e){}}}})}
   obdRender()}
 function obdLoop(){clearInterval(obdTimer);obdTimer=setInterval(obdPoll,obdOpen?500:1000)}
@@ -3851,7 +3858,7 @@ function obdSt(){
  Object.keys(GI).forEach(function(k){var el=$('og-'+k);if(!el)return;var sp=el.querySelector('span');if(sp&&!sp.querySelector('svg'))sp.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24">'+GI[k]+'</svg>');
   var x=parseFloat(el.querySelector('b').textContent.replace(',','.')),c='';
   if(isFinite(x)){if(k==='cool')c=x>=105?'s-red':x>=100?'s-am':x<60?'s-blue':x<80?'s-am':'s-ok';
-   else if(k==='rpm')c=x>=4200?'s-red':x>=3500?'s-am':'s-ok';else if(k==='load')c=x>=90?'s-am':'s-blue';
+   else if(k==='rpm')c=x>=4200?'s-red':x>=3500?'s-am':'s-ok';else if(k==='load')c=x>=80?'s-red':x>=50?'s-am':'s-ok';
    else if(k==='boost')c=x>=1.7?'s-red':'s-ok';else if(k==='iat')c=x>=60?'s-red':x>=45?'s-am':'s-ok';
    else if(k==='volt')c=x<12.2||x>15.2?'s-red':x<13&&x>12.6?'s-am':'s-ok'}
   cls(el,c)});

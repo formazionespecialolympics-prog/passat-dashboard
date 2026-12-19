@@ -162,6 +162,15 @@ form.f .chk input{width:24px;min-height:24px}
 #camWarn{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:rgba(58,12,8,.9);border:2px solid var(--red);border-radius:16px;padding:12px 22px;font:700 26px "Inter Tight",sans-serif;display:none}
 #camWarn.on{display:block}
 #camNote{position:absolute;left:0;right:0;bottom:0;padding:8px 12px;background:rgba(0,0,0,.6);color:#ffd27a;font-size:14px;text-align:center}
+/* v4.8: la schermata Camera resta scura anche coi temi chiari (prima i tasti prendevano il testo scuro del tema e sparivano sul fondo nero) */
+body #adas{--ink:#eef3f8;--dim:#a9b6c4;--blue:#4fb2ff;color:#eef3f8}
+body #adas #camBar button,body #adas #camBar select{background:rgba(10,14,20,.9)!important;color:#eef3f8!important;border:1px solid rgba(255,255,255,.35)!important;font-weight:600!important}
+body #adas #camBar button[aria-pressed=true]{color:#6cc4ff!important;border-color:#4fb2ff!important;background:rgba(20,60,100,.85)!important}
+body #adas #camBar .sp,body #adas #camSpd{color:#fff!important}
+body #adas #camNote{font-size:16px;font-weight:600;background:rgba(0,0,0,.82);padding:9px 12px}
+body #adas #calPanel{background:rgba(4,7,11,.97)!important}body #adas #calPanel button{background:#141b25;color:#eef3f8;border:1px solid rgba(255,255,255,.3)}
+body #adas #calPanel .cfoot .pri{background:#4fb2ff!important;color:#001425!important;border-color:#4fb2ff!important}
+body #adas #calN{color:#b8c6d6!important;font-size:15px}body #adas #calPanel p{color:#eef3f8;font-size:18px}
 #fills{color:var(--dim);font-size:14px;margin-top:10px;display:grid;gap:4px}
 .note{color:var(--dim);font-size:13px;margin-top:8px}
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--blue);border-radius:20px;padding:22px;width:92vw;max-width:520px}
@@ -2231,7 +2240,7 @@ async function detect(){
   }catch(e){}
   const iou=(A,B)=>{const ix=Math.max(0,Math.min(A[0]+A[2],B[0]+B[2])-Math.max(A[0],B[0])),iy=Math.max(0,Math.min(A[1]+A[3],B[1]+B[3])-Math.max(A[1],B[1])),i=ix*iy;return i/(A[2]*A[3]+B[2]*B[3]-i)};
   const nowD=Date.now(),all=(nowD-dFullT<1500?dFull:[]).concat(nowD-dCropT<1500?dCrop:[]).sort((a,b)=>b.score-a.score);
-  dets=[];for(const d of all)if(!dets.some(x=>iou(x.bbox,d.bbox)>.45))dets.push(d);
+  dets=dedupeDets(all,iou);
   // riquadri più fermi: si fondono con quelli di prima dello stesso oggetto
   dets=dets.map(d=>{const p=prevDets.find(x=>x.class===d.class&&iou(x.bbox,d.bbox)>.3);return p?{class:d.class,score:d.score,bbox:d.bbox.map((v,i)=>p.bbox[i]*.55+v*.45)}:d});prevDets=dets;
   detMs=detMs*.7+(performance.now()-t0)*.3;detT=Date.now()+(model==='app'?90:every);busy=false;
@@ -2272,6 +2281,15 @@ setInterval(()=>{
   nightWarn();
   if(now>warnUntil){warnEl.classList.remove('on');hideAlert('adas')}
 },100);
+/* v4.8: un solo riquadro per veicolo. Le due passate (immagine intera e centro ingrandito) vedevano lo stesso camion due volte,
+   uno tagliato dal bordo del ritaglio: se un riquadro sta quasi tutto dentro un altro (stesso tipo: veicolo o pedone) si tiene il più grande. */
+function dedupeDets(all,iou){const ar=b=>b[2]*b[3],kind=c=>c==='person'?'p':'v';
+  const cont=(A,B)=>{const ix=Math.max(0,Math.min(A[0]+A[2],B[0]+B[2])-Math.max(A[0],B[0])),iy=Math.max(0,Math.min(A[1]+A[3],B[1]+B[3])-Math.max(A[1],B[1]));return ix*iy/Math.max(1,Math.min(ar(A),ar(B)))};
+  iou=iou||((A,B)=>{const ix=Math.max(0,Math.min(A[0]+A[2],B[0]+B[2])-Math.max(A[0],B[0])),iy=Math.max(0,Math.min(A[1]+A[3],B[1]+B[3])-Math.max(A[1],B[1])),i=ix*iy;return i/(ar(A)+ar(B)-i)});
+  const out=[];for(const d of all){const k=out.findIndex(x=>kind(x.class)===kind(d.class)&&(iou(x.bbox,d.bbox)>.45||cont(x.bbox,d.bbox)>.6));
+    if(k<0)out.push(d);else if(ar(d.bbox)>ar(out[k].bbox)*1.3&&cont(out[k].bbox,d.bbox)>.6)out[k]=d}
+  return out}
+window.__dd=a=>dedupeDets(a);
 /* schermata Camera a tutto schermo */
 let calOn=false,calDrag=null,geo={ox:0,oy:0,dw:1,dh:1};
 function draw(){
@@ -2287,9 +2305,18 @@ function draw(){
     const line=(f,red)=>{if(!f)return;X.strokeStyle=red?'#ff2b1c':blue;X.globalAlpha=.45+.55*(f.q||1);X.lineWidth=6;X.lineCap='round';X.beginPath();X.moveTo(PX(xa(f,top)),PY(top));X.lineTo(PX(xa(f,bot)),PY(bot));X.stroke();X.globalAlpha=1};
     line(lanes.l,bad&&lanes.off>0);line(lanes.r,bad&&lanes.off<0);
   }
-  for(const d of dets){const[x,y,w,h]=d.bbox,isF=d===frontDet;const col=d.class==='person'?'#ffb020':isF?(frontTTC!=null&&frontTTC<2.5?'#ff2b1c':'#ffd60a'):'#3ddc84';X.strokeStyle=col;X.lineWidth=isF?4:3;X.strokeRect(ox+x*sc,oy+y*sc,w*sc,h*sc);
-    const dist=distOf(d),label=VEH[d.class]+(dist?' · ≈'+dist+' m':'')+(isF&&frontTTC!=null&&frontTTC<6?' · '+frontTTC.toFixed(1)+' s':'');X.font='600 15px Inter,sans-serif';const tw=X.measureText(label).width+12;
-    X.fillStyle='rgba(0,0,0,.65)';X.fillRect(ox+x*sc,oy+y*sc-22,tw,22);X.fillStyle='#fff';X.fillText(label,ox+x*sc+6,oy+y*sc-6)}
+  /* v4.8: scritte più grandi e mai una sopra l'altra: prima il veicolo davanti e i più vicini; i riquadri piccoli e lontani restano senza scritta */
+  {const placed=[],ord=dets.slice().sort((a,b)=>(b===frontDet)-(a===frontDet)||(b.bbox[1]+b.bbox[3])-(a.bbox[1]+a.bbox[3]));
+  for(const d of dets){const[x,y,w,h]=d.bbox,isF=d===frontDet;const col=d.class==='person'?'#ffb020':isF?(frontTTC!=null&&frontTTC<2.5?'#ff2b1c':'#ffd60a'):'#3ddc84';X.strokeStyle=col;X.lineWidth=isF?4:3;X.strokeRect(ox+x*sc,oy+y*sc,w*sc,h*sc)}
+  X.font='700 19px Inter,sans-serif';X.textBaseline='middle';
+  for(const d of ord){const[x,y,w,h]=d.bbox,isF=d===frontDet;if(!isF&&(w*sc<34||placed.length>=4))continue;
+    const dist=distOf(d),label=VEH[d.class]+(dist?' ≈'+dist+' m':'')+(isF&&frontTTC!=null&&frontTTC<6?' · '+frontTTC.toFixed(1)+' s':''),tw=X.measureText(label).width+16,th=30;
+    let lx=Math.max(ox,Math.min(ox+dw-tw,ox+x*sc)),ly=oy+y*sc-th-3;if(ly<oy+64)ly=oy+y*sc+3;
+    const hit=r=>placed.some(q=>r[0]<q[0]+q[2]&&q[0]<r[0]+r[2]&&r[1]<q[1]+q[3]&&q[1]<r[1]+r[3]);
+    if(hit([lx,ly,tw,th])){ly=oy+(y+h)*sc+3;if(hit([lx,ly,tw,th])||ly+th>oy+dh)continue}
+    placed.push([lx,ly,tw,th]);const col=d.class==='person'?'#ffb020':isF?(frontTTC!=null&&frontTTC<2.5?'#ff2b1c':'#ffd60a'):'#3ddc84';
+    X.fillStyle='rgba(0,0,0,.82)';X.fillRect(lx,ly,tw,th);X.fillStyle=col;X.fillRect(lx,ly,4,th);X.fillStyle='#fff';X.fillText(label,lx+10,ly+th/2+1)}
+  X.textBaseline='alphabetic'}
   if(calOn){ // guide di calibrazione: si vede bene solo quello che serve nel passo attuale
     const yv=oy+cal.vy*dh,xv=ox+cal.vx*dw,yh=oy+cal.hood*dh,s0=calStep===0,s1=calStep===1;
     X.globalAlpha=s0||calStep>1?1:.35;X.lineWidth=s0?5:3;X.strokeStyle='#4fc3ff';X.setLineDash(s0?[]:[10,8]);X.beginPath();X.moveTo(ox,yh);X.lineTo(ox+dw,yh);X.stroke();X.setLineDash([]);

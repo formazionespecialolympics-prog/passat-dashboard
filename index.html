@@ -1470,7 +1470,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.10.2';
+var PAGE_VER='4.10.3';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -2544,7 +2544,7 @@ function roadFrame(ts){
   const sc=Math.min(W/360,H/150),ox=(W-360*sc)/2,oy=H-150*sc,X=RX;
   const blue=blueC();
   // curva: dalla simulazione o dalla rotazione GPS
-  const trc=Math.max(-1,Math.min(1,turnRate/12)),target=demoCurv!=null?demoCurv:osmCurv!=null?osmCurv*.65+trc*.35:trc;
+  const trc=!demoOn&&speed<15?0:Math.max(-1,Math.min(1,turnRate/12)),target=demoCurv!=null?demoCurv:!demoOn&&speed<15?0:osmCurv!=null?osmCurv*.65+trc*.35:trc;
   curv+=(target-curv)*Math.min(1,dt*2);
   const H0=16,H1=150,HW=150,y=t=>H0+(H1-H0)*t,xw=(lx,t)=>180+lx*HW*t+curv*(1-t)*(1-t)*170;
   // cielo
@@ -2575,7 +2575,9 @@ function roadFrame(ts){
   /* v4.5: la strada scorre alla velocità vera (1 unità della scena = 0,86 m, come per le auto davanti), velocità addolcita tra un dato GPS e l'altro, ferma sotto 3 km/h (tremolio del GPS da fermo); giro a 1400 = multiplo di tutti i motivi (linee 14, paletti 8, tappeto, scie): niente salti */
   vS+=(Math.max(speed,0)-vS)*Math.min(1,dt*2.5);if(speed<1&&vS<1)vS=0;const v=vS<3?0:vS;phase=(phase+v/3.6*dt/.86)%1400;
   // corsia: la Passat si sposta, le linee restano sulla strada
-  const off=laneSt.off!=null?Math.max(-.6,Math.min(.6,laneSt.off)):lanes&&lanes.off!=null?Math.max(-.6,Math.min(.6,lanes.off)):0;
+  /* v4.10.3: da fermo o a passo d'uomo (parcheggio) la Passat resta al centro: le «linee» trovate in un parcheggio sono bordi a caso e la facevano ballare */
+  const still=!demoOn&&speed<15;
+  const off=still?0:laneSt.off!=null?Math.max(-.6,Math.min(.6,laneSt.off)):lanes&&lanes.off!=null?Math.max(-.6,Math.min(.6,lanes.off)):0;
   const K=6;
   function strip(lx,w,col,dash,ph,glow){
     if(glow&&!lite){X.globalAlpha=.08;strip(lx,w*4.5,col,dash,ph);X.globalAlpha=.18;strip(lx,w*2.2,col,dash,ph);X.globalAlpha=1}

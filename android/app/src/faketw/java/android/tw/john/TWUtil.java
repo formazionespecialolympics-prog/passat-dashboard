@@ -28,7 +28,7 @@ public class TWUtil {
             while (hs.get(tag) == h) {
                 k++;
                 h.sendMessage(Message.obtain(h, 0x501, 0x41, 13, new byte[]{2, 3, (byte) (0x3b + k % 4), 0, 0, 5, 0x69, 0, (byte) 0x87, 3, 0x63, (byte) 0x88, 0x37}));
-                if (k % 5 == 0) h.sendMessage(Message.obtain(h, 0x501, 0x24, 1, new byte[]{2}));
+                if (k % 5 == 0) h.sendMessage(Message.obtain(h, 0x501, 0x24, 1, new byte[]{1}));
                 try { Thread.sleep(250); } catch (InterruptedException e) { return; }
             }
         }}).start();

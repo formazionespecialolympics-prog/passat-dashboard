@@ -3584,7 +3584,7 @@ body.lights #me .tg{opacity:.32}body.lights #me .lensR{opacity:.32}
   window.__can501=()=>({cnt501,last501,restarts});
   /* conta i messaggi del box: se smettono di arrivare l'ascolto riparte da solo */
   const hook=setInterval(()=>{},60000);clearInterval(hook);
-  window.__canSeen=(type,hex)=>{cnt501++;last501=Date.now();if(type===0x7d&&/^01\b/.test(hex)){raw7d.push(hex.split(' ')[1]);if(raw7d.length>8)raw7d.shift()}};
+  const typeCnt={},typeLast={};window.__canSeen=(type,hex)=>{cnt501++;last501=Date.now();try{const k=(type>>>0).toString(16)+(type===0x41||type===0x7d?'/'+String(hex).split(' ')[0]:'');typeCnt[k]=(typeCnt[k]||0)+1;typeLast[k]=String(hex).slice(0,23)}catch(e){}if(type===0x7d&&/^01\b/.test(hex)){raw7d.push(hex.split(' ')[1]);if(raw7d.length>8)raw7d.shift()}};
   const age=t=>t?Math.round((Date.now()-t)/1000):null;
   function state(){if(!hasMcu())return{c:'',t:'CAN: solo app',why:'Pagina aperta fuori dall\'app Passat B6'};
     const r=String(window.__mcuDeepR||'');
@@ -3604,7 +3604,7 @@ body.lights #me .tg{opacity:.32}body.lights #me .lensR{opacity:.32}
       row('Freno a mano',cs?(cs.b&4?'TIRATO':'abbassato'):'nessun dato: abbassalo e rialzalo',cs?'':'r')+row('Retromarcia',cs?(cs.b&1?'INSERITA':'no'):'—')+row('Codice stato (0x24)',cs?'0x'+('0'+cs.b.toString(16)).slice(-2)+' · '+Math.round((Date.now()-cs.at)/1000)+' s fa'+(cs.mem?' (ricordato dall\'ultima volta)':''):'nessuno')+
       row('Luci',cs?(cs.b&2?'ACCESE':'spente'):'nessun dato: accendile e spegnile',cs?'':'r')+
       row('Frecce',bs?bs:(raw7d.length?'spente':'—'),raw7d.length?'':'r')+
-      row('Codici frecce visti',raw7d.length?raw7d.join(' '):'nessuno')+
+      row('Codici frecce visti',raw7d.length?raw7d.join(' '):'nessuno')+row('Tipi di messaggio visti',Object.keys(typeCnt).sort().map(k=>k+' ×'+typeCnt[k]+(/^(41|7d)\//.test(k)?'':' ['+esc(typeLast[k])+']')).join(' · ')||'nessuno')+
       row('Voce',(()=>{if(!(window.PassatApp&&PassatApp.voiceState))return 'serve app 13';try{const v=JSON.parse(PassatApp.voiceState());return esc((v.stato||'?')+(v.voce?' · '+v.voce:''))}catch(e){return '?'}})(),ttsMissing()?'r':'')+
       row('Suoni',car.sound===false?'SPENTI (tasto Suoni in alto)':car.voice===false?'voce spenta in Impostazioni':'accesi')+
       `</table>`+(ttsMissing()?'<div class="ttsHelp" id="ttsHelpCan">'+ttsHelpHTML()+'</div>':'')+`<p>Fai una foto a questa schermata e mandamela: mi basta per capire. Tocca per chiudere.</p>`;{const h=$('ttsHelpCan');if(h)ttsWire(h)}}

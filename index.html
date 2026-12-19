@@ -1460,7 +1460,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.8.3';
+var PAGE_VER='4.8.4';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -3041,6 +3041,8 @@ function mcuNum(v){if(typeof v==='boolean')return v?1:0;if(v==null)return NaN;co
 function mcuSet(k,v,src){mcuVals[k]={v,src,t:Date.now()}}
 /* box CAN dello stereo (protocollo Raise per VW, letto dalla MCU Topway con il codice 0x501): a1 = tipo, dati = byte del messaggio */
 let canLast={},canOdoSet=false;
+/* v4.8.4: il box manda freno a mano e fari solo quando cambiano: all'avvio si riparte dall'ultimo stato visto (al massimo di 12 ore fa) finché non arriva un messaggio nuovo */
+try{const o=JSON.parse(localStorage.getItem('passat-can24')||'null');if(o&&Date.now()-o.at<12*3600e3)canLast.state={b:o.b,at:o.at,mem:true}}catch(e){}
 function canDecode(type,hex){
   if(typeof hex!=='string')return false;try{window.__canSeen&&window.__canSeen(type,hex.trim())}catch(e){}const b=hex.trim().split(/\s+/).map(x=>parseInt(x,16));if(b.some(isNaN))return false;
   const u16=i=>(b[i]<<8)|b[i+1],now=Date.now();
@@ -3055,7 +3057,7 @@ function canDecode(type,hex){
     mcuSet('CAN porte aperte',L.length?L.join(', '):'nessuna','can');canLast.doors={open:L,at:now};return true}
   if(type===0x41&&b[0]===3&&b.length>=2){canLast.warn={b:b[1],at:now};mcuSet('CAN avviso batteria bassa',b[1]&0x40?1:0,'can');mcuSet('CAN avviso riserva',b[1]&0x80?1:0,'can');return true}
   /* v4.8: in auto (19/12) la retromarcia accendeva l'icona del freno a mano: bit 2 = freno a mano (0x04), bit 1 = fari (0x06 coi fari accesi, 0x04 spenti: confermati in auto 19/12); bit 0 = retromarcia (da verificare) */
-  if(type===0x24&&b.length>=1){mcuSet('CAN retromarcia',b[0]&1?1:0,'can');mcuSet('CAN freno a mano',b[0]&4?1:0,'can');mcuSet('CAN luci anabbaglianti',b[0]&2?1:0,'can');canLast.state={b:b[0],at:now};return true}
+  if(type===0x24&&b.length>=1){mcuSet('CAN retromarcia',b[0]&1?1:0,'can');mcuSet('CAN freno a mano',b[0]&4?1:0,'can');mcuSet('CAN luci anabbaglianti',b[0]&2?1:0,'can');canLast.state={b:b[0],at:now};try{localStorage.setItem('passat-can24',JSON.stringify({b:b[0],at:Date.now()}))}catch(e){}return true}
   /* frecce (rapporto del 16/12 con frecce dx, sx e quattro frecce): tipo 0x7D sub 1, valori 80/c0/c4/c8/d0/d8.
      0x08 e 0x10 sono le due frecce (insieme = quattro frecce, d8). Il lato si può invertire dal tasto «Frecce» in Dati MCU. */
   if(type===0x7d&&b[0]===1&&b.length>=2){const d=b[1],sw=!!car.blSwap,L=sw?d&0x08:d&0x10,R=sw?d&0x10:d&0x08;
@@ -3599,7 +3601,7 @@ body.lights #me .tg{opacity:.32}body.lights #me .lensR{opacity:.32}
       row('Messaggi ricevuti',cnt501+(last501?' · ultimo '+age(last501)+' s fa':''))+
       row('Riavvii automatici',restarts)+
       row('Giri / km',ci?ci.rpm+' giri · '+ci.odo+' km · '+ci.fuelL+' l':'—',ci?'g':'r')+
-      row('Freno a mano',cs?(cs.b&4?'TIRATO':'abbassato'):'nessun dato: abbassalo e rialzalo',cs?'':'r')+row('Retromarcia',cs?(cs.b&1?'INSERITA':'no'):'—')+row('Codice stato (0x24)',cs?'0x'+('0'+cs.b.toString(16)).slice(-2)+' · '+Math.round((Date.now()-cs.at)/1000)+' s fa':'nessuno')+
+      row('Freno a mano',cs?(cs.b&4?'TIRATO':'abbassato'):'nessun dato: abbassalo e rialzalo',cs?'':'r')+row('Retromarcia',cs?(cs.b&1?'INSERITA':'no'):'—')+row('Codice stato (0x24)',cs?'0x'+('0'+cs.b.toString(16)).slice(-2)+' · '+Math.round((Date.now()-cs.at)/1000)+' s fa'+(cs.mem?' (ricordato dall\'ultima volta)':''):'nessuno')+
       row('Luci',cs?(cs.b&2?'ACCESE':'spente'):'nessun dato: accendile e spegnile',cs?'':'r')+
       row('Frecce',bs?bs:(raw7d.length?'spente':'—'),raw7d.length?'':'r')+
       row('Codici frecce visti',raw7d.length?raw7d.join(' '):'nessuno')+

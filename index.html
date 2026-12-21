@@ -589,7 +589,7 @@ body.sun #bar .brand>span{background:#fff;border-color:#bfcad6;color:#3c4a5c}
 @media(max-height:560px){#sign .sg{width:104px;height:104px}#sign b{font-size:14px}}
 #doors{position:absolute;right:14px;top:60px;z-index:4;width:54px;height:92px;pointer-events:none;filter:drop-shadow(0 3px 8px rgba(0,0,0,.6))}#doors[hidden]{display:none}#doors svg{width:100%;height:100%}
 /* v4.10.5: porte aperte più grandi e con la scritta, dentro la scena ADAS */#doors{width:112px;height:auto;top:56px;right:12px;padding:6px 6px 8px;border-radius:14px;background:rgba(10,14,20,.78);border:2px solid #ff3b24;text-align:center;font-family:Inter,sans-serif}#doors b{display:block;color:#ff6a55;font-size:14px;font-weight:800;line-height:1.1}#doors small{display:block;color:#e8edf2;font-size:12px;font-weight:700;margin:2px 0 4px}#doors svg{width:62px;height:106px}
-/* v4.10.9: riquadro porte compatto (icona + scritta in riga), sotto il tasto Vista e sopra la striscia sensori */#doors{display:flex;flex-direction:row-reverse;align-items:center;gap:6px;width:auto;max-width:150px;top:44px;right:10px;padding:4px 8px;border-radius:10px;text-align:left}#doors[hidden]{display:none}#doors svg{width:26px;height:44px;flex:none}#doors b{font-size:12px}#doors small{font-size:11px;margin:1px 0 0}
+/* v4.10.9: riquadro porte compatto (icona + scritta in riga), sotto il tasto Vista e sopra la striscia sensori */#doors{display:block;width:auto;max-width:150px;top:44px;right:10px;padding:4px 8px;border-radius:10px;text-align:left}#doors[hidden]{display:none}#doors svg{width:26px;height:44px;position:absolute;right:8px;top:50%;margin-top:-22px}#doors div{padding-right:34px;min-height:44px}#doors b{font-size:12px}#doors small{font-size:11px;margin:1px 0 0}
 body.sun #sign b{background:rgba(255,255,255,.95);color:#0a1017}body.sun #sign.hot b{background:#d11d10;color:#fff}
 /* v3.4: scritte leggibili dal posto di guida (minimo ~14-15 px) */
 #snd,#night{font-size:15px!important}
@@ -1475,7 +1475,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.10.9';
+var PAGE_VER='4.10.10';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo

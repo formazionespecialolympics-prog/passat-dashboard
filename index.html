@@ -589,6 +589,7 @@ body.sun #bar .brand>span{background:#fff;border-color:#bfcad6;color:#3c4a5c}
 @media(max-height:560px){#sign .sg{width:104px;height:104px}#sign b{font-size:14px}}
 #doors{position:absolute;right:14px;top:60px;z-index:4;width:54px;height:92px;pointer-events:none;filter:drop-shadow(0 3px 8px rgba(0,0,0,.6))}#doors[hidden]{display:none}#doors svg{width:100%;height:100%}
 /* v4.10.5: porte aperte più grandi e con la scritta, dentro la scena ADAS */#doors{width:112px;height:auto;top:56px;right:12px;padding:6px 6px 8px;border-radius:14px;background:rgba(10,14,20,.78);border:2px solid #ff3b24;text-align:center;font-family:Inter,sans-serif}#doors b{display:block;color:#ff6a55;font-size:14px;font-weight:800;line-height:1.1}#doors small{display:block;color:#e8edf2;font-size:12px;font-weight:700;margin:2px 0 4px}#doors svg{width:62px;height:106px}
+/* v4.10.9: riquadro porte compatto (icona + scritta in riga), sotto il tasto Vista e sopra la striscia sensori */#doors{display:flex;flex-direction:row-reverse;align-items:center;gap:6px;width:auto;max-width:150px;top:44px;right:10px;padding:4px 8px;border-radius:10px;text-align:left}#doors[hidden]{display:none}#doors svg{width:26px;height:44px;flex:none}#doors b{font-size:12px}#doors small{font-size:11px;margin:1px 0 0}
 body.sun #sign b{background:rgba(255,255,255,.95);color:#0a1017}body.sun #sign.hot b{background:#d11d10;color:#fff}
 /* v3.4: scritte leggibili dal posto di guida (minimo ~14-15 px) */
 #snd,#night{font-size:15px!important}
@@ -1474,7 +1475,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.10.8';
+var PAGE_VER='4.10.9';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -3465,7 +3466,7 @@ window.__ice=()=>iceTemp();
 function doorsDraw(){const el=$('doors');if(!el)return;const cd=canLast.doors,o=cd&&Date.now()-cd.at<45000?cd.open:[];/* v4.10.6: il box a volte non manda «chiusa»: la porta resta segnata al massimo 45 s dopo l'ultimo messaggio (v4.10.5 la teneva per sempre) */
   const k=o.join(',');if(el._k===k)return;el._k=k;el.hidden=!o.length;if(!o.length)return;
   const on=n=>o.indexOf(n)>=0,R='#ff3b24',D='rgba(230,236,242,.9)',NM={'ant. sx':'guidatore','ant. dx':'passeggero','post. sx':'dietro sx','post. dx':'dietro dx','baule':'baule'};
-  el.innerHTML=`<b>${o.length>1?'Porte aperte':'Porta aperta'}</b><small>${o.map(x=>NM[x]||x).join(' · ')}</small><svg viewBox="0 0 54 92"><rect x="13" y="6" width="28" height="80" rx="10" fill="#c3cad1" stroke="#2a3036" stroke-width="1.5"/><rect x="16" y="24" width="22" height="14" rx="3" fill="#1b2735"/><rect x="16" y="60" width="22" height="10" rx="3" fill="#1b2735"/>
+  el.innerHTML=`<div><b>${o.length>1?'Porte aperte':'Porta aperta'}</b><small>${o.map(x=>NM[x]||x).join(' · ')}</small></div><svg viewBox="0 0 54 92"><rect x="13" y="6" width="28" height="80" rx="10" fill="#c3cad1" stroke="#2a3036" stroke-width="1.5"/><rect x="16" y="24" width="22" height="14" rx="3" fill="#1b2735"/><rect x="16" y="60" width="22" height="10" rx="3" fill="#1b2735"/>
   <path d="M13 30 L${on('ant. sx')?'2 40':'13 44'}" stroke="${on('ant. sx')?R:D}" stroke-width="3.5" stroke-linecap="round"/><path d="M41 30 L${on('ant. dx')?'52 40':'41 44'}" stroke="${on('ant. dx')?R:D}" stroke-width="3.5" stroke-linecap="round"/>
   <path d="M13 48 L${on('post. sx')?'2 58':'13 62'}" stroke="${on('post. sx')?R:D}" stroke-width="3.5" stroke-linecap="round"/><path d="M41 48 L${on('post. dx')?'52 58':'41 62'}" stroke="${on('post. dx')?R:D}" stroke-width="3.5" stroke-linecap="round"/>
   ${on('baule')?`<path d="M16 86 L38 86 L36 91 L18 91 Z" fill="${R}"/>`:''}${on('cofano')?`<path d="M16 6 L38 6 L36 1 L18 1 Z" fill="${R}"/>`:''}</svg>`}

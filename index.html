@@ -1471,7 +1471,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.10.5';
+var PAGE_VER='4.10.6';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -3415,7 +3415,7 @@ setInterval(()=>{const t=iceTemp(),now=Date.now();if(t!=null){const ie=$('ice');
 window.__ice=()=>iceTemp();
 
 /* v3.2: porte aperte dal box CAN (0x41 sub 1): Passat vista dall'alto con le porte aperte in rosso */
-function doorsDraw(){const el=$('doors');if(!el)return;const cd=canLast.doors,o=cd&&(Date.now()-cd.at<30000||!(speed>20))?cd.open:[];/* v4.10.5: il box manda 41/01 solo quando cambia: a macchina ferma la porta resta segnata finché non arriva «chiusa» */
+function doorsDraw(){const el=$('doors');if(!el)return;const cd=canLast.doors,o=cd&&Date.now()-cd.at<45000?cd.open:[];/* v4.10.6: il box a volte non manda «chiusa»: la porta resta segnata al massimo 45 s dopo l'ultimo messaggio (v4.10.5 la teneva per sempre) */
   const k=o.join(',');if(el._k===k)return;el._k=k;el.hidden=!o.length;if(!o.length)return;
   const on=n=>o.indexOf(n)>=0,R='#ff3b24',D='rgba(230,236,242,.9)',NM={'ant. sx':'guidatore','ant. dx':'passeggero','post. sx':'dietro sx','post. dx':'dietro dx','baule':'baule'};
   el.innerHTML=`<b>${o.length>1?'Porte aperte':'Porta aperta'}</b><small>${o.map(x=>NM[x]||x).join(' · ')}</small><svg viewBox="0 0 54 92"><rect x="13" y="6" width="28" height="80" rx="10" fill="#c3cad1" stroke="#2a3036" stroke-width="1.5"/><rect x="16" y="24" width="22" height="14" rx="3" fill="#1b2735"/><rect x="16" y="60" width="22" height="10" rx="3" fill="#1b2735"/>

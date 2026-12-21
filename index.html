@@ -1471,7 +1471,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.10.6';
+var PAGE_VER='4.10.7';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -3680,7 +3680,7 @@ body.lights #me .tg{opacity:.32}body.lights #me .lensR{opacity:.32}
   window.__can501=()=>({cnt501,last501,restarts});
   /* conta i messaggi del box: se smettono di arrivare l'ascolto riparte da solo */
   const hook=setInterval(()=>{},60000);clearInterval(hook);
-  const typeCnt={},typeLast={};window.__canSeen=(type,hex)=>{cnt501++;last501=Date.now();try{const k=(type>>>0).toString(16)+(type===0x41||type===0x7d?'/'+String(hex).split(' ')[0]:'');typeCnt[k]=(typeCnt[k]||0)+1;typeLast[k]=String(hex).slice(0,23)}catch(e){}if(type===0x7d&&/^01\b/.test(hex)){raw7d.push(hex.split(' ')[1]);if(raw7d.length>8)raw7d.shift()}};
+  const typeCnt={},typeLast={},chgLast={},chgLog=[];window.__canSeen=(type,hex)=>{cnt501++;last501=Date.now();try{const k=(type>>>0).toString(16)+(type===0x41||type===0x7d?'/'+String(hex).split(' ')[0]:'');typeCnt[k]=(typeCnt[k]||0)+1;typeLast[k]=String(hex).slice(0,23);/* v4.10.7: registro dei CAMBI (porta chiusa?): si annota un messaggio solo se il suo contenuto cambia, ignorando i byte che cambiano da soli (giri, velocità, tensione, temperatura, contachilometri in 41/02; byte 2 di 7d/0b) */const hb=String(hex).trim().split(/\s+/);let sig=hb.slice();if(k==='41/2'||k==='41/02'){sig=sig.map((x,i)=>i>=1&&i<=12?'..':x)}if(k==='7d/0b')sig=sig.map((x,i)=>i===2?'..':x);const sg=sig.join(' ');if(chgLast[k]!==sg){if(chgLast[k]!==undefined||true){chgLog.push({t:Date.now(),k,h:hb.join(' ').slice(0,26),n:typeCnt[k]});if(chgLog.length>60)chgLog.shift()}chgLast[k]=sg}}catch(e){}if(type===0x7d&&/^01\b/.test(hex)){raw7d.push(hex.split(' ')[1]);if(raw7d.length>8)raw7d.shift()}};
   const age=t=>t?Math.round((Date.now()-t)/1000):null;
   function state(){if(!hasMcu())return{c:'',t:'CAN: solo app',why:'Pagina aperta fuori dall\'app Passat B6'};
     const r=String(window.__mcuDeepR||'');
@@ -3700,7 +3700,7 @@ body.lights #me .tg{opacity:.32}body.lights #me .lensR{opacity:.32}
       row('Freno a mano',cs?(cs.b&4?'TIRATO':'abbassato')+(canLast.hb7d?' (0x7d/06 = '+canLast.hb7d.v.toString(16)+')':cs.mem?' (ricordato)':''):'nessun dato: abbassalo e rialzalo',cs?'':'r')+row('Retromarcia',cs?(cs.b&1&&Date.now()-cs.at<30000?'INSERITA?':'no'):'—')/* v4.10.2: il box non manda quando la togli: vale solo 30 s, non verificata */+row('Codice stato (0x24)',cs?'0x'+('0'+(cs.raw!=null?cs.raw:cs.b).toString(16)).slice(-2)+' · '+Math.round((Date.now()-cs.at)/1000)+' s fa'+(cs.mem?' (ricordato dall\'ultima volta)':''):'nessuno')+
       row('Luci',(()=>{const lt=canLast.lit;if(lt)return (lt.on?'ACCESE':'spente')+' · da 0x'+lt.src+' = 0x'+('0'+lt.v.toString(16)).slice(-2);return cs?(cs.b&2?'ACCESE':'spente')+' (ricordato)':'nessun dato: accendile e spegnile'})(),canLast.lit||cs?'':'r')+
       row('Frecce',bs?bs:(raw7d.length?'spente':'—'),raw7d.length?'':'r')+
-      row('Codici frecce visti',raw7d.length?raw7d.join(' '):'nessuno')+row('Tipi di messaggio visti',Object.keys(typeCnt).sort().map(k=>k+' ×'+typeCnt[k]+(/^(41\/02|7d\/01)/.test(k)?'':' ['+esc(typeLast[k])+']')).join(' · ')||'nessuno')+
+      row('Codici frecce visti',raw7d.length?raw7d.join(' '):'nessuno')+row('Ultimi cambi (porta?)',chgLog.length?chgLog.slice(-14).reverse().map(e=>Math.round((Date.now()-e.t)/1000)+'s fa: '+e.k+' ['+esc(e.h)+']').join('<br>'):'nessuno')+row('Tipi di messaggio visti',Object.keys(typeCnt).sort().map(k=>k+' ×'+typeCnt[k]+(/^(41\/02|7d\/01)/.test(k)?'':' ['+esc(typeLast[k])+']')).join(' · ')||'nessuno')+
       row('Voce',(()=>{if(!(window.PassatApp&&PassatApp.voiceState))return 'serve app 13';try{const v=JSON.parse(PassatApp.voiceState());return esc((v.stato||'?')+(v.voce?' · '+v.voce:''))}catch(e){return '?'}})(),ttsMissing()?'r':'')+
       row('Suoni',car.sound===false?'SPENTI (tasto Suoni in alto)':car.voice===false?'voce spenta in Impostazioni':'accesi')+
       `</table>`+(ttsMissing()?'<div class="ttsHelp" id="ttsHelpCan">'+ttsHelpHTML()+'</div>':'')+`<p>Fai una foto a questa schermata e mandamela: mi basta per capire. Tocca per chiudere.</p>`;{const h=$('ttsHelpCan');if(h)ttsWire(h)}}

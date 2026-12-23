@@ -1475,7 +1475,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.12.1';
+var PAGE_VER='4.12.2';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -2422,11 +2422,15 @@ function sgApply(v,now){if(demoOn)return;SGR.camLim=v;SGR.camAt=now;SGR.osmAtSet
 /* --- 2. semafori e stop (classi «traffic light» e «stop sign» del rilevatore): verde dopo il rosso, rosso davanti, stop in arrivo --- */
 var xDets=[],TL={st:null,since:0,cand:null,candN:0,redAt:0,seen:0},tlSaid={};window.__tl=()=>TL;
 function tlColor(b){try{const[x,y,w,h]=b;if(w<4||h<8)return null;const tw=Math.min(24,Math.round(w)),th=Math.min(48,Math.round(h));SGB.width=tw;SGB.height=th;SGBX.drawImage(frame(),x,y,w,h,0,0,tw,th);
-  const d=SGBX.getImageData(0,0,tw,th).data;let R=0,G=0,A=0;for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],bl=d[i+2];
-    if(r>170&&g<130&&bl<130)R++;else if(g>150&&r<110&&bl>30&&bl<g*1.05)G++;else if(r>200&&g>140&&bl<120)A++}
+  const d=SGBX.getImageData(0,0,tw,th).data;let R=0,G=0,A=0,Ry=0,Gy=0;for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],bl=d[i+2],py=((i>>2)/tw|0)/th;
+    if(r>170&&g<130&&bl<130){R++;Ry+=py}else if(g>150&&r<110&&bl>30&&bl<g*1.05){G++;Gy+=py}else if(r>200&&g>140&&bl<120)A++}
+  /* semaforo alto e stretto: il rosso sta in cima, il verde in fondo; un fanale (rosso in basso) non conta */
+  if(h>=w*1.6){if(R&&Ry/R>.5)R=0;if(G&&Gy/G<.45)G=0}
   const mx=Math.max(R,G,A);if(mx<3)return null;return mx===R&&R>=G*1.4&&R>=A*1.4?'r':mx===G&&G>=R*1.4&&G>=A*1.4?'g':mx===A?'a':null}catch(e){return null}}
 function tlTick(now){xDets=xDets.filter(d=>now-d.t<1200);if(demoOn||!stream)return;const vw=fw(),vh=fh();
-  const tl=xDets.filter(d=>d.class==='traffic light'&&d.score>=.4&&d.bbox[2]>=7&&d.bbox[1]+d.bbox[3]<(cal.vy+.12)*vh&&Math.abs(d.bbox[0]+d.bbox[2]/2-vw/2)<vw*.3).sort((a,b)=>b.bbox[2]-a.bbox[2])[0];
+  const vehs=dFull.concat(dCrop);/* i fanali delle auto non sono semafori: serve sopra l'orizzonte, non dentro un veicolo, non largo e basso */
+  const tl=xDets.filter(d=>{if(d.class!=='traffic light'||d.score<.4)return false;const[x,y,w,h]=d.bbox;if(w<7||h<w*.8)return false;const cx=x+w/2,cy=y+h/2;if(cy>(cal.vy+.02)*vh||y+h>(cal.vy+.06)*vh)return false;if(Math.abs(cx-vw/2)>vw*.3)return false;
+    return !vehs.some(v=>{const[vx,vy,vw2,vh2]=v.bbox,m=.1;return cx>vx-vw2*m&&cx<vx+vw2*(1+m)&&cy>vy-vh2*m&&cy<vy+vh2*(1+m)})}).sort((a,b)=>b.bbox[2]-a.bbox[2])[0];
   if(tl){const c=tlColor(tl.bbox);if(c){TL.seen=now;if(c===TL.cand)TL.candN++;else{TL.cand=c;TL.candN=1}
       if(TL.candN>=2&&c!==TL.st){const was=TL.st,wasT=TL.since;TL.st=c;TL.since=now;if(c==='r')TL.redAt=now;if(was==='r'){TL.redEnd=now;TL.redLen=now-wasT}
         if(c==='g'&&TL.redEnd&&now-TL.redEnd<5000&&TL.redLen>1200&&speed<8&&now-(tlSaid.g||0)>15000){tlSaid.g=now;warn('Semaforo verde: puoi partire')}}

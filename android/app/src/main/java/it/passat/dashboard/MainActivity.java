@@ -172,7 +172,7 @@ public class MainActivity extends Activity {
         // v15: se la copia salvata nell'app è stata aperta per un problema di rete passato, appena c'è internet si torna alla pagina online (controllo ogni 10 s)
         final android.os.Handler rh = new android.os.Handler(android.os.Looper.getMainLooper());
         rh.postDelayed(new Runnable() { public void run() {
-            try { if (offlineShown && online()) { offlineShown = false; web.loadUrl(URL); } } catch (Throwable t) { }
+            try { backOnline(); } catch (Throwable t) { }
             rh.postDelayed(this, 10000);
         } }, 10000);
         // aperta perché è stata collegata la webcam: la pagina accende la telecamera
@@ -351,6 +351,22 @@ public class MainActivity extends Activity {
         return pageHtml;
     }
     boolean offlineShown = false;
+    volatile boolean probing = false;
+    /** v16: dalla copia salvata si torna alla pagina online solo se il sito risponde davvero (wifi o hotspot senza dati non bastano: prima la pagina si ricaricava ogni 10 s) */
+    void backOnline() {
+        if (!offlineShown || probing || !online()) return;
+        probing = true;
+        new Thread(new Runnable() { public void run() {
+            boolean ok = false;
+            try {
+                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(URL).openConnection();
+                c.setConnectTimeout(4000); c.setReadTimeout(4000); c.setRequestMethod("HEAD");
+                ok = c.getResponseCode() < 500; c.disconnect();
+            } catch (Throwable t) { }
+            probing = false;
+            if (ok) runOnUiThread(new Runnable() { public void run() { if (offlineShown) { offlineShown = false; web.loadUrl(URL); } } });
+        } }, "probe").start();
+    }
     boolean loadOffline() {
         final String h = assetPage(); if (h == null || offlineShown) return false;
         offlineShown = true;
@@ -409,7 +425,7 @@ public class MainActivity extends Activity {
             if (!ok[0]) { Intent q = new Intent(Intent.ACTION_MAIN); q.setPackage(pkg); ok[0] = !getPackageManager().queryIntentActivities(q, 0).isEmpty(); }
             return ok[0];
         }
-        @JavascriptInterface public String version() { return "15"; }
+        @JavascriptInterface public String version() { return "16"; }
         /* v15: scarica la nuova versione dell'app (solo da GitHub) e, a download finito, apre l'installazione */
         @JavascriptInterface public boolean downloadApk(String url) {
             try {
@@ -574,7 +590,7 @@ public class MainActivity extends Activity {
     }
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) { try { mcu.key(e); } catch (Exception x) { } return super.dispatchKeyEvent(e); }
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) hideBars(); }
-    @Override protected void onStart() { super.onStart(); if (offlineShown && online()) { offlineShown = false; web.loadUrl(URL); } }
+    @Override protected void onStart() { super.onStart(); backOnline(); }
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i != null && "android.hardware.usb.action.USB_DEVICE_ATTACHED".equals(i.getAction())) usbAttached = true; }
     volatile boolean resumed = false; volatile long screenOffAt = 0; static volatile boolean fg = false, askingNow = false;

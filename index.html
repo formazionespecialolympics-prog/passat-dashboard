@@ -1475,7 +1475,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.12.4';
+var PAGE_VER='4.12.5';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -1689,7 +1689,7 @@ const ENGINES=[
  ['1.9 TDI 105 CV','diesel',5.9],['2.0 TDI 140 CV','diesel',6.5,[8.7,5.2,6.4]],['2.0 TDI 170 CV','diesel',6.7],
  ['1.6 FSI 115 CV','benzina',7.6],['1.4 TSI 122 CV','benzina',7.0],['2.0 FSI 150 CV','benzina',8.4],['1.8 TSI 160 CV','benzina',7.6]
 ];
-let car=Object.assign({eng:'2.0 TDI 140 CV',cons:6.5,tank:70,price:1.70,odo:226000},load('passat-car',{}));
+let car=Object.assign({eng:'2.0 TDI 140 CV',cons:6.5,tank:70,price:2.15,odo:226000},load('passat-car',{}));
 const fmtKm=x=>String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 const NL={auto:'Tema: auto',day:'Tema: scuro',night:'Tema: notte',sun:'Tema: Sole'};
 function applyLook(){_blue=null;$('snd').textContent=car.sound===false?'Suoni: no':'Suoni: sì';$('snd').classList.toggle('off',car.sound===false);document.body.classList.toggle('lite',!!(car.lite||perfLite));if(car.col)document.body.setAttribute('data-c',car.col);else document.body.removeAttribute('data-c');$('night').textContent=NL[car.night||'auto'];nightCheck(new Date())}
@@ -1749,7 +1749,7 @@ $('fillForm').addEventListener('submit',e=>{e.preventDefault();
   const f={t:Date.now(),l:num($('fL').value),eur:num($('fE').value)||0,odo:+$('fO').value||0,full:$('fFull').checked};
   if(!(f.l>0)){$('fL').focus();return}
   if(f.l>car.tank&&f.full){car.tank=Math.ceil(f.l)}
-  fuel.fills.push(f);fuel.fills=fuel.fills.slice(-30);
+  fuel.fills.push(f);fuel.fills=fuel.fills.slice(-30);if(f.full&&typeof obdCalFill==='function')obdCalFill();
   fuel.level=f.full?car.tank:Math.min(car.tank,(fuel.level==null?0:Math.max(0,fuel.level))+f.l);
   if(f.eur>0)car.price=+(f.eur/f.l).toFixed(3);
   if(f.odo>0)car.odo=f.odo;
@@ -2335,7 +2335,7 @@ async function detect(){
   // due passate alternate: immagine intera (vicino) e riquadro centrale ingrandito verso il punto di fuga (lontano, oggetti piccoli)
   const vw0=fw(),vh0=fh();passN++;
   try{
-    if(model==='app'){const r=JSON.parse(PassatApp.detPoll(cal.vx,cal.vy));nat=r;if(r.ok){const n=Date.now();dFull=(r.full||[]).filter(d=>VEH[d.class]);{const tn=Date.now();xDets=xDets.filter(x=>tn-x.t<1200).concat((r.full||[]).filter(d=>XCL[d.class]).map(d=>({class:d.class,score:d.score,bbox:d.bbox,t:tn})))}dFullT=n-r.fullAge;dCrop=(r.crop||[]).filter(d=>VEH[d.class]);dCropT=n-r.cropAge}else{model=null;nat={ok:false,err:r.err};busy=false;loadModel();return}}
+    if(model==='app'){const r=JSON.parse(PassatApp.detPoll(cal.vx,cal.vy));nat=r;if(r.ok){const n=Date.now();dFull=(r.full||[]).filter(d=>VEH[d.class]);{const tn=Date.now();xDets=xDets.filter(x=>tn-x.t<1200).concat((r.full||[]).concat(r.crop||[]).filter(d=>XCL[d.class]).map(d=>({class:d.class,score:d.score,bbox:d.bbox,t:tn})))}dFullT=n-r.fullAge;dCrop=(r.crop||[]).filter(d=>VEH[d.class]);dCropT=n-r.cropAge}else{model=null;nat={ok:false,err:r.err};busy=false;loadModel();return}}
     else if(passN%2){const raw=await model.detect(detSrc(),12,detTh(car.adasHQ?.4:.45));dFull=raw.filter(d=>VEH[d.class]);dFullT=Date.now();xDets=xDets.filter(x=>dFullT-x.t<1200).concat(raw.filter(d=>XCL[d.class]).map(d=>({class:d.class,score:d.score,bbox:d.bbox,t:dFullT})))}
     else{const cw=Math.round(vw0*.5),ch=Math.round(Math.min(vh0,cw*.75)),cx=Math.round(Math.max(0,Math.min(vw0-cw,cal.vx*vw0-cw/2))),cy=Math.round(Math.max(0,Math.min(vh0-ch,cal.vy*vh0-ch*.35)));
       if(CR.width!==cw||CR.height!==ch){CR.width=cw;CR.height=ch}CRX.drawImage(detSrc(),cx,cy,cw,ch,0,0,cw,ch);
@@ -2434,7 +2434,7 @@ function tlColor(b){try{const[x,y,w,h]=b;if(w<4||h<8)return null;const tw=Math.m
   const mx=Math.max(R,G,A);if(mx<3)return null;return mx===R&&R>=G*1.4&&R>=A*1.4?'r':mx===G&&G>=R*1.4&&G>=A*1.4?'g':mx===A?'a':null}catch(e){return null}}
 function tlTick(now){xDets=xDets.filter(d=>now-d.t<1200);if(demoOn||!stream)return;const vw=fw(),vh=fh();
   const vehs=dFull.concat(dCrop);/* i fanali delle auto non sono semafori: serve sopra l'orizzonte, non dentro un veicolo, non largo e basso */
-  const tl=xDets.filter(d=>{if(d.class!=='traffic light'||d.score<.4)return false;const[x,y,w,h]=d.bbox;if(w<7||h<w*.8)return false;const cx=x+w/2,cy=y+h/2;if(cy>(cal.vy+.02)*vh||y+h>(cal.vy+.06)*vh)return false;if(Math.abs(cx-vw/2)>vw*.3)return false;
+  const tl=xDets.filter(d=>{if(d.class!=='traffic light'||d.score<(laneMem.night?.3:.4))return false;const[x,y,w,h]=d.bbox;if(w<7||h<w*.8)return false;const cx=x+w/2,cy=y+h/2;if(cy>(cal.vy+.02)*vh||y+h>(cal.vy+.06)*vh)return false;if(Math.abs(cx-vw/2)>vw*.3)return false;
     return !vehs.some(v=>{const[vx,vy,vw2,vh2]=v.bbox,m=.1;return cx>vx-vw2*m&&cx<vx+vw2*(1+m)&&cy>vy-vh2*m&&cy<vy+vh2*(1+m)})}).sort((a,b)=>b.bbox[2]-a.bbox[2])[0];
   if(tl){const c=tlColor(tl.bbox);if(c){TL.seen=now;if(c===TL.cand)TL.candN++;else{TL.cand=c;TL.candN=1}
       if(TL.candN>=2&&c!==TL.st){const was=TL.st,wasT=TL.since;TL.st=c;TL.since=now;if(c==='r')TL.redAt=now;if(was==='r'){TL.redEnd=now;TL.redLen=now-wasT}
@@ -2469,13 +2469,25 @@ function bkApply(txt){let o;try{o=JSON.parse(txt)}catch(e){return 'Il testo non 
   if(!o||!o.d||typeof o.d!=='object')return 'Il testo non è un salvataggio valido.';let n=0;
   for(const k in o.d){if(typeof o.d[k]==='string'){try{localStorage.setItem(k,o.d[k]);n++}catch(e){}}}
   try{localStorage.setItem('passat-bk-seen','1')}catch(e){}return n?('Ripristinate '+n+' voci. Riavvio la pagina…'):'Nel salvataggio non ci sono dati.'}
-function bkAuto(){ // al primo avvio con l'app 15: se c'è una copia in Download e la pagina è vuota, si ripristina
-  try{if(!(window.PassatApp&&PassatApp.readBackup))return;if(localStorage.getItem('passat-bk-seen'))return;
-    localStorage.setItem('passat-bk-seen','1');const t=PassatApp.readBackup();if(!t)return;
-    let o;try{o=JSON.parse(t)}catch(e){return}if(!o||!o.d||Object.keys(o.d).length<3)return;
-    const mine=Object.keys(JSON.parse(bkSnap()).d).filter(k=>/^passat-/.test(k)).length;if(mine>3)return; // la pagina ha già dei dati propri
-    bkApply(t);location.reload()}catch(e){}}
-function bkTick(){try{if(!(window.PassatApp&&PassatApp.writeBackup))return;const s=bkSnap(),core=s.replace(/"t":\d+/,'');if(core===BK.last)return;
+function bkAuto(){ // al primo avvio con l'app 15+: se c'è una copia in Download e la pagina è vuota, si ripristina (v4.12.5: riprova finché il permesso memoria c'è; prima di decidere non si scrive mai la copia)
+  try{
+    if(!(window.PassatApp&&PassatApp.readBackup)){BK.ok=true;return}
+    if(localStorage.getItem('passat-bk-seen')){BK.ok=true;return}
+    let st={};try{st=JSON.parse(PassatApp.backupState())||{}}catch(e){}
+    if(st.permesso===false){BK.tries=(BK.tries||0)+1;if(BK.tries<90)setTimeout(bkAuto,4000);else BK.ok=true;return} // il permesso memoria non è ancora concesso: aspetto
+    const t=PassatApp.readBackup();
+    if(!t){if(st.esiste&&(BK.tries=(BK.tries||0)+1)<30){setTimeout(bkAuto,4000);return}localStorage.setItem('passat-bk-seen','1');BK.ok=true;return}
+    let o;try{o=JSON.parse(t)}catch(e){localStorage.setItem('passat-bk-seen','1');BK.ok=true;return}
+    if(!o||!o.d||Object.keys(o.d).length<3){localStorage.setItem('passat-bk-seen','1');BK.ok=true;return}
+    const mine=Object.keys(JSON.parse(bkSnap()).d).filter(k=>/^passat-/.test(k)).length;
+    localStorage.setItem('passat-bk-seen','1');
+    if(mine>3){ // la pagina ha già dei dati propri (es. partita mentre si concedeva il permesso): si aggiunge solo ciò che manca, e le impostazioni auto (nome ecc.) si completano
+      let n=0;for(const k in o.d){if(typeof o.d[k]!=='string'||/^(w-|passat-bk-)/.test(k))continue;
+        try{const cur=localStorage.getItem(k);if(cur==null){localStorage.setItem(k,o.d[k]);n++}
+          else if(k==='passat-car'){const a=JSON.parse(o.d[k]),b=JSON.parse(cur),m=Object.assign({},a,b);if(a.name&&!b.name)m.name=a.name;if(a.odo>b.odo)m.odo=a.odo;localStorage.setItem(k,JSON.stringify(m));n++}}catch(e){}}
+      BK.ok=true;if(n)location.reload();return}
+    bkApply(t);BK.ok=true;location.reload()}catch(e){BK.ok=true}}
+function bkTick(){try{if(!(window.PassatApp&&PassatApp.writeBackup)||!BK.ok)return;const s=bkSnap(),core=s.replace(/"t":\d+/,'');if(core===BK.last)return;
   if(PassatApp.writeBackup(s)){BK.last=core;BK.t=Date.now();BK.msg='ok'}else BK.msg='non riuscito (permesso memoria?)'}catch(e){BK.msg='errore '+e}}
 bkAuto();setTimeout(bkTick,20000);setInterval(bkTick,90000);window.addEventListener('pagehide',()=>{try{bkTick()}catch(e){}});
 (function(){const vb=$('voiceBox');if(!vb)return;
@@ -3512,9 +3524,16 @@ function dtcText(c){if(DTC_IT[c])return DTC_IT[c];const t=c[0],d=c[1];if(t==='P'
 function obdBytes(raw,pid){if(!raw)return null;const t=raw.toUpperCase().replace(/[\r\n]+/g,' ').split(/\s+/).filter(Boolean);
   for(let i=0;i<t.length-1;i++)if(t[i]==='41'&&t[i+1]===pid){const b=[];for(let k=i+2;k<t.length&&/^[0-9A-F]{2}$/.test(t[k]);k++)b.push(parseInt(t[k],16));return b.length?b:null}
   const m=raw.toUpperCase().replace(/\s+/g,'').match(new RegExp('41'+pid+'((?:[0-9A-F]{2})+)'));if(m){return m[1].match(/../g).map(x=>parseInt(x,16))}return null}
-function obdDtcs(raw,mode){if(!raw)return [];const out=[];raw.toUpperCase().split(/[\r\n]+/).forEach(line=>{let t=line.trim().split(/\s+/).filter(x=>/^[0-9A-F]{2}$/.test(x));const i=t.indexOf(mode);if(i<0)return;t=t.slice(i+1);if(t.length%2===1)t=t.slice(1);
-  for(let k=0;k+1<t.length;k+=2){const b1=parseInt(t[k],16),b2=parseInt(t[k+1],16);if(!b1&&!b2)continue;const c='PCBU'[b1>>6]+((b1>>4)&3)+(b1&15).toString(16).toUpperCase()+t[k+1];if(!out.includes(c))out.push(c)}});return out}
-let obdSt=null,obdV={},obdTimer=0,obdOpen=false,obdTrip=load('passat-obd-trip',{l:0,km:0,t:0}),obdLastT=0,obdWarned={},obdIdle=null,obdConnTried=false;
+/* v4.12.5: lettura codici errore. Risposte su più righe (0:, 1:, ...) unite; il byte «numero di codici» (solo CAN) si legge dal valore, non dalla parità; niente codici = risposta valida «43 00» */
+function obdDtcRaw(raw,mode){if(!raw)return null;let t=[];raw.toUpperCase().split(/[\r\n]+/).forEach(line=>{line=line.trim();if(/^[0-9A-F]{3}$/.test(line))return;line=line.replace(/^[0-9A-F]:\s*/,'');t=t.concat(line.split(/\s+/).filter(x=>/^[0-9A-F]{2}$/.test(x)))});
+  const i=t.indexOf(mode);return i<0?null:t.slice(i+1)}
+function obdDtcs(raw,mode,can){const t=obdDtcRaw(raw,mode);if(!t)return [];const out=[];let k0=0;
+  const n=parseInt(t[0]||'0',16);if(can===false)k0=0; // protocolli vecchi (ISO 9141/KWP): niente byte «numero di codici»
+  else if(n<=20&&1+2*n<=t.length&&t.slice(1+2*n).every(x=>/^(00|AA|55)$/.test(x)))k0=1; // CAN: primo byte = numero di codici, poi eventuale riempimento
+  else if(t.length%2===1)k0=1;
+  for(let k=k0;k+1<t.length;k+=2){const b1=parseInt(t[k],16),b2=parseInt(t[k+1],16);if(!b1&&!b2)continue;const c='PCBU'[b1>>6]+((b1>>4)&3)+(b1&15).toString(16).toUpperCase()+t[k+1];if(!out.includes(c))out.push(c)}return out}
+const obdDtcValid=(raw,mode)=>!!obdDtcRaw(raw,mode); // false = la centralina non ha risposto (timeout, occupata, NO DATA, errore)
+let obdSt=null,obdV={},obdTimer=0,obdOpen=false,obdTrip=load('passat-obd-trip',{l:0,km:0,t:0}),obdCal=load('passat-obd-cal',{l:0,km:0,k:1,n:0}),obdLastT=0,obdWarned={},obdIdle=null,obdConnTried=false;
 const hasObd=()=>!!(window.PassatApp&&PassatApp.obdState);
 function setH(el,h){if(el._h!==h){el._h=h;el.innerHTML=h}}
 function obdDecode(st){const R=st&&st.resp||{},now=st&&st.now||Date.now(),v={},g=(pid,max)=>{const x=R['01'+pid];if(!x||now-x.t>(max||5000))return null;return obdBytes(x.r,pid)};let b;
@@ -3539,8 +3558,14 @@ function obdDecode(st){const R=st&&st.resp||{},now=st&&st.now||Date.now(),v={},g
   if(b=g('2F',60000))v.fuelPct=Math.round(b[0]*100/255);
   if(b=g('01',60000)){v.mil=!!(b[0]&128);v.ndtc=b[0]&127}
   // gasolio: dalla centralina se lo dà (PID 5E), altrimenti dall'aria aspirata con il rapporto aria/gasolio stimato dal carico
-  if(v.lphEcu!=null)v.lph=v.lphEcu;else if(v.maf!=null){const L=(v.load==null?30:v.load)/100,afr=17+28*Math.pow(1-L,2);v.lph=(v.rpm===0?0:v.maf/afr*3600/832)}
+  if(v.lphEcu!=null)v.lph=v.lphEcu;else if(v.maf!=null){const L=(v.load==null?30:v.load)/100,afr=17+28*Math.pow(1-L,2);v.lphRaw=(v.rpm===0?0:v.maf/afr*3600/832);v.lph=v.lphRaw*(obdCal.k||1)}
   return v}
+/* v4.12.5: taratura del consumo stimato (debimetro) sui rifornimenti veri: a ogni pieno confronta i litri messi con quelli contati dall'OBD nello stesso tratto e corregge la stima, così gli € sono quelli spesi davvero */
+function obdCalFill(){try{const f=fuel.fills,full=f.map((x,i)=>x.full&&x.odo?i:-1).filter(i=>i>=0);
+  if(full.length>=2){const a=full[full.length-2],b=full[full.length-1],km=f[b].odo-f[a].odo;let l=0;for(let i=a+1;i<=b;i++)l+=f[i].l;
+    if(km>=50&&l>=5&&obdCal.l>=5&&obdCal.km>=km*.85&&obdCal.km<=km*1.15){const kn=Math.max(.5,Math.min(1.8,l/(obdCal.l/(obdCal.k||1)))); // litri veri / litri grezzi della stima
+      obdCal.k=obdCal.n?+((obdCal.k||1)*.4+kn*.6).toFixed(3):+kn.toFixed(3);obdCal.n=(obdCal.n||0)+1}}
+  obdCal.l=0;obdCal.km=0;store('passat-obd-cal',obdCal)}catch(e){}}
 function obdFresh(){return obdSt&&obdSt.state==='connesso'&&obdV.rpm!=null}
 function obdFuelRate(){return obdFresh()&&obdV.lph!=null?obdV.lph:null}
 const OG=[['cool','Acqua','°C',40,130,105],['rpm','Giri','giri/min',0,5000,4200],['load','Carico','%',0,100,null],['boost','Turbo','bar',0,2,1.7],['iat','Aria aspirata','°C',-10,80,60],['volt','Batteria','V',10,16,15]];
@@ -3581,13 +3606,14 @@ function obdRender(){const st=obdSt,v=obdV,on=obdFresh(),s=st?st.state:'spento';
     if(v.lph!=null){if(sp>3){const l=Math.min(40,v.lph/sp*100);$('ocI').textContent=n1(l);$('ocIU').textContent='l/100 km';$('ocIB').style.width=Math.min(100,l/20*100)+'%'}else{$('ocI').textContent=n1(v.lph);$('ocIU').textContent='l/h da fermo';$('ocIB').style.width='0'}}else{$('ocI').textContent='—'}
     const avg=obdTrip.km>.3?obdTrip.l/obdTrip.km*100:null;$('ocA').textContent=avg==null?'—':n1(avg);$('ocAB').style.width=avg==null?'0':Math.min(100,avg/20*100)+'%';
     $('ocL').textContent=n1(obdTrip.l,2);$('ocK').textContent=n1(obdTrip.km);$('ocE').textContent=n1(obdTrip.l*car.price,2)+' €';$('ocH').textContent=obdIdle==null?'—':n1(obdIdle,2);
-    $('ocNote').textContent=on?(v.lphEcu!=null?'Consumo letto dalla centralina.':'Consumo calcolato dall\'aria aspirata (debimetro) e dal carico: precisione indicativa del 10-15%.')+' Prezzo del gasolio '+n1(car.price,3)+' €/l (Impostazioni auto).':'Collega l\'adattatore OBD: il consumo reale arriva dalla centralina.';
+    $('ocNote').textContent=on?(v.lphEcu!=null?'Consumo letto dalla centralina.':'Consumo calcolato dall\'aria aspirata (debimetro) e dal carico'+(obdCal.n?', tarato sui tuoi rifornimenti (x'+n1(obdCal.k,2)+')':': per euro più veri registra un pieno ogni volta (Rifornimenti), così si tara da solo')+'.')+' Prezzo del gasolio '+n1(car.price,3)+' €/l (Impostazioni auto).':'Collega l\'adattatore OBD: il consumo reale arriva dalla centralina.';
     // diagnosi
     if(st){const mil=obdBytes(st.mil,'01');$('odMil').className='obmil'+(mil&&mil[0]&128?' on':'');$('odMil').textContent=mil?(mil[0]&128?'Spia motore ACCESA':'Spia motore spenta')+' · '+(mil[0]&127)+' errori memorizzati':'Spia motore: —';
       $('odRead').disabled=$('odClear').disabled=!on||st.busy;
       if(st.busy)setH($('odList'),'<p class="obnote">Lettura della centralina in corso…</p>');
-      else if(st.dtcAt){const a=obdDtcs(st.dtc,'43'),p=obdDtcs(st.pend,'47');
-        setH($('odList'),(a.length||p.length)?a.map(c=>`<div class="odc"><b>${c}</b><span>${dtcText(c)}</span><em>memorizzato</em></div>`).join('')+p.map(c=>`<div class="odc pend"><b>${c}</b><span>${dtcText(c)}</span><em>in attesa di conferma</em></div>`).join('')+'<p class="obnote">Le spiegazioni sono indicative: per i codici specifici VW (P1…) serve una diagnosi in officina.</p>':'<div class="obw ok">Nessun errore memorizzato nella centralina motore</div>'+(st.clear==='ok'?'<p class="obnote">Errori cancellati.</p>':''))}}
+      else if(st.dtcAt){const can=/[6-9]/.test(String(st.proto||'').replace(/^A/,''))?true:st.proto?false:undefined,a=obdDtcs(st.dtc,'43',can),p=obdDtcs(st.pend,'47',can),okA=obdDtcValid(st.dtc,'43'),clr=st.clear&&st.clear!=='ok'?'<p class="obnote">Cancellazione non riuscita: la centralina l\'ha rifiutata (prova a quadro acceso e motore spento).</p>':st.clear==='ok'?'<p class="obnote">Errori cancellati.</p>':'',nm=mil&&mil[0]&127;
+        if(!okA)setH($('odList'),'<div class="obw">Lettura non riuscita: la centralina non ha risposto. Controlla che il quadro sia acceso e premi «Leggi errori» di nuovo.</div>'+clr);else
+        setH($('odList'),(a.length||p.length)?a.map(c=>`<div class="odc"><b>${c}</b><span>${dtcText(c)}</span><em>memorizzato</em></div>`).join('')+p.map(c=>`<div class="odc pend"><b>${c}</b><span>${dtcText(c)}</span><em>in attesa di conferma</em></div>`).join('')+'<p class="obnote">Le spiegazioni sono indicative: per i codici specifici VW (P1…) serve una diagnosi in officina.</p>':'<div class="obw ok">Nessun errore memorizzato nella centralina motore</div>'+(nm>0?'<p class="obnote">Attenzione: la spia segna '+nm+' errori ma la lettura non ne ha mostrati: riprova.</p>':'')+clr)}}
   }
   // schermata di guida: temperatura acqua e consumo reale
   const dw=$('dwat');dw.hidden=!on||v.cool==null||$('hero').classList.contains('sens');if(on&&v.cool!=null){dw.textContent='acqua '+v.cool+'°';dw.className=v.cool>=104?'hot':v.cool<60?'cold':''}
@@ -3613,7 +3639,7 @@ try{turboDraw(false,{})}catch(e){}
 window.__obdFake=st=>{obdSt=st;obdV=obdDecode(st);obdRender();return obdV};
 function obdPoll(){if(!hasObd())return;try{obdSt=JSON.parse(PassatApp.obdState())}catch(e){return}
   obdV=obdDecode(obdSt);const now=Date.now(),dt=obdLastT?(now-obdLastT)/1000:0;obdLastT=now;
-  if(obdFresh()&&dt>0&&dt<5){const sp=obdV.kmh!=null?obdV.kmh:speed;if(obdV.lph!=null){obdTrip.l+=obdV.lph*dt/3600;if(sp<3&&obdV.rpm>0)obdIdle=obdIdle==null?obdV.lph:obdIdle*.9+obdV.lph*.1}obdTrip.km+=sp*dt/3600;if(now-(obdTrip.t||0)>15000){obdTrip.t=now;store('passat-obd-trip',obdTrip)}
+  if(obdFresh()&&dt>0&&dt<5){const sp=obdV.kmh!=null?obdV.kmh:speed;if(obdV.lph!=null){obdTrip.l+=obdV.lph*dt/3600;if(obdV.lphRaw!=null){obdCal.l+=obdV.lphRaw*dt/3600;obdCal.km+=(obdV.kmh!=null?obdV.kmh:speed)*dt/3600}if(sp<3&&obdV.rpm>0)obdIdle=obdIdle==null?obdV.lph:obdIdle*.9+obdV.lph*.1}obdTrip.km+=sp*dt/3600;if(now-(obdTrip.t||0)>15000){obdTrip.t=now;store('passat-obd-trip',obdTrip);store('passat-obd-cal',obdCal)}
     loadTrack(obdV);
     if(!obdV.mil&&!(obdV.cool>=108)&&!loadHiT)hideAlert('obd');
     const W=obdWarnings(obdV).filter(w=>w[0]==='bad');W.forEach(w=>{const k=w[1].slice(0,12);if(!obdWarned[k]||now-obdWarned[k]>10*60000){obdWarned[k]=now;if(!alertKind){showAlert('obd',w[1]);try{beep('warn')}catch(e){}}}})}

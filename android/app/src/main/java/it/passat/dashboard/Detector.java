@@ -111,7 +111,7 @@ public class Detector {
         float thr0 = isCrop ? .40f : .44f;
         for (int i = 0; i < n; i++) {
             int c = (int) cls[0][i]; if (c < 0 || c >= LAB.length || LAB[c] == null) continue;
-            float thr = (c == 9 || c == 12) ? .35f : thr0; if (scr[0][i] < thr) continue;
+            float thr = (c == 9 || c == 12) ? (gain > 1.3f ? .28f : .35f) : thr0; // di notte semafori e stop hanno punteggi più bassi if (scr[0][i] < thr) continue;
             float y0 = loc[0][i][0], x0 = loc[0][i][1], y1 = loc[0][i][2], x1 = loc[0][i][3];
             float bx = (ox + x0 * rw) * sc, by = (oy + y0 * rh) * sc, bw = (x1 - x0) * rw * sc, bh = (y1 - y0) * rh * sc;
             if (bw < 4 || bh < 4) continue;

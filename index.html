@@ -1475,7 +1475,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.12.2';
+var PAGE_VER='4.12.3';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -3418,8 +3418,8 @@ function blinkState(){const n=Date.now(),l=n-(canLast.blL||0)<1200,r=n-(canLast.
 window.__blink=blinkState;window.__canDecode=(t,h)=>canDecode(t,h);setInterval(()=>{try{blinkUpd()}catch(e){}
   /* freno a mano dal box CAN (tipo 0x24 bit 2, 0x04) */
   if(speed>15){window.__mov15=window.__mov15||Date.now();if(Date.now()-window.__mov15>10000&&canLast.state&&canLast.state.b&4&&Date.now()-canLast.state.at>10000){canLast.state={b:canLast.state.b&~4,at:canLast.state.at,mem:true};try{localStorage.setItem('passat-can24',JSON.stringify({b:canLast.state.b,at:Date.now()}))}catch(e){}}}else window.__mov15=0;
-  const st=canLast.state,pb=!!(st&&st.b&4),el=$('pbrake');if(el)el.hidden=!(pb&&(speed<=8||(canLast.hbSpd!=null&&canLast.hbSpd<=5)));
-  if(pb&&speed>8&&canLast.hbSpd!=null&&canLast.hbSpd<=5)/* v4.10.10: se «tirato» è arrivato mentre eri già in marcia è un falso: niente avviso */warn('Freno a mano tirato!')},300);
+  const st=canLast.state,pb=!!(st&&st.b&4),el=$('pbrake');if(el)el.hidden=!(pb&&canLast.hbSpd!=null&&canLast.hbSpd<=2)/* v4.12.3: la (P) vale solo se il «tirato» è arrivato quasi da fermo (<2 km/h): in marcia a bassa velocità non lampeggia più */;
+  if(pb&&speed>8&&canLast.hbSpd!=null&&canLast.hbSpd<=2)/* v4.10.10: se «tirato» è arrivato mentre eri già in marcia è un falso: niente avviso */warn('Freno a mano tirato!')},300);
 function blinkUpd(){const st=blinkState(),el=$('blink');const B=document.body.classList;B.toggle('blk-sx',st==='sx');B.toggle('blk-dx',st==='dx');B.toggle('blk-q',st==='quattro');if(!el)return;el.className=st;el.hidden=!st;el.title=st==='quattro'?'Quattro frecce':st==='sx'?'Freccia sinistra':st==='dx'?'Freccia destra':''}
 setInterval(blinkUpd,400);
 function mcuIngest(list){list.forEach(e=>{mcuSeq=Math.max(mcuSeq,e.i);
@@ -3440,7 +3440,7 @@ function mcuApply(){
   if(got.out){const n=mcuNum(got.out.v);if(isFinite(n)){chips.push(`Esterna ${n1(n)}°`);$('hdrOut').hidden=false;$('hdrOut').textContent='est. '+n1(n)+'°'}}
   if(got.cool){const n=mcuNum(got.cool.v);if(isFinite(n))chips.push(`<span class="${n>105?'on':''}">Liquido ${n1(n,0)}°</span>`)}
   if(got.oil){const n=mcuNum(got.oil.v);chips.push(`Olio ${isFinite(n)?n1(n,0):esc(got.oil.v)}`)}
-  if(got.hb){const on=mcuNum(got.hb.v)>0&&!!(canLast.state&&canLast.state.b&4);if(on)chips.push(`<span class="on">Freno a mano tirato</span>`);if(on&&speed>8&&canLast.hbSpd!=null&&canLast.hbSpd<=5&&!demoOn&&Date.now()-canLast.state.at<120000&&window.__hbWarn!==true){window.__hbWarn=true;try{showAlert('adas','Freno a mano tirato!')}catch(e){}if(window.__beep)window.__beep('coll')}if(!on)window.__hbWarn=false}
+  if(got.hb){const on=mcuNum(got.hb.v)>0&&!!(canLast.state&&canLast.state.b&4);if(on)chips.push(`<span class="on">Freno a mano tirato</span>`);if(on&&speed>8&&canLast.hbSpd!=null&&canLast.hbSpd<=2&&!demoOn&&Date.now()-canLast.state.at<120000&&window.__hbWarn!==true){window.__hbWarn=true;try{showAlert('adas','Freno a mano tirato!')}catch(e){}if(window.__beep)window.__beep('coll')}if(!on)window.__hbWarn=false}
   if(got.light){const on=mcuNum(got.light.v)>0;chips.push(`<span class="${on?'on':''}">Luci ${on?'accese':'spente'}</span>`)}
   {const bs=blinkState();if(bs)chips.push(`<span class="on">${bs==='quattro'?'Quattro frecce':bs==='sx'?'Freccia sinistra':'Freccia destra'}</span>`)}
   const ci=canLast.info;if(ci&&Date.now()-ci.at<10000){chips.push(`Giri ${ci.rpm}`);chips.push(`<span class="${ci.volt<11.8?'on':''}">Batteria ${n1(ci.volt,1)} V</span>`)}

@@ -1475,7 +1475,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.11.2';
+var PAGE_VER='4.11.3';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -1743,7 +1743,7 @@ function autoUI(){const A=window.PassatApp;const ok=!!(A&&A.autoStart);$('autoBo
   $('autoNote').textContent=(ov?'':'Per aprirsi da sola Android chiede il permesso qui sopra: toccalo e attiva «Passat B6». ')+(la?'Ultima apertura automatica: '+la:'')}
 $('sOverlay').addEventListener('click',()=>{try{PassatApp.askOverlay()}catch(e){}});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&setDlg.open)autoUI()});
 /* senza internet: quando la rete torna si aggiornano subito meteo e limiti */
-window.addEventListener('online',()=>{lastWx=0;try{lastRoad=null}catch(e){}});
+window.addEventListener('online',()=>{lastWx=0;try{roadFetchT=0}catch(e){}});
 $('openFill').addEventListener('click',()=>{$('fillForm').reset();$('fFull').checked=false;$('fO').value=Math.round(car.odo);openD(fillDlg)});
 $('fillForm').addEventListener('submit',e=>{e.preventDefault();
   const f={t:Date.now(),l:num($('fL').value),eur:num($('fE').value)||0,odo:+$('fO').value||0,full:$('fFull').checked};
@@ -2209,23 +2209,28 @@ let ldwSince=0,ldwArmed=true;window.__lanes=()=>lanes;window.__cal=()=>cal;
 /* v4.10: stato corsia unico per avviso, camera e scena. Posizione = mediana delle ultime 5 misure (una misura sbagliata non fa scattare niente);
    servono entrambe le linee viste bene. Per lato: 'ok' (blu), 'near' (giallo: ruota a meno di ~25 cm dalla linea), 'cross' (rosso: ruota sulla linea),
    'na' = linea non vista bene (tratteggiata). Sotto 45 km/h, con le frecce o in curva stretta niente giallo/rosso. */
-var offH=[],laneSt={l:'na',r:'na',off:null,crossT:0};window.__laneSt=()=>laneSt;
+var offH=[],offT=[],laneSt={l:'na',r:'na',off:null,crossT:0};window.__laneSt=()=>laneSt;
 function laneState(L){const bl=window.__blink&&window.__blink(),now=Date.now();
   const okL=!!(L&&L.l&&(L.l.q==null||L.l.q>=.25)),okR=!!(L&&L.r&&(L.r.q==null||L.r.q>=.25));
   if(!L||L.off==null||L.one||!okL||!okR){if(laneSt.goodT&&now-laneSt.goodT<700)return laneSt; // un fotogramma senza linee non cancella lo stato
-    offH=[];laneSt={l:okL?'ok':'na',r:okR?'ok':'na',off:null,crossT:0};return laneSt}
-  offH.push(L.off);if(offH.length>5)offH.shift();const o=offH.slice().sort((a,b)=>a-b)[offH.length>>1];
+    offH=[];offT=[];laneSt={l:okL?'ok':'na',r:okR?'ok':'na',off:null,crossT:0};return laneSt}
+  /* v4.11.3: mediana di 3 misure (prima 5: ~0,2 s di ritardo in più) + anticipo: dalla velocità laterale si stima dove sarà la ruota fra ~0,2 s
+     (ritardo di telecamera ed elaborazione), così giallo/rosso e Passat nella scena partono quando sta succedendo, non dopo. */
+  offH.push(L.off);if(offH.length>3)offH.shift();const o=offH.slice().sort((a,b)=>a-b)[offH.length>>1];
+  offT.push([now,o]);while(offT.length>1&&now-offT[0][0]>700)offT.shift();
+  let lead=0;{const q=offT.find(x=>now-x[0]>=250);if(q){const vel=(o-q[1])/((now-q[0])/1000);lead=Math.max(-.1,Math.min(.1,vel*.2))}}
+  const oP=o+lead;
   const st=v=>v>.25?'cross':v>.18?'near':'ok',gate=speed>=45&&Math.abs(turnRate)<=6;
-  let l=st(o),r=st(-o);
+  let l=st(oP),r=st(-oP);
   if(!gate||bl==='quattro'){l=l==='na'?l:'ok';r=r==='na'?r:'ok'}
   else{if(bl==='sx'&&l!=='ok')l='ok';if(bl==='dx'&&r!=='ok')r='ok'}
   const cross=l==='cross'||r==='cross',crossT=cross?(laneSt.crossT||now):0;
-  laneSt={l,r,off:o,crossT,goodT:now};return laneSt}
+  laneSt={l,r,off:o,offP:oP,crossT,goodT:now};return laneSt}
 function ldwCheck(L){
   const bl=window.__blink&&window.__blink(),o=laneSt.off;
   if(!L||o==null||L.one||speed<45||bl||Math.abs(turnRate)>6){ldwSince=0;return false}
-  const a=Math.abs(o);if(a<.15){ldwArmed=true;ldwSince=0;return false}
-  if(a>.25&&ldwArmed){if(!ldwSince)ldwSince=Date.now();if(Date.now()-ldwSince>400){ldwArmed=false;return true}}
+  const a=Math.abs(laneSt.offP!=null?laneSt.offP:o);if(a<.15){ldwArmed=true;ldwSince=0;return false}
+  if(a>.25&&ldwArmed){if(!ldwSince)ldwSince=Date.now();if(Date.now()-ldwSince>200){ldwArmed=false;return true}}
   return false}
 /* v3.3 (app 12): con la webcam F-Vision il riconoscimento lo fa l'app (TensorFlow Lite): la pagina non carica TensorFlow.js ed è più fluida */
 function nativeDet(){return !!(window.PassatApp&&PassatApp.detPoll&&dvrCanvas&&vsrc()===dvrCanvas&&!rotNow())}
@@ -2658,7 +2663,7 @@ function roadFrame(ts){
   // corsia: la Passat si sposta, le linee restano sulla strada
   /* v4.10.3: da fermo o a passo d'uomo (parcheggio) la Passat resta al centro: le «linee» trovate in un parcheggio sono bordi a caso e la facevano ballare */
   const still=!demoOn&&speed<15;
-  const off=still?0:laneSt.off!=null?Math.max(-.6,Math.min(.6,laneSt.off)):lanes&&lanes.off!=null?Math.max(-.6,Math.min(.6,lanes.off)):0;
+  const off=still?0:laneSt.off!=null?Math.max(-.6,Math.min(.6,laneSt.offP!=null?laneSt.offP:laneSt.off)):lanes&&lanes.off!=null?Math.max(-.6,Math.min(.6,lanes.off)):0;
   const K=6;
   function strip(lx,w,col,dash,ph,glow){
     if(glow&&!lite){X.globalAlpha=.08;strip(lx,w*4.5,col,dash,ph);X.globalAlpha=.18;strip(lx,w*2.2,col,dash,ph);X.globalAlpha=1}
@@ -2776,7 +2781,7 @@ function roadFrame(ts){
   if(!lite&&(rain||snow)){X.setTransform(dpr,0,0,dpr,0,0);const n=rain?70:50;for(let i=0;i<n;i++){const sx=((i*131.7+ts*(rain?.0:.012)*(i%5+1))%W),sy=((i*71.3+ts*(rain?.9:.05)*(1+i%3*.3))%H);if(rain){X.strokeStyle='rgba(190,210,235,.35)';X.lineWidth=1;X.beginPath();X.moveTo(sx,sy);X.lineTo(sx-3,sy+12);X.stroke()}else{X.fillStyle='rgba(255,255,255,.85)';X.beginPath();X.arc(sx+Math.sin(ts/600+i)*6,sy,1.2+i%3*.6,0,7);X.fill()}}X.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy)}
   if(fog){X.setTransform(dpr,0,0,dpr,0,0);g=X.createLinearGradient(0,0,0,H);const fk=Math.max(.05,Math.min(.95,HZ/H));g.addColorStop(0,'rgba(196,204,210,.5)');g.addColorStop(fk,'rgba(196,204,210,.72)');g.addColorStop(Math.min(1,fk+.25),'rgba(196,204,210,.3)');g.addColorStop(1,'rgba(196,204,210,.08)');X.fillStyle=g;X.fillRect(0,0,W,H);X.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy)}
   // la Passat si muove nella corsia e frena
-  offS+=(off-offS)*Math.min(1,dt*4);const offD=Math.abs(offS)<.06?0:offS-Math.sign(offS)*.06;const tx=-offD*2*HW*.5,tr=Math.max(-3,Math.min(3,(tx-carX)*.25+curv*-2));carX+=(tx-carX)*Math.min(1,dt*5);carRot+=(tr-carRot)*Math.min(1,dt*5);
+  offS+=(off-offS)*Math.min(1,dt*9);const offD=Math.abs(offS)<.06?0:offS-Math.sign(offS)*.06;const tx=-offD*2*HW*.5,tr=Math.max(-3,Math.min(3,(tx-carX)*.25+curv*-2));carX+=(tx-carX)*Math.min(1,dt*9);carRot+=(tr-carRot)*Math.min(1,dt*8);
   $('me').setAttribute('transform',`translate(${carX.toFixed(1)} 0) rotate(${carRot.toFixed(2)} 180 140)`);
   const now=Date.now();spdHist.push([now,speed]);spdHist=spdHist.filter(x=>now-x[0]<700);
   document.body.classList.toggle('braking',spdHist.length>2&&spdHist[0][1]-speed>2.5);
@@ -2875,7 +2880,7 @@ function drawAR(ts,W,H,dpr){
   if(!live){X.fillStyle='rgba(255,255,255,.55)';X.font='600 12px Inter,sans-serif';X.fillText('IMMAGINE SIMULATA',12,H-12)}
 }
 function scene(){
-  sceneBad=demoOn?!!(lanes&&lanes.off!=null&&Math.abs(lanes.off)>.22&&speed>50):!!(laneSt.crossT&&Date.now()-laneSt.crossT>400);
+  sceneBad=demoOn?!!(lanes&&lanes.off!=null&&Math.abs(lanes.off)>.22&&speed>50):!!(laneSt.crossT&&Date.now()-laneSt.crossT>200);
   $('hero').classList.toggle('bad',sceneBad);
   $('sceneT').textContent=demoOn?(sceneBad?'Fuori corsia':'Simulazione ADAS'):camState!=='attiva'&&!autoOn?'ADAS spento · solo GPS e mappa':(camState!=='attiva'?'Camera '+camState:(sceneBad?'Fuori corsia':(lanes&&lanes.off!=null?'Corsia ok':(laneOn?'Cerco le linee…':'ADAS attivo'))));
 }
@@ -3126,21 +3131,43 @@ function segDist(p,a,b){const k=111320,c=Math.cos(p.lat*Math.PI/180),ax=(a.lon-p
 /* se OSM non risponde per un po' e ti sei spostato, il limite vecchio sparisce invece di restare sbagliato */
 function roadFail(p){if(demoOn)return;const o=roadOkAt;if(!o||Date.now()-o.t>90000||dist(o,p)>0.4){if(limit!=null)setLimit(null)}}
 
+/* v4.11.3: limite subito al cartello. Prima ogni controllo interrogava OSM (a ogni 12 s o 80 m, più 1-8 s di risposta): a 90 km/h il limite nuovo
+   arrivava anche 300 m dopo il cartello. Ora si scarica UNA volta l'area attorno e davanti (raggio 300 m) e il tratto di strada si sceglie in locale
+   a ogni posizione GPS, guardando un po' avanti (il GPS arriva con ~1 s di ritardo). Se il tratto cambia serve la conferma di 2 posizioni di fila. */
+var roadCache=null,limCand={v:undefined,n:0},roadFetchT=0;
+const ROAD_Q=/^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|living_street|service)$/;
+function advance(p,hd,m){if(hd==null||!(m>0))return p;const k=Math.PI/180,R=6371000,d=m/R,h=hd*k,la=p.lat*k,lo=p.lon*k,la2=Math.asin(Math.sin(la)*Math.cos(d)+Math.cos(la)*Math.sin(d)*Math.cos(h)),lo2=lo+Math.atan2(Math.sin(h)*Math.sin(d)*Math.cos(la),Math.cos(d)-Math.sin(la)*Math.sin(la2));return{lat:la2/k,lon:lo2/k}}
 async function road(p,hd){
+  try{roadPick(p,hd)}catch(e){}
   if(roadBusy)return;
-  if(lastRoad&&Date.now()-lastRoad.t<12000&&dist(lastRoad,p)<0.08)return;
-  roadBusy=true;lastRoad={lat:p.lat,lon:p.lon,t:Date.now()};
+  const now=Date.now(),c=roadCache,ahead=Math.max(0,Math.min(200,speed/3.6*6));
+  /* si riscarica quando manca meno di ~150 m al bordo dell'area (o è vecchia di 5 min); mai più di una richiesta ogni 4 s */
+  if(c&&now-c.t<300000&&dist(c,p)*1000<c.r-150-ahead*.5)return;
+  if(now-roadFetchT<4000)return;
+  roadBusy=true;roadFetchT=now;
   try{
-    const q=`[out:json][timeout:8];way(around:25,${p.lat},${p.lon})[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|living_street|service)$"];out tags geom 5;`;
+    const ctr=advance(p,hd,speed>15?Math.min(150,speed/3.6*5):0),r=300;
+    const q=`[out:json][timeout:8];way(around:${r},${ctr.lat},${ctr.lon})[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|living_street|service)$"];out tags geom 80;`;
     /* v3.9: se il server principale non risponde prova un secondo server */
     let j=null;for(const u of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(r.ok){j=await r.json();break}}catch(e){}}
     if(!j){roadFail(p);roadBusy=false;return}roadOkAt={t:Date.now(),lat:p.lat,lon:p.lon};
-    /* v3.9: prima si sceglieva la strada vicina che AVEVA un limite, anche se era una laterale: ora si prende quella su cui sei (più vicina e nella tua direzione) */
-    const els=(j.elements||[]).filter(e=>e.tags).map(e=>{const g=e.geometry||[];let dm=1e9,brg=null;
+    roadCache={t:Date.now(),lat:ctr.lat,lon:ctr.lon,r,els:(j.elements||[]).filter(e=>e.tags&&e.geometry)};
+    roadPick(lastPosP||p,lastPosH!=null?lastPosH:hd,true);
+  }catch(e){}
+  roadBusy=false;
+}
+var lastPosP=null,lastPosH=null;
+function roadPick(p0,hd,force){
+  lastPosP=p0;lastPosH=hd;const c=roadCache;if(!c)return;
+  /* un po' avanti: il GPS è in ritardo di circa 1 s, il cartello va visto quando ci si arriva */
+  const p=advance(p0,hd,speed>15?Math.min(40,speed/3.6*1.0):0);
+  if(dist(c,p)*1000>c.r-20)return; // fuori dall'area scaricata: si aspetta la nuova
+  const els=c.els.map(e=>{const g=e.geometry||[];let dm=1e9,brg=null;
       for(let i=1;i<g.length;i++){const d=segDist(p,g[i-1],g[i]);if(d<dm){dm=d;brg=bearing({lat:g[i-1].lat,lon:g[i-1].lon},{lat:g[i].lat,lon:g[i].lon})}}
       let pen=0;if(hd!=null&&brg!=null){let a=Math.abs(((hd-brg+540)%360)-180);e._fw=a<90;a=Math.min(a,180-a);if(a>35)pen=30}
-      if(/^service$/.test(e.tags.highway))pen+=15;e._sc=dm+pen;return e}).sort((a,b)=>a._sc-b._sc),w=els.length?els[0].tags:null;
+      if(/^service$/.test(e.tags.highway))pen+=15;e._sc=dm+pen;e._dm=dm;return e}).filter(e=>e._dm<=25).sort((a,b)=>a._sc-b._sc),w=els.length?els[0].tags:null;
     roadGeom=els.length&&els[0].geometry&&els[0].geometry.length>1?{pts:els[0].geometry,at:Date.now()}:null;
+    roadOkAt={t:Date.now(),lat:p0.lat,lon:p0.lon};
     if(w){
       const name=[w.ref,w.name].filter(Boolean).join(' · ');
       {const ow=w.oneway==='yes'||w.oneway==='1'||/^motorway/.test(w.highway)||w.junction==='roundabout',n=parseInt(w.lanes)||0,fw=parseInt(w['lanes:forward'])||0,bw=parseInt(w['lanes:backward'])||0;
@@ -3151,11 +3178,12 @@ async function road(p,hd){
         let L=parseMax(dir)||parseMax(w.maxspeed);
         /* limiti generali del Codice della strada dove OSM non ha il cartello: autostrada 130, strada in centro abitato 50 */
         if(L==null){if(w.highway==='motorway')L=130;else if(/^(residential|living_street)$/.test(w.highway))L=w.highway==='living_street'?30:50}
-        setLimit(L)}
-    }else if(!demoOn){setLimit(null);roadL=null}
-  }catch(e){}
-  roadBusy=false;
+        limSet(L,force)}
+    }else if(!demoOn){limSet(null,force);roadL=null}
 }
+/* conferma: il limite nuovo vale dopo 2 posizioni di fila uguali (evita il rimbalzo agli incroci); il primo valore si prende subito */
+function limSet(L,force){if(L===limit){limCand={v:L,n:0};return}if(limit==null&&L!=null||force){limCand={v:L,n:0};setLimit(L);return}
+  if(limCand.v===L)limCand.n++;else limCand={v:L,n:1};if(limCand.n>=2){limCand.n=0;setLimit(L)}}
 let lastTown=null;
 async function town(p){
   if(lastTown&&(Date.now()-lastTown.t<120000||dist(lastTown,p)<0.5))return;

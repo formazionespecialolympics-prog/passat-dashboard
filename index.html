@@ -1475,7 +1475,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.11.1';
+var PAGE_VER='4.11.2';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -4061,7 +4061,7 @@ setInterval(obdSt,300);
 var K='passat-theme',$=function(i){return document.getElementById(i)},B=document.body;
 /* v4.8.1: prima la scelta finiva in 'passat-style', la stessa chiave dello storico dei voti di guida: a fine viaggio veniva sovrascritta. Ora ha una chiave sua. */
 try{var o=localStorage.getItem('passat-style');if(o!=null&&/^(fut|min|min3|)$/.test(o)){if(o&&!localStorage.getItem(K))localStorage.setItem(K,o);localStorage.removeItem('passat-style')}}catch(e){}
-function get(){try{return localStorage.getItem(K)||''}catch(e){return''}}
+function get(){try{var v=localStorage.getItem(K);return v===null?'min3':v}catch(e){return'min3'}}/* v4.11: predefinito TESLA; «Attuale» resta scelta salvata come stringa vuota */
 function mode(){try{return (JSON.parse(localStorage.getItem('passat-car'))||{}).night||'auto'}catch(e){return'auto'}}
 function apply(){var s=get(),h=new Date().getHours(),m=mode(),night=m==='night'||m==='day'?true:m==='sun'?false:(B.classList.contains('night')||h>=20||h<6),sun=B.classList.contains('sun');
  var fut=s==='fut'&&!sun,tes=(s==='min'&&!night)||s==='min3',dk=s==='min3'&&night;

@@ -2489,7 +2489,7 @@ bkAuto();setTimeout(bkTick,20000);setInterval(bkTick,90000);window.addEventListe
     dlg.showModal?dlg.showModal():dlg.setAttribute('open','')});
   /* avviso «nuova app disponibile»: la release «app» contiene passat-dashboard-appNN.apk; se NN è più alto dell'app installata compare il tasto accanto alla versione */
   (function(){const ver=$('ver');if(!ver||!(window.PassatApp&&PassatApp.version))return;
-    ver.insertAdjacentHTML('afterend','<button type="button" id="apkNew" hidden style="margin-left:6px;padding:2px 10px;border-radius:999px;border:0;background:#e8590c;color:#fff;font-size:13px;font-weight:700">Nuova app disponibile</button>');
+    ver.insertAdjacentHTML('afterend','<button type="button" id="apkNew" hidden style="position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:60;padding:5px 16px;border-radius:999px;border:0;background:#e8590c;color:#fff;font-size:14px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.3)">Nuova app disponibile</button>');
     const chk=async()=>{try{const cur=parseInt(PassatApp.version())||0,j=await (await fetch('https://api.github.com/repos/formazionespecialolympics-prog/passat-dashboard/releases/tags/app')).json();
       let mx=0;(j.assets||[]).forEach(a=>{const m=/-app(\d+)\.apk$/.exec(a.name);if(m)mx=Math.max(mx,+m[1])});$('apkNew').hidden=!(mx>cur)}catch(e){}};
     $('apkNew').addEventListener('click',()=>$('apkBtn').click());setTimeout(chk,15000);setInterval(chk,6*3600000)})();

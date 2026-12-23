@@ -1475,7 +1475,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.11.3';
+var PAGE_VER='4.12.0';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -2245,6 +2245,7 @@ async function loadModel(){
   }catch(e){if(open){msg.hidden=false;msg.textContent='Riconoscimento veicoli non disponibile (serve internet).'}carOn=false;setBtn()}
   modelLoading=false;
 }
+const XCL={'traffic light':1,'stop sign':1};
 const VEH={car:'auto',truck:'camion',bus:'bus',motorcycle:'moto',bicycle:'bici',person:'pedone'};
 let nat=null;window.__nat=()=>nat;let busy=false,detMs=150,frontDet=null,frontTTC=null,fHist=[],passN=0,dFull=[],dCrop=[],dFullT=0,dCropT=0;const CR=document.createElement('canvas'),CRX=CR.getContext('2d');
 /* distanza indicativa: altezza della telecamera 1,25 m, campo visivo orizzontale circa 100°, dalla riga del punto di fuga */
@@ -2332,11 +2333,11 @@ async function detect(){
   // due passate alternate: immagine intera (vicino) e riquadro centrale ingrandito verso il punto di fuga (lontano, oggetti piccoli)
   const vw0=fw(),vh0=fh();passN++;
   try{
-    if(model==='app'){const r=JSON.parse(PassatApp.detPoll(cal.vx,cal.vy));nat=r;if(r.ok){const n=Date.now();dFull=(r.full||[]).filter(d=>VEH[d.class]);dFullT=n-r.fullAge;dCrop=(r.crop||[]).filter(d=>VEH[d.class]);dCropT=n-r.cropAge}else{model=null;nat={ok:false,err:r.err};busy=false;loadModel();return}}
-    else if(passN%2){dFull=(await model.detect(frame(),10,car.adasHQ?.4:.45)).filter(d=>VEH[d.class]);dFullT=Date.now()}
+    if(model==='app'){const r=JSON.parse(PassatApp.detPoll(cal.vx,cal.vy));nat=r;if(r.ok){const n=Date.now();dFull=(r.full||[]).filter(d=>VEH[d.class]);{const tn=Date.now();xDets=xDets.filter(x=>tn-x.t<1200).concat((r.full||[]).filter(d=>XCL[d.class]).map(d=>({class:d.class,score:d.score,bbox:d.bbox,t:tn})))}dFullT=n-r.fullAge;dCrop=(r.crop||[]).filter(d=>VEH[d.class]);dCropT=n-r.cropAge}else{model=null;nat={ok:false,err:r.err};busy=false;loadModel();return}}
+    else if(passN%2){const raw=await model.detect(detSrc(),12,detTh(car.adasHQ?.4:.45));dFull=raw.filter(d=>VEH[d.class]);dFullT=Date.now();xDets=xDets.filter(x=>dFullT-x.t<1200).concat(raw.filter(d=>XCL[d.class]).map(d=>({class:d.class,score:d.score,bbox:d.bbox,t:dFullT})))}
     else{const cw=Math.round(vw0*.5),ch=Math.round(Math.min(vh0,cw*.75)),cx=Math.round(Math.max(0,Math.min(vw0-cw,cal.vx*vw0-cw/2))),cy=Math.round(Math.max(0,Math.min(vh0-ch,cal.vy*vh0-ch*.35)));
-      if(CR.width!==cw||CR.height!==ch){CR.width=cw;CR.height=ch}CRX.drawImage(frame(),cx,cy,cw,ch,0,0,cw,ch);
-      dCrop=(await model.detect(CR,10,car.adasHQ?.38:.42)).filter(d=>VEH[d.class]).map(d=>({class:d.class,score:d.score,bbox:[d.bbox[0]+cx,d.bbox[1]+cy,d.bbox[2],d.bbox[3]]}));dCropT=Date.now()}
+      if(CR.width!==cw||CR.height!==ch){CR.width=cw;CR.height=ch}CRX.drawImage(detSrc(),cx,cy,cw,ch,0,0,cw,ch);
+      {const raw=await model.detect(CR,12,detTh(car.adasHQ?.38:.42));xDets=xDets.filter(x=>Date.now()-x.t<1200).concat(raw.filter(d=>XCL[d.class]).map(d=>({class:d.class,score:d.score,bbox:[d.bbox[0]+cx,d.bbox[1]+cy,d.bbox[2],d.bbox[3]],t:Date.now()})));dCrop=raw.filter(d=>VEH[d.class]).map(d=>({class:d.class,score:d.score,bbox:[d.bbox[0]+cx,d.bbox[1]+cy,d.bbox[2],d.bbox[3]]}))}dCropT=Date.now()}
   }catch(e){}
   const iou=(A,B)=>{const ix=Math.max(0,Math.min(A[0]+A[2],B[0]+B[2])-Math.max(A[0],B[0])),iy=Math.max(0,Math.min(A[1]+A[3],B[1]+B[3])-Math.max(A[1],B[1])),i=ix*iy;return i/(A[2]*A[3]+B[2]*B[3]-i)};
   const nowD=Date.now(),all=(nowD-dFullT<1500?dFull:[]).concat(nowD-dCropT<1500?dCrop:[]).sort((a,b)=>b.score-a.score);
@@ -2374,6 +2375,80 @@ async function detect(){
   const ci=dets.find(d=>d.role==='cut'&&d.class!=='person'&&(vTrk.get(d.tid)||{h:[]}).h.length>=3&&(distOf(d)||99)<Math.max(10,speed/3.6*1.6));
   if(ci&&speed>15)warn('Attenzione: veicolo che entra in corsia');
 }
+/* ===== v4.12: cartelli, semafori, stop, notte, stanchezza ===== */
+/* --- 1. cartelli di limite letti dalla telecamera: anello rosso (componenti connesse) + cifre confrontate con modelli disegnati qui.
+   Vale per cantieri e limiti temporanei che OSM non ha; resta finché il limite della mappa non cambia. Servono 2 letture uguali di fila. --- */
+var SGR={t:0,reads:[],camLim:null,camAt:0,osmAtSet:null,osm:null,log:[],tpl:null,n:0};window.__sg=()=>SGR;
+const SGB=document.createElement('canvas'),SGBX=SGB.getContext('2d',{willReadFrequently:true});
+function sgFeat(mask,w,h){let x0=w,x1=-1,y0=h,y1=-1,cnt=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(mask[y*w+x]){cnt++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(cnt<10||x1-x0<3||y1-y0<5)return null;const GW=28,GH=16,bw=x1-x0+1,bh=y1-y0+1,f=new Float32Array(GW*GH);
+  for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){const xa=x0+gx*bw/GW,xb=x0+(gx+1)*bw/GW,ya=y0+gy*bh/GH,yb=y0+(gy+1)*bh/GH;let s=0,c=0;
+    for(let y=Math.floor(ya);y<Math.max(Math.floor(ya)+1,Math.ceil(yb));y++)for(let x=Math.floor(xa);x<Math.max(Math.floor(xa)+1,Math.ceil(xb));x++){s+=mask[Math.min(h-1,y)*w+Math.min(w-1,x)];c++}f[gy*GW+gx]=s/c}
+  return{f,ar:bw/bh}}
+function sgTemplates(){if(SGR.tpl)return SGR.tpl;const T=[],W=140,H=90;SGB.width=W;SGB.height=H;
+  for(const fam of ['Arial,Helvetica,sans-serif','Roboto,"Helvetica Neue",sans-serif'])for(const v of [20,30,40,50,60,70,80,90,100,110,120,130]){
+    SGBX.fillStyle='#fff';SGBX.fillRect(0,0,W,H);SGBX.fillStyle='#000';SGBX.font=`bold ${v>99?52:60}px ${fam}`;SGBX.textAlign='center';SGBX.textBaseline='middle';SGBX.fillText(String(v),W/2,H/2+3);
+    const d=SGBX.getImageData(0,0,W,H).data,m=new Uint8Array(W*H);for(let i=0;i<W*H;i++)m[i]=d[i*4]<128?1:0;const F=sgFeat(m,W,H);if(F)T.push({v,f:F.f,ar:F.ar})}
+  return SGR.tpl=T}
+function sgRead(D,w,h,red,c){ // c = {minx,miny,bw,bh}: legge le cifre dentro l'anello
+  const R=(c.bw+c.bh)/4,cx=c.minx+c.bw/2,cy=c.miny+c.bh/2,rin=R*.7,x0=Math.max(0,Math.floor(cx-rin)),x1=Math.min(w-1,Math.ceil(cx+rin)),y0=Math.max(0,Math.floor(cy-rin)),y1=Math.min(h-1,Math.ceil(cy+rin));
+  const iw=x1-x0+1,ih=y1-y0+1,g=new Float32Array(iw*ih),ins=new Uint8Array(iw*ih);let sum=0,n=0;
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const k=(y-y0)*iw+x-x0;if((x-cx)**2+(y-cy)**2>rin*rin||red[y*w+x])continue;const p=(y*w+x)*4;g[k]=D[p]*.3+D[p+1]*.59+D[p+2]*.11;ins[k]=1;sum+=g[k];n++}
+  if(n<40)return null;const m=sum/n;let bright=0;for(let k=0;k<ins.length;k++)if(ins[k]&&g[k]>m)bright++;if(bright<n*.4||m<70)return null;
+  const mask=new Uint8Array(iw*ih);let dk=0;for(let k=0;k<ins.length;k++)if(ins[k]&&g[k]<m*.62){mask[k]=1;dk++}
+  const fr=dk/(Math.PI*rin*rin);if(fr<.07||fr>.45)return null;
+  const F=sgFeat(mask,iw,ih);if(!F)return null;let best=null,second=1e9;
+  for(const t of sgTemplates()){if(Math.abs(Math.log(F.ar/t.ar))>.5)continue;let d=0;for(let i=0;i<F.f.length;i++)d+=Math.abs(F.f[i]-t.f[i]);d/=F.f.length;if(!best||d<best.d){if(best&&best.v!==t.v)second=Math.min(second,best.d);best={v:t.v,d}}else if(t.v!==best.v&&d<second)second=d}
+  if(!best||best.d>.3||second-best.d<.03)return null;return{v:best.v,d:best.d,m:second-best.d,R}}
+function sgScan(now){
+  const vw=fw(),vh=fh(),x0=Math.round(vw*.3),y0=Math.round(vh*.08),ch=Math.round(vh*Math.min(.72,cal.vy+.2))-y0,cw=vw-x0;if(ch<40||cw<80)return;
+  const sc=Math.min(1,900/cw),w=Math.round(cw*sc),h=Math.round(ch*sc);SGB.width=w;SGB.height=h;SGBX.drawImage(frame(),x0,y0,cw,ch,0,0,w,h);
+  const D=SGBX.getImageData(0,0,w,h).data,N=w*h,red=new Uint8Array(N);
+  for(let i=0,j=0;j<N;i+=4,j++){const r=D[i];if(r>120&&r>D[i+1]*1.7&&r>D[i+2]*1.6)red[j]=1}
+  const lab=new Int32Array(N),st=[];let nl=0,got=null;
+  for(let p=0;p<N;p++){if(!red[p]||lab[p])continue;nl++;let mnx=w,mxx=0,mny=h,mxy=0,cnt=0;st.length=0;st.push(p);lab[p]=nl;
+    while(st.length){const q=st.pop(),qx=q%w,qy=(q-qx)/w;cnt++;if(qx<mnx)mnx=qx;if(qx>mxx)mxx=qx;if(qy<mny)mny=qy;if(qy>mxy)mxy=qy;
+      if(qx+1<w){const m=q+1;if(red[m]&&!lab[m]){lab[m]=nl;st.push(m)}}if(qx>0){const m=q-1;if(red[m]&&!lab[m]){lab[m]=nl;st.push(m)}}
+      if(qy+1<h){const m=q+w;if(red[m]&&!lab[m]){lab[m]=nl;st.push(m)}}if(qy>0){const m=q-w;if(red[m]&&!lab[m]){lab[m]=nl;st.push(m)}}}
+    const bw=mxx-mnx+1,bh=mxy-mny+1;if(bw<11||bh<11||bw>220||bh>220)continue;const ar=bw/bh;if(ar<.8||ar>1.25)continue;const fill=cnt/(bw*bh);if(fill<.26||fill>.6)continue;
+    const r=sgRead(D,w,h,red,{minx:mnx,miny:mny,bw,bh});(SGR.cand=SGR.cand||[]).push([bw,bh,+fill.toFixed(2),r?r.v:null]);if(SGR.cand.length>12)SGR.cand.shift();if(r&&(!got||r.R>got.R))got=r}
+  if(got){SGR.reads.push({v:got.v,t:now});SGR.log.push(now+' '+got.v+' d='+got.d.toFixed(2));if(SGR.log.length>30)SGR.log.shift()}
+  SGR.reads=SGR.reads.filter(x=>now-x.t<4000);
+  const last=SGR.reads[SGR.reads.length-1];
+  if(last&&(SGR.reads.filter(x=>x.v===last.v).length>=2||got&&got.d<.17&&got.m>.06&&got.R>=14)&&last.v!==limit)sgApply(last.v,now)}
+function sgApply(v,now){if(demoOn)return;SGR.camLim=v;SGR.camAt=now;SGR.osmAtSet=SGR.osm;SGR.n++;limCand={v:undefined,n:0};setLimit(v);try{showSign(SGN.lim(v),3500,'lim')}catch(e){}}
+/* --- 2. semafori e stop (classi «traffic light» e «stop sign» del rilevatore): verde dopo il rosso, rosso davanti, stop in arrivo --- */
+var xDets=[],TL={st:null,since:0,cand:null,candN:0,redAt:0,seen:0},tlSaid={};window.__tl=()=>TL;
+function tlColor(b){try{const[x,y,w,h]=b;if(w<4||h<8)return null;const tw=Math.min(24,Math.round(w)),th=Math.min(48,Math.round(h));SGB.width=tw;SGB.height=th;SGBX.drawImage(frame(),x,y,w,h,0,0,tw,th);
+  const d=SGBX.getImageData(0,0,tw,th).data;let R=0,G=0,A=0;for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],bl=d[i+2];
+    if(r>170&&g<130&&bl<130)R++;else if(g>150&&r<110&&bl>30&&bl<g*1.05)G++;else if(r>200&&g>140&&bl<120)A++}
+  const mx=Math.max(R,G,A);if(mx<3)return null;return mx===R&&R>=G*1.4&&R>=A*1.4?'r':mx===G&&G>=R*1.4&&G>=A*1.4?'g':mx===A?'a':null}catch(e){return null}}
+function tlTick(now){xDets=xDets.filter(d=>now-d.t<1200);if(demoOn||!stream)return;const vw=fw(),vh=fh();
+  const tl=xDets.filter(d=>d.class==='traffic light'&&d.score>=.4&&d.bbox[2]>=7&&d.bbox[1]+d.bbox[3]<(cal.vy+.12)*vh&&Math.abs(d.bbox[0]+d.bbox[2]/2-vw/2)<vw*.3).sort((a,b)=>b.bbox[2]-a.bbox[2])[0];
+  if(tl){const c=tlColor(tl.bbox);if(c){TL.seen=now;if(c===TL.cand)TL.candN++;else{TL.cand=c;TL.candN=1}
+      if(TL.candN>=2&&c!==TL.st){const was=TL.st,wasT=TL.since;TL.st=c;TL.since=now;if(c==='r')TL.redAt=now;if(was==='r'){TL.redEnd=now;TL.redLen=now-wasT}
+        if(c==='g'&&TL.redEnd&&now-TL.redEnd<5000&&TL.redLen>1200&&speed<8&&now-(tlSaid.g||0)>15000){tlSaid.g=now;warn('Semaforo verde: puoi partire')}}
+      if(TL.st==='r'&&speed>25&&tl.bbox[2]>=22&&now-(tlSaid.r||0)>15000){tlSaid.r=now;warn('Semaforo rosso davanti')}}}
+  else if(now-TL.seen>4000){TL.st=null;TL.cand=null;TL.candN=0}
+  const st=xDets.find(d=>d.class==='stop sign'&&d.score>=.55&&d.bbox[2]>=26&&Math.abs(d.bbox[0]+d.bbox[2]/2-vw*.6)<vw*.4);
+  if(st&&speed>15&&now-(tlSaid.s||0)>20000){tlSaid.s=now;warn('Stop in arrivo')}}
+/* --- 3. rilevatore di notte: l'immagine che va al riconoscimento è schiarita (luminosità/contrasto): di notte l'IR e le luci posteriori lasciano le auto quasi nere --- */
+const NIGHTB=document.createElement('canvas'),NIGHTX=NIGHTB.getContext('2d');var nightOK='filter' in NIGHTX;
+function detSrc(){const s=frame();if(!nightOK||!laneMem.night)return s;const w=fw(),h=fh();if(NIGHTB.width!==w||NIGHTB.height!==h){NIGHTB.width=w;NIGHTB.height=h}
+  NIGHTX.filter='brightness(1.7) contrast(1.25)';NIGHTX.drawImage(s,0,0,w,h);NIGHTX.filter='none';return NIGHTB}
+const detTh=t=>laneMem.night?t-.06:t;
+/* --- 4. stanchezza: ondeggiamenti ripetuti nella corsia (non il semplice tempo di guida, che c'è già). Dai campioni di posizione nella corsia in rettilineo sopra 60 km/h. --- */
+var FATR={buf:[],ev:[],next:0,last:0,win:60000};window.__fat=()=>FATR;
+function fatSample(now){const o=laneSt&&laneSt.off;if(o==null||speed<60||demoOn||Math.abs(turnRate)>4||(window.__blink&&window.__blink())){return}
+  FATR.buf.push([now,o]);const W=(window.__FATW||FATR.win);while(FATR.buf.length&&now-FATR.buf[0][0]>W)FATR.buf.shift()}
+function fatTick(now){const W=(window.__FATW||FATR.win);if(now<FATR.next)return;FATR.next=now+5000;const B=FATR.buf;if(B.length<W/90*.45||now-B[0][0]<W*.8)return;
+  const m=B.reduce((a,x)=>a+x[1],0)/B.length,sd=Math.sqrt(B.reduce((a,x)=>a+(x[1]-m)**2,0)/B.length);let cr=0,sgn=0;
+  for(const x of B){const d=x[1]-m;if(Math.abs(d)<.05)continue;const s=d>0?1:-1;if(sgn&&s!==sgn)cr++;sgn=s}
+  if(sd>.085&&cr>=4){FATR.ev=FATR.ev.filter(t=>now-t<(window.__FATE||600000));if(!FATR.ev.length||now-FATR.ev[FATR.ev.length-1]>(window.__FATW||FATR.win)*.9)FATR.ev.push(now);FATR.buf=[];
+    if(FATR.ev.length>=3&&now-FATR.last>1200000){FATR.last=now;FATR.ev=[];warn('Stanchezza: ondeggi nella corsia, fai una pausa')}}}
+function visTick(now){
+  if(now>SGR.t&&stream&&speed>=20&&!demoOn&&adasVeh!==undefined){SGR.t=now+Math.max(car.lite||perfLite?800:350,(SGR.ms||0)*8);const t0=performance.now();try{sgScan(now)}catch(e){SGR.err=String(e)}SGR.ms=(SGR.ms||0)*.8+(performance.now()-t0)*.2}
+  tlTick(now);fatSample(now);fatTick(now)}
 /* motore: gira sempre quando la camera è accesa, anche a schermata chiusa */
 let laneT=0;
 setInterval(()=>{
@@ -2384,6 +2459,7 @@ setInterval(()=>{
     if(ldwCheck(lanes))warn(laneSt.off>0?'Stai uscendo a sinistra':'Stai uscendo a destra');
     if(autoCal&&now>autoCal.end)finishAutoCal()}
   try{acTick(now)}catch(e){}
+  try{visTick(now)}catch(e){}
   if(!laneOn)lanes=null;
   if(carOn){if(!model)loadModel();else detect()}else dets=[];
   try{tailTick()}catch(e){tailDet=null}
@@ -3182,7 +3258,8 @@ function roadPick(p0,hd,force){
     }else if(!demoOn){limSet(null,force);roadL=null}
 }
 /* conferma: il limite nuovo vale dopo 2 posizioni di fila uguali (evita il rimbalzo agli incroci); il primo valore si prende subito */
-function limSet(L,force){if(L===limit){limCand={v:L,n:0};return}if(limit==null&&L!=null||force){limCand={v:L,n:0};setLimit(L);return}
+function limSet(L,force){SGR.osm=L;if(SGR.camLim!=null){if(L===SGR.osmAtSet&&Date.now()-SGR.camAt<900000)return;SGR.camLim=null}
+  if(L===limit){limCand={v:L,n:0};return}if(limit==null&&L!=null||force){limCand={v:L,n:0};setLimit(L);return}
   if(limCand.v===L)limCand.n++;else limCand={v:L,n:1};if(limCand.n>=2){limCand.n=0;setLimit(L)}}
 let lastTown=null;
 async function town(p){
@@ -3529,6 +3606,10 @@ const SGN=(()=>{
     door:{svg:tri('<rect x="47" y="40" width="26" height="58" rx="9" fill="#111"/><path d="M47 58 L30 66 L30 72 L47 70 Z" fill="#d11d10"/>'),w:'PORTA APERTA',hot:1},
     cam:{svg:`<svg viewBox="0 0 120 120"><rect x="6" y="6" width="108" height="108" rx="16" fill="#1f6fd1" stroke="#fff" stroke-width="5"/><rect x="26" y="44" width="56" height="34" rx="6" fill="#fff"/><path d="M82 52 L98 44 V78 L82 70 Z" fill="#fff"/><circle cx="46" cy="61" r="9" fill="#1f6fd1"/></svg>`,w:'AUTOVELOX'},
     ztl:{svg:circ('<text x="60" y="72" text-anchor="middle" font-family="Inter Tight,Arial" font-weight="900" font-size="34" fill="#111">ZTL</text>'),w:'ZTL'},
+    green:{svg:circ('<rect x="42" y="22" width="36" height="76" rx="10" fill="#222"/><circle cx="60" cy="42" r="7" fill="#444"/><circle cx="60" cy="60" r="7" fill="#444"/><circle cx="60" cy="80" r="9" fill="#2ee66b"/>','#fff','#1f9d55'),w:'VERDE'},
+    redl:{svg:circ('<rect x="42" y="22" width="36" height="76" rx="10" fill="#222"/><circle cx="60" cy="42" r="9" fill="#ff3b30"/><circle cx="60" cy="60" r="7" fill="#444"/><circle cx="60" cy="80" r="7" fill="#444"/>','#fff','#c1121f'),w:'SEMAFORO',hot:1},
+    stop:{svg:'<svg viewBox="0 0 120 120"><path d="M38 8 H82 L112 38 V82 L82 112 H38 L8 82 V38 Z" fill="#c1121f" stroke="#fff" stroke-width="5"/><text x="60" y="70" text-anchor="middle" font-size="29" font-weight="800" fill="#fff" font-family="Inter,Arial,sans-serif">STOP</text></svg>',w:'STOP',hot:1},
+    tired:{svg:tri('<path d="M40 56 H78 V78 Q78 94 60 94 Q40 94 40 78 Z M78 62 H86 Q92 62 92 70 Q92 78 80 78" fill="none" stroke="#111" stroke-width="6"/><path d="M50 48 Q54 42 50 36 M64 48 Q68 42 64 36" stroke="#111" stroke-width="4" fill="none"/>','#e68a00'),w:'PAUSA'},
     ice:{svg:tri('<g stroke="#111" stroke-width="6" stroke-linecap="round"><path d="M60 44 V96 M38 57 L82 83 M38 83 L82 57"/><path d="M52 48 L60 56 L68 48 M52 92 L60 84 L68 92" fill="none" stroke-width="4"/></g>'),w:'GHIACCIO',hot:1},
     wrain:{svg:tri('<path d="M34 66 Q30 50 46 48 Q50 34 64 38 Q80 34 84 50 Q94 52 90 66 Z" fill="#111"/><g stroke="#1f6fd1" stroke-width="6" stroke-linecap="round"><path d="M42 76 L37 90 M56 76 L51 94 M70 76 L65 90 M84 76 L80 88"/></g>'),w:'PIOGGIA FORTE',hot:1},
     wsnow:{svg:tri('<path d="M34 64 Q30 48 46 46 Q50 32 64 36 Q80 32 84 48 Q94 50 90 64 Z" fill="#111"/><g fill="#111"><circle cx="42" cy="80" r="5"/><circle cx="60" cy="88" r="5"/><circle cx="78" cy="80" r="5"/><circle cx="51" cy="98" r="4"/><circle cx="69" cy="98" r="4"/></g>'),w:'NEVE',hot:1},
@@ -3538,6 +3619,7 @@ const SGN=(()=>{
   }})();
 let signT=0,signKind='';
 function signFor(kind,t){if(kind==='cam')return SGN.cam;if(kind==='ztl')return SGN.ztl;if(kind!=='adas')return null;
+  if(/Semaforo verde/i.test(t))return SGN.green;if(/Semaforo rosso/i.test(t))return SGN.redl;if(/Stop in arrivo/i.test(t))return SGN.stop;if(/Stanchezza/i.test(t))return SGN.tired;
   if(/Freno a mano/i.test(t))return SGN.hb;if(/Porta aperta/i.test(t))return SGN.door;if(/entra in corsia/i.test(t))return SGN.coll;if(/uscendo|corsia/i.test(t))return SGN.lane;if(/Pedone/i.test(t))return SGN.ped;if(/ripartit/i.test(t))return SGN.go;if(/vicino|frena|distanza/i.test(t))return SGN.coll;return SGN.gen}
 function showSign(sg,ms,kind){const el=$('sign');if(!el)return;if(signKind==='cool'&&kind!=='cool'&&!el.hidden&&Date.now()<signT)return;if(el._k!==sg.w){el._k=sg.w;el.querySelector('.sg').innerHTML=sg.svg;el.querySelector('b').textContent=sg.w}el.classList.toggle('hot',!!sg.hot);el.hidden=false;signKind=kind||'';signT=Date.now()+(ms||3000);if(sg.hot&&kind!=='lim'&&typeof sideOpen==='function'&&sideOpen())closeTabs()}
 window.__sign=()=>{const el=$('sign');return el&&!el.hidden?el.querySelector('b').textContent:''};
@@ -3996,6 +4078,10 @@ rgShow();setInterval(rgShow,30000);
     if(kind==='adas'){
       if(/Freno a mano/i.test(text))return ['hb','Attenzione, hai il freno a mano tirato!',3,30000];
       if(/Porta aperta/i.test(text)){const o=text.replace(/^Porta aperta:\s*/,'').split(/,\s*/).map(x=>PORTE[x]||x);return ['door',(o.length>1?'Attenzione, '+o.slice(0,-1).join(', ')+' e '+o[o.length-1]+' sono aperti':'Attenzione, '+o[0]+(/bagagliaio|cofano/.test(o[0])?' è aperto':' è aperta'))+'.',3,30000]}
+      if(/Semaforo verde/i.test(text))return ['tlg',pick(['Verde, puoi partire.','Il semaforo è verde.']),1,15000];
+      if(/Semaforo rosso/i.test(text))return ['tlr','Attenzione, semaforo rosso davanti.',2,12000];
+      if(/Stop in arrivo/i.test(text))return ['stp','Attenzione, stop in arrivo.',2,15000];
+      if(/Stanchezza/i.test(text)){const n=nm();return ['tired',(n?n+', ':'')+'stai ondeggiando nella corsia. Fermati a fare una pausa.',2,20*60000]}
       if(/Pedone/i.test(text))return ['ped',pick(['Attenzione, pedone!','Occhio al pedone!']),3,8000];
       if(/ripartit/i.test(text))return ['go',pick(['Si riparte, l\'auto davanti è partita.','Puoi andare, quella davanti è ripartita.']),1,30000];
       if(/vicino|frena|distanza/i.test(text))return ['coll',pick(['Attenzione, frena!','Frena, l\'auto davanti è vicina!']),3,8000];

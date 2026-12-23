@@ -1475,7 +1475,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.12.3';
+var PAGE_VER='4.12.4';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -2346,7 +2346,12 @@ async function detect(){
   dets=dedupeDets(all,iou);
   // riquadri più fermi: si fondono con quelli di prima dello stesso oggetto
   dets=dets.map(d=>{const p=prevDets.find(x=>x.class===d.class&&iou(x.bbox,d.bbox)>.3);return p?{class:d.class,score:d.score,bbox:d.bbox.map((v,i)=>p.bbox[i]*.55+v*.45)}:d});
-  try{rolesTick(Date.now(),prevDets,iou)}catch(e){}prevDets=dets;
+  try{rolesTick(Date.now(),prevDets,iou)}catch(e){}
+  /* v4.12.3: se per un'analisi (o due) il rilevatore non vede più il veicolo davanti, il riquadro resta dov'era per un po' invece di sparire: prima un solo buco azzerava la storia e il riquadro tornava dopo 2-3 analisi */
+  {const tn=Date.now(),hold=Math.max(900,Math.min(2000,detMs*5)),seenT=new Set(dets.map(d=>d.tid));
+    for(const p of prevDets){if(!p.tid||seenT.has(p.tid)||p.class==='person'||!(p.role==='path'||p.role==='cut'))continue;
+      const lost=p.lost||tn;if(tn-lost>hold)continue;dets.push(Object.assign({},p,{lost,coast:1,score:p.score*.97}))}}
+  prevDets=dets;
   detMs=detMs*.7+(performance.now()-t0)*.3;detT=Date.now()+(model==='app'?90:every);busy=false;
   const vw=fw(),vh=fh(),now=Date.now();
   /* v4.9: il veicolo davanti è solo quello sulla traiettoria o che sta entrando in corsia (prima bastava il centro dentro un corridoio largo: un camper parcheggiato vicino diventava «il veicolo davanti») */

@@ -168,6 +168,7 @@ public class MainActivity extends Activity {
             }
         });
         if (b != null) web.restoreState(b); else web.loadUrl(URL);
+        initApkReceiver();
         // v15: se la copia salvata nell'app è stata aperta per un problema di rete passato, appena c'è internet si torna alla pagina online (controllo ogni 10 s)
         final android.os.Handler rh = new android.os.Handler(android.os.Looper.getMainLooper());
         rh.postDelayed(new Runnable() { public void run() {
@@ -324,6 +325,23 @@ public class MainActivity extends Activity {
 
 
     static java.io.File backupFile() { return new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "passat-backup.json"); }
+    long apkDlId = -1;
+    void initApkReceiver() {
+        try {
+            registerReceiver(new android.content.BroadcastReceiver() {
+                @Override public void onReceive(android.content.Context c, Intent i) {
+                    long id = i.getLongExtra(android.app.DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+                    if (id < 0 || id != apkDlId) return;
+                    try {
+                        android.app.DownloadManager dm = (android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                        Uri u = dm.getUriForDownloadedFile(id); if (u == null) return;
+                        Intent in = new Intent(Intent.ACTION_VIEW); in.setDataAndType(u, "application/vnd.android.package-archive");
+                        in.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(in);
+                    } catch (Throwable t) { }
+                }
+            }, new android.content.IntentFilter(android.app.DownloadManager.ACTION_DOWNLOAD_COMPLETE));
+        } catch (Throwable t) { }
+    }
     boolean online() {
         try { android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE); android.net.NetworkInfo n = cm.getActiveNetworkInfo(); return n != null && n.isConnected(); } catch (Exception e) { return true; }
     }
@@ -392,6 +410,19 @@ public class MainActivity extends Activity {
             return ok[0];
         }
         @JavascriptInterface public String version() { return "15"; }
+        /* v15: scarica la nuova versione dell'app (solo da GitHub) e, a download finito, apre l'installazione */
+        @JavascriptInterface public boolean downloadApk(String url) {
+            try {
+                if (url == null || !url.startsWith("https://github.com/formazionespecialolympics-prog/")) return false;
+                android.app.DownloadManager dm = (android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                java.io.File old = new java.io.File(getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS), "passat-dashboard-nuovo.apk"); if (old.exists()) old.delete();
+                android.app.DownloadManager.Request r = new android.app.DownloadManager.Request(Uri.parse(url));
+                r.setTitle("Passat B6: nuova versione"); r.setMimeType("application/vnd.android.package-archive");
+                r.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                r.setDestinationInExternalFilesDir(MainActivity.this, android.os.Environment.DIRECTORY_DOWNLOADS, "passat-dashboard-nuovo.apk");
+                apkDlId = dm.enqueue(r); return true;
+            } catch (Throwable t) { return false; }
+        }
         /* v15: copia dei dati della pagina (impostazioni, viaggi, rifornimenti...) in Download/passat-backup.json: sopravvive alla disinstallazione dell'app */
         @JavascriptInterface public boolean writeBackup(String json) {
             try {

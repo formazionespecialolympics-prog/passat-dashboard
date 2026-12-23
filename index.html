@@ -2470,7 +2470,7 @@ function bkTick(){try{if(!(window.PassatApp&&PassatApp.writeBackup))return;const
   if(PassatApp.writeBackup(s)){BK.last=core;BK.t=Date.now();BK.msg='ok'}else BK.msg='non riuscito (permesso memoria?)'}catch(e){BK.msg='errore '+e}}
 bkAuto();setTimeout(bkTick,20000);setInterval(bkTick,90000);window.addEventListener('pagehide',()=>{try{bkTick()}catch(e){}});
 (function(){const vb=$('voiceBox');if(!vb)return;
-  vb.insertAdjacentHTML('afterend','<div class="act" id="bkBox"><button type="button" id="bkSave">Salva i miei dati</button><button type="button" id="bkLoad">Ripristina i miei dati</button></div><p id="bkInfo" style="font-size:13px;opacity:.7;margin:0 0 8px"></p>');
+  vb.insertAdjacentHTML('afterend','<div class="act" id="bkBox"><button type="button" id="bkSave">Salva i miei dati</button><button type="button" id="bkLoad">Ripristina i miei dati</button><button type="button" id="apkBtn">Scarica nuovo APK</button></div><p id="bkInfo" style="font-size:13px;opacity:.7;margin:0 0 8px"></p>');
   document.body.insertAdjacentHTML('beforeend','<dialog id="bkDlg"><h2 id="bkT">I miei dati</h2><p id="bkP" style="font-size:14px"></p><textarea id="bkTa" rows="7" style="width:100%;font-size:12px"></textarea><p id="bkS" style="font-size:14px;min-height:20px"></p><div class="act"><button type="button" id="bkShare">Condividi il file</button><button type="button" id="bkApply">Ripristina da questo testo</button><button type="button" id="bkX">Chiudi</button></div></dialog>');
   const info=()=>{let t='';try{if(window.PassatApp&&PassatApp.backupState){const s=JSON.parse(PassatApp.backupState());t=s.esiste?('Copia automatica in Download/passat-backup.json: '+new Date(s.quando).toLocaleString('it-IT')+' ('+Math.round(s.byte/1024)+' KB)'+(BK.msg&&BK.msg!=='ok'?' · '+BK.msg:'')):(s.permesso?'Copia automatica: in arrivo entro 20 secondi.':'Copia automatica: manca il permesso memoria.')}else t='Copia automatica: serve l\'app aggiornata (15).'}catch(e){}$('bkInfo').textContent=t};
   $('openSet').addEventListener('click',()=>setTimeout(info,300));
@@ -2479,6 +2479,14 @@ bkAuto();setTimeout(bkTick,20000);setInterval(bkTick,90000);window.addEventListe
   $('bkLoad').addEventListener('click',()=>{$('bkT').textContent='Ripristina i miei dati';$('bkP').textContent='Incolla qui il testo del salvataggio che ti sei mandato, poi premi «Ripristina da questo testo». I dati attuali con lo stesso nome vengono sostituiti.';$('bkTa').value='';$('bkApply').hidden=false;$('bkShare').hidden=true;S('');dlg.showModal?dlg.showModal():dlg.setAttribute('open','')});
   $('bkShare').addEventListener('click',()=>{const t=$('bkTa').value;try{if(window.PassatApp&&PassatApp.share){PassatApp.share(t);S('Scegli dove mandarlo.')}else if(navigator.share){navigator.share({title:'Dati Passat',text:t}).catch(()=>{})}else{$('bkTa').select();S('Seleziona e copia il testo.')}}catch(e){S('Non riesco a condividere: copia il testo.')}});
   $('bkApply').addEventListener('click',()=>{const m=bkApply($('bkTa').value);S(m);if(/^Ripristinate/.test(m))setTimeout(()=>location.reload(),1200)});
+  /* scarica l'ultima versione dell'app dallo stesso indirizzo (release «app»): con l'app 15 la scarica e apre l'installazione, con la vecchia apre il browser dello stereo */
+  $('apkBtn').addEventListener('click',()=>{const u='https://github.com/formazionespecialolympics-prog/passat-dashboard/releases/download/app/passat-dashboard.apk';
+    $('bkT').textContent='Scarica nuovo APK';$('bkTa').value=u;$('bkApply').hidden=true;$('bkShare').hidden=true;
+    $('bkP').innerHTML='Prima salva i tuoi dati («Salva i miei dati»). Poi disinstalla la vecchia app (Impostazioni Android › App › Passat B6 › Disinstalla): la nuova ha una firma diversa e non si installa sopra. Infine scarica e installa. Se Android lo chiede, consenti l\'installazione da questa app.';
+    let ok=false;try{if(window.PassatApp&&PassatApp.downloadApk)ok=PassatApp.downloadApk(u)}catch(e){}
+    if(ok)S('Download avviato: guarda la notifica; a fine download si apre l\'installazione. NON toccare «Installa» prima di aver disinstallato la vecchia app.');
+    else{S('Questa app non sa scaricare da sola: apro il browser dello stereo. Se non si apre, scrivi l\'indirizzo qui sopra nel browser.');try{location.href=u}catch(e){}}
+    dlg.showModal?dlg.showModal():dlg.setAttribute('open','')});
   $('bkX').addEventListener('click',()=>{dlg.close?dlg.close():dlg.removeAttribute('open')});
 })();
 /* motore: gira sempre quando la camera è accesa, anche a schermata chiusa */

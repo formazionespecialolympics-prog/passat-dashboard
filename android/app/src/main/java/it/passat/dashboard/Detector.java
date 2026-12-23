@@ -99,9 +99,9 @@ public class Detector {
         float mean = ls / (float) ((px.length + 6) / 7); luma = mean;
         float g = mean < 90f ? Math.min(2.4f, 110f / Math.max(mean, 25f)) : 1f; gain = g;
         for (int p : px) {
-            int r = (p >> 16) & 0xFF, gg = (p >> 8) & 0xFF, b = p & 0xFF;
-            if (g > 1.01f) { r = Math.min(255, Math.round(r * g)); gg = Math.min(255, Math.round(gg * g)); b = Math.min(255, Math.round(b * g)); }
-            inBuf.put((byte) r); inBuf.put((byte) gg); inBuf.put((byte) b);
+            int cr = (p >> 16) & 0xFF, cg = (p >> 8) & 0xFF, cb = p & 0xFF;
+            if (g > 1.01f) { cr = Math.min(255, Math.round(cr * g)); cg = Math.min(255, Math.round(cg * g)); cb = Math.min(255, Math.round(cb * g)); }
+            inBuf.put((byte) cr); inBuf.put((byte) cg); inBuf.put((byte) cb);
         }
         inBuf.rewind();
         float[][][] loc = new float[1][10][4]; float[][] cls = new float[1][10]; float[][] scr = new float[1][10]; float[] num = new float[1];

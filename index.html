@@ -1689,7 +1689,7 @@ const ENGINES=[
  ['1.9 TDI 105 CV','diesel',5.9],['2.0 TDI 140 CV','diesel',6.5,[8.7,5.2,6.4]],['2.0 TDI 170 CV','diesel',6.7],
  ['1.6 FSI 115 CV','benzina',7.6],['1.4 TSI 122 CV','benzina',7.0],['2.0 FSI 150 CV','benzina',8.4],['1.8 TSI 160 CV','benzina',7.6]
 ];
-let car=Object.assign({eng:'2.0 TDI 140 CV',cons:6.5,tank:70,price:1.70,odo:226000},load('passat-car',{}));
+let car=Object.assign({eng:'2.0 TDI 140 CV',cons:6.5,tank:70,price:2.15,odo:226000},load('passat-car',{}));
 const fmtKm=x=>String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 const NL={auto:'Tema: auto',day:'Tema: scuro',night:'Tema: notte',sun:'Tema: Sole'};
 function applyLook(){_blue=null;$('snd').textContent=car.sound===false?'Suoni: no':'Suoni: sì';$('snd').classList.toggle('off',car.sound===false);document.body.classList.toggle('lite',!!(car.lite||perfLite));if(car.col)document.body.setAttribute('data-c',car.col);else document.body.removeAttribute('data-c');$('night').textContent=NL[car.night||'auto'];nightCheck(new Date())}
@@ -1749,7 +1749,7 @@ $('fillForm').addEventListener('submit',e=>{e.preventDefault();
   const f={t:Date.now(),l:num($('fL').value),eur:num($('fE').value)||0,odo:+$('fO').value||0,full:$('fFull').checked};
   if(!(f.l>0)){$('fL').focus();return}
   if(f.l>car.tank&&f.full){car.tank=Math.ceil(f.l)}
-  fuel.fills.push(f);fuel.fills=fuel.fills.slice(-30);
+  fuel.fills.push(f);fuel.fills=fuel.fills.slice(-30);if(f.full&&typeof obdCalFill==='function')obdCalFill();
   fuel.level=f.full?car.tank:Math.min(car.tank,(fuel.level==null?0:Math.max(0,fuel.level))+f.l);
   if(f.eur>0)car.price=+(f.eur/f.l).toFixed(3);
   if(f.odo>0)car.odo=f.odo;
@@ -3528,7 +3528,7 @@ function obdDtcs(raw,mode,can){const t=obdDtcRaw(raw,mode);if(!t)return [];const
   else if(t.length%2===1)k0=1;
   for(let k=k0;k+1<t.length;k+=2){const b1=parseInt(t[k],16),b2=parseInt(t[k+1],16);if(!b1&&!b2)continue;const c='PCBU'[b1>>6]+((b1>>4)&3)+(b1&15).toString(16).toUpperCase()+t[k+1];if(!out.includes(c))out.push(c)}return out}
 const obdDtcValid=(raw,mode)=>!!obdDtcRaw(raw,mode); // false = la centralina non ha risposto (timeout, occupata, NO DATA, errore)
-let obdSt=null,obdV={},obdTimer=0,obdOpen=false,obdTrip=load('passat-obd-trip',{l:0,km:0,t:0}),obdLastT=0,obdWarned={},obdIdle=null,obdConnTried=false;
+let obdSt=null,obdV={},obdTimer=0,obdOpen=false,obdTrip=load('passat-obd-trip',{l:0,km:0,t:0}),obdCal=load('passat-obd-cal',{l:0,km:0,k:1,n:0}),obdLastT=0,obdWarned={},obdIdle=null,obdConnTried=false;
 const hasObd=()=>!!(window.PassatApp&&PassatApp.obdState);
 function setH(el,h){if(el._h!==h){el._h=h;el.innerHTML=h}}
 function obdDecode(st){const R=st&&st.resp||{},now=st&&st.now||Date.now(),v={},g=(pid,max)=>{const x=R['01'+pid];if(!x||now-x.t>(max||5000))return null;return obdBytes(x.r,pid)};let b;
@@ -3553,8 +3553,14 @@ function obdDecode(st){const R=st&&st.resp||{},now=st&&st.now||Date.now(),v={},g
   if(b=g('2F',60000))v.fuelPct=Math.round(b[0]*100/255);
   if(b=g('01',60000)){v.mil=!!(b[0]&128);v.ndtc=b[0]&127}
   // gasolio: dalla centralina se lo dà (PID 5E), altrimenti dall'aria aspirata con il rapporto aria/gasolio stimato dal carico
-  if(v.lphEcu!=null)v.lph=v.lphEcu;else if(v.maf!=null){const L=(v.load==null?30:v.load)/100,afr=17+28*Math.pow(1-L,2);v.lph=(v.rpm===0?0:v.maf/afr*3600/832)}
+  if(v.lphEcu!=null)v.lph=v.lphEcu;else if(v.maf!=null){const L=(v.load==null?30:v.load)/100,afr=17+28*Math.pow(1-L,2);v.lphRaw=(v.rpm===0?0:v.maf/afr*3600/832);v.lph=v.lphRaw*(obdCal.k||1)}
   return v}
+/* v4.12.5: taratura del consumo stimato (debimetro) sui rifornimenti veri: a ogni pieno confronta i litri messi con quelli contati dall'OBD nello stesso tratto e corregge la stima, così gli € sono quelli spesi davvero */
+function obdCalFill(){try{const f=fuel.fills,full=f.map((x,i)=>x.full&&x.odo?i:-1).filter(i=>i>=0);
+  if(full.length>=2){const a=full[full.length-2],b=full[full.length-1],km=f[b].odo-f[a].odo;let l=0;for(let i=a+1;i<=b;i++)l+=f[i].l;
+    if(km>=50&&l>=5&&obdCal.l>=5&&obdCal.km>=km*.85&&obdCal.km<=km*1.15){const kn=Math.max(.5,Math.min(1.8,l/(obdCal.l/(obdCal.k||1)))); // litri veri / litri grezzi della stima
+      obdCal.k=obdCal.n?+((obdCal.k||1)*.4+kn*.6).toFixed(3):+kn.toFixed(3);obdCal.n=(obdCal.n||0)+1}}
+  obdCal.l=0;obdCal.km=0;store('passat-obd-cal',obdCal)}catch(e){}}
 function obdFresh(){return obdSt&&obdSt.state==='connesso'&&obdV.rpm!=null}
 function obdFuelRate(){return obdFresh()&&obdV.lph!=null?obdV.lph:null}
 const OG=[['cool','Acqua','°C',40,130,105],['rpm','Giri','giri/min',0,5000,4200],['load','Carico','%',0,100,null],['boost','Turbo','bar',0,2,1.7],['iat','Aria aspirata','°C',-10,80,60],['volt','Batteria','V',10,16,15]];
@@ -3595,7 +3601,7 @@ function obdRender(){const st=obdSt,v=obdV,on=obdFresh(),s=st?st.state:'spento';
     if(v.lph!=null){if(sp>3){const l=Math.min(40,v.lph/sp*100);$('ocI').textContent=n1(l);$('ocIU').textContent='l/100 km';$('ocIB').style.width=Math.min(100,l/20*100)+'%'}else{$('ocI').textContent=n1(v.lph);$('ocIU').textContent='l/h da fermo';$('ocIB').style.width='0'}}else{$('ocI').textContent='—'}
     const avg=obdTrip.km>.3?obdTrip.l/obdTrip.km*100:null;$('ocA').textContent=avg==null?'—':n1(avg);$('ocAB').style.width=avg==null?'0':Math.min(100,avg/20*100)+'%';
     $('ocL').textContent=n1(obdTrip.l,2);$('ocK').textContent=n1(obdTrip.km);$('ocE').textContent=n1(obdTrip.l*car.price,2)+' €';$('ocH').textContent=obdIdle==null?'—':n1(obdIdle,2);
-    $('ocNote').textContent=on?(v.lphEcu!=null?'Consumo letto dalla centralina.':'Consumo calcolato dall\'aria aspirata (debimetro) e dal carico: precisione indicativa del 10-15%.')+' Prezzo del gasolio '+n1(car.price,3)+' €/l (Impostazioni auto).':'Collega l\'adattatore OBD: il consumo reale arriva dalla centralina.';
+    $('ocNote').textContent=on?(v.lphEcu!=null?'Consumo letto dalla centralina.':'Consumo calcolato dall\'aria aspirata (debimetro) e dal carico'+(obdCal.n?', tarato sui tuoi rifornimenti (x'+n1(obdCal.k,2)+')':': per euro più veri registra un pieno ogni volta (Rifornimenti), così si tara da solo')+'.')+' Prezzo del gasolio '+n1(car.price,3)+' €/l (Impostazioni auto).':'Collega l\'adattatore OBD: il consumo reale arriva dalla centralina.';
     // diagnosi
     if(st){const mil=obdBytes(st.mil,'01');$('odMil').className='obmil'+(mil&&mil[0]&128?' on':'');$('odMil').textContent=mil?(mil[0]&128?'Spia motore ACCESA':'Spia motore spenta')+' · '+(mil[0]&127)+' errori memorizzati':'Spia motore: —';
       $('odRead').disabled=$('odClear').disabled=!on||st.busy;
@@ -3628,7 +3634,7 @@ try{turboDraw(false,{})}catch(e){}
 window.__obdFake=st=>{obdSt=st;obdV=obdDecode(st);obdRender();return obdV};
 function obdPoll(){if(!hasObd())return;try{obdSt=JSON.parse(PassatApp.obdState())}catch(e){return}
   obdV=obdDecode(obdSt);const now=Date.now(),dt=obdLastT?(now-obdLastT)/1000:0;obdLastT=now;
-  if(obdFresh()&&dt>0&&dt<5){const sp=obdV.kmh!=null?obdV.kmh:speed;if(obdV.lph!=null){obdTrip.l+=obdV.lph*dt/3600;if(sp<3&&obdV.rpm>0)obdIdle=obdIdle==null?obdV.lph:obdIdle*.9+obdV.lph*.1}obdTrip.km+=sp*dt/3600;if(now-(obdTrip.t||0)>15000){obdTrip.t=now;store('passat-obd-trip',obdTrip)}
+  if(obdFresh()&&dt>0&&dt<5){const sp=obdV.kmh!=null?obdV.kmh:speed;if(obdV.lph!=null){obdTrip.l+=obdV.lph*dt/3600;if(obdV.lphRaw!=null){obdCal.l+=obdV.lphRaw*dt/3600;obdCal.km+=(obdV.kmh!=null?obdV.kmh:speed)*dt/3600}if(sp<3&&obdV.rpm>0)obdIdle=obdIdle==null?obdV.lph:obdIdle*.9+obdV.lph*.1}obdTrip.km+=sp*dt/3600;if(now-(obdTrip.t||0)>15000){obdTrip.t=now;store('passat-obd-trip',obdTrip);store('passat-obd-cal',obdCal)}
     loadTrack(obdV);
     if(!obdV.mil&&!(obdV.cool>=108)&&!loadHiT)hideAlert('obd');
     const W=obdWarnings(obdV).filter(w=>w[0]==='bad');W.forEach(w=>{const k=w[1].slice(0,12);if(!obdWarned[k]||now-obdWarned[k]>10*60000){obdWarned[k]=now;if(!alertKind){showAlert('obd',w[1]);try{beep('warn')}catch(e){}}}})}

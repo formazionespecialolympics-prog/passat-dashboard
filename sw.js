@@ -1,6 +1,6 @@
 // Copia locale della dashboard: si apre anche senza rete; quando c'è rete prende sempre la versione nuova.
 // v3.3: anche TensorFlow.js e il modello dei veicoli restano salvati sullo stereo dopo il primo uso (funzionano senza internet).
-const C='passat-v4-12-0',M='passat-modelli-1',FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const C='passat-v4-12-1',M='passat-modelli-1',FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const MOD=/^https:\/\/(cdn\.jsdelivr\.net\/npm\/@tensorflow|storage\.googleapis\.com\/tfjs-models|tfhub\.dev|www\.kaggle\.com\/models)/;
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==C&&n!==M).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));

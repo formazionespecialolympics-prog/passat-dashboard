@@ -168,10 +168,17 @@ public class MainActivity extends Activity {
             }
         });
         if (b != null) web.restoreState(b); else web.loadUrl(URL);
+        initApkReceiver();
+        // v15: se la copia salvata nell'app è stata aperta per un problema di rete passato, appena c'è internet si torna alla pagina online (controllo ogni 10 s)
+        final android.os.Handler rh = new android.os.Handler(android.os.Looper.getMainLooper());
+        rh.postDelayed(new Runnable() { public void run() {
+            try { if (offlineShown && online()) { offlineShown = false; web.loadUrl(URL); } } catch (Throwable t) { }
+            rh.postDelayed(this, 10000);
+        } }, 10000);
         // aperta perché è stata collegata la webcam: la pagina accende la telecamera
         if (getIntent() != null && "android.hardware.usb.action.USB_DEVICE_ATTACHED".equals(getIntent().getAction())) usbAttached = true;
         if (has(Manifest.permission.ACCESS_FINE_LOCATION) && has(Manifest.permission.CAMERA)) startGps();
-        else ask(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.CAMERA, Manifest.permission.READ_EXTERNAL_STORAGE}, 0);
+        else ask(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.CAMERA, Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, 0);
     }
 
     boolean handle(String url) {
@@ -317,6 +324,24 @@ public class MainActivity extends Activity {
     }
 
 
+    static java.io.File backupFile() { return new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "passat-backup.json"); }
+    long apkDlId = -1;
+    void initApkReceiver() {
+        try {
+            registerReceiver(new android.content.BroadcastReceiver() {
+                @Override public void onReceive(android.content.Context c, Intent i) {
+                    long id = i.getLongExtra(android.app.DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+                    if (id < 0 || id != apkDlId) return;
+                    try {
+                        android.app.DownloadManager dm = (android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                        Uri u = dm.getUriForDownloadedFile(id); if (u == null) return;
+                        Intent in = new Intent(Intent.ACTION_VIEW); in.setDataAndType(u, "application/vnd.android.package-archive");
+                        in.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(in);
+                    } catch (Throwable t) { }
+                }
+            }, new android.content.IntentFilter(android.app.DownloadManager.ACTION_DOWNLOAD_COMPLETE));
+        } catch (Throwable t) { }
+    }
     boolean online() {
         try { android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE); android.net.NetworkInfo n = cm.getActiveNetworkInfo(); return n != null && n.isConnected(); } catch (Exception e) { return true; }
     }
@@ -384,7 +409,44 @@ public class MainActivity extends Activity {
             if (!ok[0]) { Intent q = new Intent(Intent.ACTION_MAIN); q.setPackage(pkg); ok[0] = !getPackageManager().queryIntentActivities(q, 0).isEmpty(); }
             return ok[0];
         }
-        @JavascriptInterface public String version() { return "14"; }
+        @JavascriptInterface public String version() { return "15"; }
+        /* v15: scarica la nuova versione dell'app (solo da GitHub) e, a download finito, apre l'installazione */
+        @JavascriptInterface public boolean downloadApk(String url) {
+            try {
+                if (url == null || !url.startsWith("https://github.com/formazionespecialolympics-prog/")) return false;
+                android.app.DownloadManager dm = (android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                java.io.File old = new java.io.File(getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS), "passat-dashboard-nuovo.apk"); if (old.exists()) old.delete();
+                android.app.DownloadManager.Request r = new android.app.DownloadManager.Request(Uri.parse(url));
+                r.setTitle("Passat B6: nuova versione"); r.setMimeType("application/vnd.android.package-archive");
+                r.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                r.setDestinationInExternalFilesDir(MainActivity.this, android.os.Environment.DIRECTORY_DOWNLOADS, "passat-dashboard-nuovo.apk");
+                apkDlId = dm.enqueue(r); return true;
+            } catch (Throwable t) { return false; }
+        }
+        /* v15: copia dei dati della pagina (impostazioni, viaggi, rifornimenti...) in Download/passat-backup.json: sopravvive alla disinstallazione dell'app */
+        @JavascriptInterface public boolean writeBackup(String json) {
+            try {
+                java.io.File f = backupFile(), d = f.getParentFile(); d.mkdirs();
+                java.io.File t = new java.io.File(d, "passat-backup.json.tmp");
+                java.io.FileOutputStream o = new java.io.FileOutputStream(t); o.write(json.getBytes("UTF-8")); o.flush(); o.close();
+                if (f.exists()) f.delete();
+                return t.renameTo(f);
+            } catch (Throwable e) { return false; }
+        }
+        @JavascriptInterface public String readBackup() {
+            try {
+                java.io.File f = backupFile(); if (!f.exists() || f.length() > (8 << 20)) return "";
+                java.io.FileInputStream in = new java.io.FileInputStream(f); byte[] b = DvrCam.readAll(in, 8 << 20); in.close();
+                return new String(b, "UTF-8");
+            } catch (Throwable e) { return ""; }
+        }
+        @JavascriptInterface public String backupState() {
+            try {
+                JSONObject o = new JSONObject(); java.io.File f = backupFile();
+                o.put("permesso", has(Manifest.permission.WRITE_EXTERNAL_STORAGE)); o.put("esiste", f.exists()); o.put("byte", f.length()); o.put("quando", f.lastModified());
+                return o.toString();
+            } catch (Throwable e) { return "{}"; }
+        }
         @JavascriptInterface public boolean speak(String t, float vol) { return VoiceOut.speak(MainActivity.this, t, vol); }
         @JavascriptInterface public String voiceState() { VoiceOut.init(MainActivity.this); return VoiceOut.stateJson(); }
         @JavascriptInterface public String voices() { return VoiceOut.voices(MainActivity.this); }
@@ -522,7 +584,7 @@ public class MainActivity extends Activity {
         // v12: se una finestra dei permessi si è persa (posizione, camera, memoria), la si richiede ancora (al massimo 3 volte)
         if (!asking && permTries < 3 && Build.VERSION.SDK_INT >= 23 && (!has(Manifest.permission.ACCESS_FINE_LOCATION) || !has(Manifest.permission.CAMERA) || !has(Manifest.permission.READ_EXTERNAL_STORAGE))) {
             permTries++;
-            web_post(new Runnable() { public void run() { if (!asking && resumed) ask(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.CAMERA, Manifest.permission.READ_EXTERNAL_STORAGE}, 0); } }, 1500);
+            web_post(new Runnable() { public void run() { if (!asking && resumed) ask(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.CAMERA, Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, 0); } }, 1500);
         }
     }
     @Override protected void onPause() { resumed = false; fg = false; web.onPause(); super.onPause(); }

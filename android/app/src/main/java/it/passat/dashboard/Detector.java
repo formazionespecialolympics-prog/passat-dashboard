@@ -22,14 +22,15 @@ import java.util.Map;
  * TensorFlow.js e resta fluida. Due passate alternate come prima: immagine intera e riquadro verso il punto di fuga.
  */
 public class Detector {
-    static final String[] LAB = {"person", "bicycle", "car", "motorcycle", null, "bus", null, "truck"};
+    // indici dell'uscita del modello (riga della labelmap meno 1): 9 = semaforo, 12 = stop
+    static final String[] LAB = {"person", "bicycle", "car", "motorcycle", null, "bus", null, "truck", null, "traffic light", null, null, "stop sign"};
     static final int IN = 300;
     final Context ctx; final DvrCam dvr;
     org.tensorflow.lite.Interpreter tfl; String err = "";
     volatile long lastAsk = 0; Thread th;
     volatile float cx = .5f, cy = .5f;
     volatile JSONArray full = new JSONArray(), crop = new JSONArray();
-    volatile long fullAt = 0, cropAt = 0; volatile int ms = 0, runs = 0, srcW = 0, srcH = 0;
+    volatile long fullAt = 0, cropAt = 0; volatile int ms = 0, runs = 0, srcW = 0, srcH = 0; volatile float gain = 1f, luma = 0f;
     long lastSeq = -1; int pass = 0; volatile int seen = 0;
     ByteBuffer inBuf; int[] px = new int[IN * IN];
 
@@ -56,7 +57,7 @@ public class Detector {
         if (th == null || !th.isAlive()) { th = new Thread(new Runnable() { public void run() { loop(); } }, "det"); th.setPriority(Thread.NORM_PRIORITY - 1); th.start(); }
         try {
             JSONObject o = new JSONObject(); long now = System.currentTimeMillis();
-            o.put("ok", true); o.put("err", err); o.put("seen", seen); o.put("ms", ms); o.put("runs", runs); o.put("w", srcW); o.put("h", srcH);
+            o.put("ok", true); o.put("err", err); o.put("seen", seen); o.put("ms", ms); o.put("gain", Math.round(gain * 100) / 100.0); o.put("luma", Math.round(luma)); o.put("runs", runs); o.put("w", srcW); o.put("h", srcH);
             o.put("full", full); o.put("fullAge", fullAt == 0 ? 99999 : now - fullAt);
             o.put("crop", crop); o.put("cropAge", cropAt == 0 ? 99999 : now - cropAt);
             return o.toString();
@@ -93,15 +94,24 @@ public class Detector {
         Bitmap in = Bitmap.createScaledBitmap(src, IN, IN, true);
         in.getPixels(px, 0, IN, 0, 0, IN, IN);
         inBuf.rewind();
-        for (int p : px) { inBuf.put((byte) ((p >> 16) & 0xFF)); inBuf.put((byte) ((p >> 8) & 0xFF)); inBuf.put((byte) (p & 0xFF)); }
+        // di notte (immagine scura) si schiarisce: l'infrarosso e le luci lasciano le auto quasi nere
+        long ls = 0; for (int p = 0; p < px.length; p += 7) ls += (((px[p] >> 16) & 0xFF) * 3 + ((px[p] >> 8) & 0xFF) * 6 + (px[p] & 0xFF)) / 10;
+        float mean = ls / (float) ((px.length + 6) / 7); luma = mean;
+        float g = mean < 90f ? Math.min(2.4f, 110f / Math.max(mean, 25f)) : 1f; gain = g;
+        for (int p : px) {
+            int cr = (p >> 16) & 0xFF, cg = (p >> 8) & 0xFF, cb = p & 0xFF;
+            if (g > 1.01f) { cr = Math.min(255, Math.round(cr * g)); cg = Math.min(255, Math.round(cg * g)); cb = Math.min(255, Math.round(cb * g)); }
+            inBuf.put((byte) cr); inBuf.put((byte) cg); inBuf.put((byte) cb);
+        }
         inBuf.rewind();
         float[][][] loc = new float[1][10][4]; float[][] cls = new float[1][10]; float[][] scr = new float[1][10]; float[] num = new float[1];
         Map<Integer, Object> out = new HashMap<Integer, Object>(); out.put(0, loc); out.put(1, cls); out.put(2, scr); out.put(3, num);
         tfl.runForMultipleInputsOutputs(new Object[]{inBuf}, out);
         JSONArray a = new JSONArray(); int n = Math.min(10, (int) num[0]);
-        float thr = isCrop ? .40f : .44f;
+        float thr0 = isCrop ? .40f : .44f;
         for (int i = 0; i < n; i++) {
-            int c = (int) cls[0][i]; if (c < 0 || c >= LAB.length || LAB[c] == null || scr[0][i] < thr) continue;
+            int c = (int) cls[0][i]; if (c < 0 || c >= LAB.length || LAB[c] == null) continue;
+            float thr = (c == 9 || c == 12) ? .35f : thr0; if (scr[0][i] < thr) continue;
             float y0 = loc[0][i][0], x0 = loc[0][i][1], y1 = loc[0][i][2], x1 = loc[0][i][3];
             float bx = (ox + x0 * rw) * sc, by = (oy + y0 * rh) * sc, bw = (x1 - x0) * rw * sc, bh = (y1 - y0) * rh * sc;
             if (bw < 4 || bh < 4) continue;

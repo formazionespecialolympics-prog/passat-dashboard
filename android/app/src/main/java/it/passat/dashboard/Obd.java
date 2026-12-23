@@ -97,7 +97,7 @@ public class Obd {
         th = null; link = null; state = "spento"; hint = ""; retryAt = 0;
     }
 
-    void readDtc() { wantDtc = true; }
+    void readDtc() { clearRes = ""; wantDtc = true; }
     void clearDtc() { wantClear = true; }
 
     String stateJson() {
@@ -261,11 +261,11 @@ public class Obd {
                 int n = 0, miss = 0, empty = 0;
                 while (alive(g)) {
                     if (wantClear) {
-                        String c = q("04", 6000); clearRes = c.contains("44") ? "ok" : c; L("04 → " + c.replace("\n", " "));
+                        String c = q("04", 6000); clearRes = (!c.contains("7F") && java.util.regex.Pattern.compile("(^|[\\s:])44($|\\s)").matcher(c).find()) ? "ok" : (c.isEmpty() ? "nessuna risposta" : c); L("04 → " + c.replace("\n", " "));
                         wantClear = false; wantDtc = true;
                     }
                     if (wantDtc) {
-                        mil = q("0101", 3000); dtc = q("03", 6000); dtcPend = q("07", 6000); dtcAt = System.currentTimeMillis();
+                        mil = q("0101", 3000); dtc = q("03", 5000); dtcPend = q("07", 3000); dtcAt = System.currentTimeMillis();
                         L("03 → " + dtc.replace("\n", " ")); wantDtc = false;
                     }
                     for (String c : fast) if (has(c)) {

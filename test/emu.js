@@ -179,7 +179,7 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
   ok('tasto schermo intero tolto nell\'app (parte già a schermo intero)', await js("return document.getElementById('fs').hidden&&!document.getElementById('fs').offsetWidth"), '');
   const hdr = await js("const ids=['.brand>b','#hodo','#ver','#time','#wx','#snd','#night'];const B=ids.map(q=>{const e=document.querySelector(q);if(!e||!e.offsetWidth)return null;const r=e.getBoundingClientRect();return [q,r.left,r.right,r.top,r.bottom,e.scrollWidth>e.clientWidth+1]}).filter(Boolean);const bad=[];for(let i=0;i<B.length;i++){if(B[i][5])bad.push(B[i][0]+' tagliato');for(let j=i+1;j<B.length;j++){const a=B[i],b=B[j];if(a[1]<b[2]-1&&b[1]<a[2]-1&&a[3]<b[4]-1&&b[3]<a[4]-1)bad.push(a[0]+' sopra '+b[0])}}return document.getElementById('hodo').textContent+' · '+(bad.join(', ')||'nessuna sovrapposizione')");
   ok('barra in alto: km totali (6 cifre) leggibili e senza sovrapposizioni', /^\d{3}\.\d{3} · nessuna/.test(hdr), hdr);
-  ok('versione mostrata', /v\d.*app 14/.test(await text('#ver')), await text('#ver'));
+  ok('versione mostrata', /v\d.*app 15/.test(await text('#ver')), await text('#ver'));
   // app 12: impostazione avvio automatico presente
   await click('#openSet'); await sleep(800); shot('13-impostazioni-avvio');
   ok('impostazione avvio automatico', await js("return !document.getElementById('autoBox').hidden&&document.getElementById('sAuto').checked"), await text('#autoNote'));

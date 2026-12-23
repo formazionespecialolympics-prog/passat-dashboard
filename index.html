@@ -1475,7 +1475,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.12.0';
+var PAGE_VER='4.12.1';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -2054,6 +2054,7 @@ async function startReal(id,pick){
 async function buildReport(){
   const L=[];const add=(t,v)=>{L.push('== '+t+' ==');L.push(typeof v==='string'?v:JSON.stringify(v,null,1));L.push('')};
   add('Versione','pagina '+PAGE_VER+(window.PassatApp&&PassatApp.version?' · app '+PassatApp.version():' · senza app'));
+  try{const n=window.__nat&&__nat();add('Riconoscimento veicoli',(typeof model!=='undefined'&&model==='app'?'dell\'app (TensorFlow Lite)':'della pagina (TensorFlow.js)')+(n&&n.ms!=null?'\nms per immagine: '+n.ms+' · immagini analizzate: '+n.runs+' · luminosità '+(n.luma!=null?n.luma:'?')+' · schiarita x'+(n.gain||1):'')+'\nsemafori/stop visti negli ultimi 1,2 s: '+xDets.filter(d=>Date.now()-d.t<1200).length)}catch(e){}
   add('Data',new Date().toString());
   add('Browser',navigator.userAgent+'\nschermo '+innerWidth+'×'+innerHeight+' css · dpr '+devicePixelRatio+' · '+location.href);
   if(window.PassatApp&&PassatApp.info){try{add('App',JSON.parse(PassatApp.info()))}catch(e){add('App','errore '+e)}}
@@ -2079,7 +2080,8 @@ async function showDiag(){
     const g=$('dvrGrant');if(g)g.onclick=()=>{try{PassatApp.dvrGrant()}catch(e){}}}
   $('diagDev').querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>{start(b.dataset.id,true)});
   const tr=stream&&stream.getVideoTracks()[0];
-  $('diagTxt').textContent=['Browser: '+navigator.userAgent,'Indirizzo: '+location.protocol+'//'+location.host+location.pathname,'Stato: '+camState+(tr?' · '+tr.label+' '+video.videoWidth+'×'+video.videoHeight:''),'Telecamere trovate: '+devs.length,'',...camLog].join('\n');
+  let detTxt='';try{const n=window.__nat&&__nat();if(n&&n.ok)detTxt='Riconoscimento app: '+n.ms+' ms per immagine ('+n.runs+' analizzate, luminosità '+n.luma+', schiarita x'+n.gain+')';else detTxt='Riconoscimento: '+(typeof model!=='undefined'&&model?'pagina (TensorFlow.js)':'non attivo')}catch(e){}
+  $('diagTxt').textContent=[detTxt,'Browser: '+navigator.userAgent,'Indirizzo: '+location.protocol+'//'+location.host+location.pathname,'Stato: '+camState+(tr?' · '+tr.label+' '+video.videoWidth+'×'+video.videoHeight:''),'Telecamere trovate: '+devs.length,'',...camLog].join('\n');
 }
 function stopStream(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}camState='spenta'}
 function closeView(){open=false;placeVideo(null);cancelAnimationFrame(raf);cam.classList.remove('on');document.body.classList.remove('camon');if(!autoOn)stopStream()}
@@ -2449,6 +2451,36 @@ function fatTick(now){const W=(window.__FATW||FATR.win);if(now<FATR.next)return;
 function visTick(now){
   if(now>SGR.t&&stream&&speed>=20&&!demoOn&&adasVeh!==undefined){SGR.t=now+Math.max(car.lite||perfLite?800:350,(SGR.ms||0)*8);const t0=performance.now();try{sgScan(now)}catch(e){SGR.err=String(e)}SGR.ms=(SGR.ms||0)*.8+(performance.now()-t0)*.2}
   tlTick(now);fatSample(now);fatTick(now)}
+/* ===== v4.12.1: salvataggio dei dati (impostazioni, viaggi, rifornimenti, registro km...) ===== */
+/* Copia automatica in Download/passat-backup.json (serve l'app 15): sopravvive alla disinstallazione e si ripristina da sola al primo avvio.
+   «Salva/Ripristina i miei dati» in Impostazioni auto: funziona anche col vecchio APK (condividi il file o copia il testo). */
+var BK={last:'',t:0,msg:''};
+function bkSnap(){const d={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i),v=localStorage.getItem(k);if(v!=null&&v.length<400000&&!/^(w-|passat-bk-)/.test(k))d[k]=v}}catch(e){}return JSON.stringify({v:1,ver:PAGE_VER,t:Date.now(),d})}
+function bkApply(txt){let o;try{o=JSON.parse(txt)}catch(e){return 'Il testo non è un salvataggio valido.'}
+  if(!o||!o.d||typeof o.d!=='object')return 'Il testo non è un salvataggio valido.';let n=0;
+  for(const k in o.d){if(typeof o.d[k]==='string'){try{localStorage.setItem(k,o.d[k]);n++}catch(e){}}}
+  try{localStorage.setItem('passat-bk-seen','1')}catch(e){}return n?('Ripristinate '+n+' voci. Riavvio la pagina…'):'Nel salvataggio non ci sono dati.'}
+function bkAuto(){ // al primo avvio con l'app 15: se c'è una copia in Download e la pagina è vuota, si ripristina
+  try{if(!(window.PassatApp&&PassatApp.readBackup))return;if(localStorage.getItem('passat-bk-seen'))return;
+    localStorage.setItem('passat-bk-seen','1');const t=PassatApp.readBackup();if(!t)return;
+    let o;try{o=JSON.parse(t)}catch(e){return}if(!o||!o.d||Object.keys(o.d).length<3)return;
+    const mine=Object.keys(JSON.parse(bkSnap()).d).filter(k=>/^passat-/.test(k)).length;if(mine>3)return; // la pagina ha già dei dati propri
+    bkApply(t);location.reload()}catch(e){}}
+function bkTick(){try{if(!(window.PassatApp&&PassatApp.writeBackup))return;const s=bkSnap(),core=s.replace(/"t":\d+/,'');if(core===BK.last)return;
+  if(PassatApp.writeBackup(s)){BK.last=core;BK.t=Date.now();BK.msg='ok'}else BK.msg='non riuscito (permesso memoria?)'}catch(e){BK.msg='errore '+e}}
+bkAuto();setTimeout(bkTick,20000);setInterval(bkTick,90000);window.addEventListener('pagehide',()=>{try{bkTick()}catch(e){}});
+(function(){const vb=$('voiceBox');if(!vb)return;
+  vb.insertAdjacentHTML('afterend','<div class="act" id="bkBox"><button type="button" id="bkSave">Salva i miei dati</button><button type="button" id="bkLoad">Ripristina i miei dati</button></div><p id="bkInfo" style="font-size:13px;opacity:.7;margin:0 0 8px"></p>');
+  document.body.insertAdjacentHTML('beforeend','<dialog id="bkDlg"><h2 id="bkT">I miei dati</h2><p id="bkP" style="font-size:14px"></p><textarea id="bkTa" rows="7" style="width:100%;font-size:12px"></textarea><p id="bkS" style="font-size:14px;min-height:20px"></p><div class="act"><button type="button" id="bkShare">Condividi il file</button><button type="button" id="bkApply">Ripristina da questo testo</button><button type="button" id="bkX">Chiudi</button></div></dialog>');
+  const info=()=>{let t='';try{if(window.PassatApp&&PassatApp.backupState){const s=JSON.parse(PassatApp.backupState());t=s.esiste?('Copia automatica in Download/passat-backup.json: '+new Date(s.quando).toLocaleString('it-IT')+' ('+Math.round(s.byte/1024)+' KB)'+(BK.msg&&BK.msg!=='ok'?' · '+BK.msg:'')):(s.permesso?'Copia automatica: in arrivo entro 20 secondi.':'Copia automatica: manca il permesso memoria.')}else t='Copia automatica: serve l\'app aggiornata (15).'}catch(e){}$('bkInfo').textContent=t};
+  $('openSet').addEventListener('click',()=>setTimeout(info,300));
+  const dlg=$('bkDlg'),S=t=>{$('bkS').textContent=t};
+  $('bkSave').addEventListener('click',()=>{const s=bkSnap();$('bkT').textContent='Salva i miei dati';$('bkP').textContent='Premi «Condividi il file» e mandalo a te (WhatsApp, e-mail, Drive). In alternativa seleziona tutto il testo qui sotto e copialo.';$('bkTa').value=s;$('bkApply').hidden=true;$('bkShare').hidden=false;S(JSON.parse(s).d?Object.keys(JSON.parse(s).d).length+' voci · '+Math.round(s.length/1024)+' KB':'');dlg.showModal?dlg.showModal():dlg.setAttribute('open','')});
+  $('bkLoad').addEventListener('click',()=>{$('bkT').textContent='Ripristina i miei dati';$('bkP').textContent='Incolla qui il testo del salvataggio che ti sei mandato, poi premi «Ripristina da questo testo». I dati attuali con lo stesso nome vengono sostituiti.';$('bkTa').value='';$('bkApply').hidden=false;$('bkShare').hidden=true;S('');dlg.showModal?dlg.showModal():dlg.setAttribute('open','')});
+  $('bkShare').addEventListener('click',()=>{const t=$('bkTa').value;try{if(window.PassatApp&&PassatApp.share){PassatApp.share(t);S('Scegli dove mandarlo.')}else if(navigator.share){navigator.share({title:'Dati Passat',text:t}).catch(()=>{})}else{$('bkTa').select();S('Seleziona e copia il testo.')}}catch(e){S('Non riesco a condividere: copia il testo.')}});
+  $('bkApply').addEventListener('click',()=>{const m=bkApply($('bkTa').value);S(m);if(/^Ripristinate/.test(m))setTimeout(()=>location.reload(),1200)});
+  $('bkX').addEventListener('click',()=>{dlg.close?dlg.close():dlg.removeAttribute('open')});
+})();
 /* motore: gira sempre quando la camera è accesa, anche a schermata chiusa */
 let laneT=0;
 setInterval(()=>{

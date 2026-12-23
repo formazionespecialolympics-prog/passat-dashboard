@@ -24,7 +24,11 @@ jobs:
       - name: Compila APK
         working-directory: android
         run: gradle --no-daemon assembleDebug
+      - name: APK come file della prova (non pubblicato)
+        uses: actions/upload-artifact@v4
+        with: { name: apk-prova, path: android/app/build/outputs/apk/debug/app-debug.apk }
       - name: Pubblica nella release "app"
+        if: github.ref == 'refs/heads/main'
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk passat-dashboard.apk

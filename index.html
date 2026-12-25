@@ -2533,7 +2533,8 @@ let laneT=0;
 setInterval(()=>{
   if(!stream||video.readyState<2)return;
   const now=Date.now();
-  if(laneOn&&now>laneT){laneT=now+(car.lite||perfLite?160:90);lanes=laneDetect();
+  /* v4.13.1: l'intervallo delle linee segue il costo vero (lettura del fotogramma + calcolo): non occupa più di circa un sesto del tempo, così su uno stereo lento la pagina non resta indietro */
+  if(laneOn&&now>laneT){const lt0=performance.now();laneT=now+Math.min(260,Math.max(car.lite||perfLite?160:90,(window.__laneMs||0)*6));lanes=laneDetect();window.__laneMs=(window.__laneMs||0)*.8+(performance.now()-lt0)*.2;
     laneState(lanes);
     if(ldwCheck(lanes))warn(laneSt.off>0?'Stai uscendo a sinistra':'Stai uscendo a destra');
     if(autoCal&&now>autoCal.end)finishAutoCal()}

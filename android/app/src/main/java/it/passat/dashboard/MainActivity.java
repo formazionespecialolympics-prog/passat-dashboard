@@ -393,7 +393,7 @@ public class MainActivity extends Activity {
         // v12: anche la prima richiesta (a=-1) passa dal lettore in sottofondo, così le immagini arrivano in continuo (e al riconoscimento veicoli)
         byte[] j = stream ? dvr.next(after, after < 0 ? 1500 : 250, sq) : dvr.frame();
         java.util.Map<String, String> hd = new java.util.HashMap<String, String>();
-        hd.put("Cache-Control", "no-store"); hd.put("Access-Control-Allow-Origin", "*"); hd.put("X-Seq", String.valueOf(sq[0])); hd.put("Access-Control-Expose-Headers", "X-Seq");
+        hd.put("Cache-Control", "no-store"); hd.put("Access-Control-Allow-Origin", "*"); hd.put("X-Seq", String.valueOf(sq[0])); hd.put("X-Age", String.valueOf(dvr.latestAt == 0 ? -1 : System.currentTimeMillis() - dvr.latestAt)); hd.put("Access-Control-Expose-Headers", "X-Seq, X-Age");
         if (j != null && stream && sq[0] <= after) return new android.webkit.WebResourceResponse("text/plain", "utf-8", 204, "No Content", hd, new java.io.ByteArrayInputStream(new byte[0]));
         if (j == null) return new android.webkit.WebResourceResponse("text/plain", "utf-8", 404, "Not Found", hd, new java.io.ByteArrayInputStream(new byte[0]));
         return new android.webkit.WebResourceResponse("image/jpeg", null, 200, "OK", hd, new java.io.ByteArrayInputStream(j));
@@ -425,7 +425,7 @@ public class MainActivity extends Activity {
             if (!ok[0]) { Intent q = new Intent(Intent.ACTION_MAIN); q.setPackage(pkg); ok[0] = !getPackageManager().queryIntentActivities(q, 0).isEmpty(); }
             return ok[0];
         }
-        @JavascriptInterface public String version() { return "16"; }
+        @JavascriptInterface public String version() { return "17"; }
         /* v15: scarica la nuova versione dell'app (solo da GitHub) e, a download finito, apre l'installazione */
         @JavascriptInterface public boolean downloadApk(String url) {
             try {

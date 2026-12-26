@@ -1475,7 +1475,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.14.1';
+var PAGE_VER='4.14.2';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -2553,7 +2553,7 @@ bkAuto();setTimeout(bkTick,20000);setInterval(bkTick,90000);window.addEventListe
   $('bkShare').addEventListener('click',()=>{const t=$('bkTa').value;try{if(window.PassatApp&&PassatApp.share){PassatApp.share(t);S('Scegli dove mandarlo.')}else if(navigator.share){navigator.share({title:'Dati Passat',text:t}).catch(()=>{})}else{$('bkTa').select();S('Seleziona e copia il testo.')}}catch(e){S('Non riesco a condividere: copia il testo.')}});
   $('bkApply').addEventListener('click',()=>{const m=bkApply($('bkTa').value);S(m);if(/^Ripristinate/.test(m))setTimeout(()=>location.reload(),1200)});
   /* scarica l'ultima versione dell'app dallo stesso indirizzo (release «app»): con l'app 15 la scarica e apre l'installazione, con la vecchia apre il browser dello stereo */
-  $('apkBtn').addEventListener('click',()=>{const u='https://github.com/formazionespecialolympics-prog/passat-dashboard/releases/download/app/passat-dashboard.apk';
+  $('apkBtn').addEventListener('click',()=>{const u=window.apkVerUrl||'https://github.com/formazionespecialolympics-prog/passat-dashboard/releases/download/app/passat-dashboard.apk';
     $('bkT').textContent='Scarica nuovo APK';$('bkTa').value=u;$('bkApply').hidden=true;$('bkShare').hidden=true;
     $('bkP').innerHTML='Prima salva i tuoi dati («Salva i miei dati»). Poi disinstalla la vecchia app (Impostazioni Android › App › Passat B6 › Disinstalla): la nuova ha una firma diversa e non si installa sopra. Infine scarica e installa. Se Android lo chiede, consenti l\'installazione da questa app.';
     let ok=false;try{if(window.PassatApp&&PassatApp.downloadApk)ok=PassatApp.downloadApk(u)}catch(e){}
@@ -2564,7 +2564,7 @@ bkAuto();setTimeout(bkTick,20000);setInterval(bkTick,90000);window.addEventListe
   (function(){const ver=$('ver');if(!ver||!(window.PassatApp&&PassatApp.version))return;
     ver.insertAdjacentHTML('afterend','<button type="button" id="apkNew" hidden style="position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:60;padding:5px 16px;border-radius:999px;border:0;background:#e8590c;color:#fff;font-size:14px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.3)">Nuova app disponibile</button>');
     const chk=async()=>{try{const cur=parseInt(PassatApp.version())||0,j=await (await fetch('https://api.github.com/repos/formazionespecialolympics-prog/passat-dashboard/releases/tags/app')).json();
-      let mx=0;(j.assets||[]).forEach(a=>{const m=/-app(\d+)\.apk$/.exec(a.name);if(m)mx=Math.max(mx,+m[1])});$('apkNew').hidden=!(mx>cur)}catch(e){}};
+      let mx=0;(j.assets||[]).forEach(a=>{const m=/-app(\d+)\.apk$/.exec(a.name);if(m&&+m[1]>mx){mx=+m[1];window.apkVerUrl='https://github.com/formazionespecialolympics-prog/passat-dashboard/releases/download/app/'+a.name}});$('apkNew').hidden=!(mx>cur)}catch(e){}};
     $('apkNew').addEventListener('click',()=>$('apkBtn').click());setTimeout(chk,15000);setInterval(chk,6*3600000)})();
   $('bkX').addEventListener('click',()=>{dlg.close?dlg.close():dlg.removeAttribute('open')});
 })();

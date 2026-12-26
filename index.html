@@ -1475,7 +1475,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.14.2';
+var PAGE_VER='4.14.3';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -2079,6 +2079,7 @@ function delayTxt(){const n=window.__nat&&__nat(),dl=window.__dvrLag?__dvrLag():
   return ['webcam→app: lettura file '+(di.ms_lettura!=null?di.ms_lettura:'?')+' ms · una immagine nuova ogni '+(di.ms_tra_immagini_nuove!=null?di.ms_tra_immagini_nuove:'?')+' ms · file modificato '+(di.eta_file_ms!=null?di.eta_file_ms:'?')+' ms fa',
    'app→pagina: età all\'invio '+(dl.eta!=null?dl.eta:'?')+' ms · con decodifica '+(dl.lag!=null?dl.lag:'?')+' ms · immagini/s pagina '+dvrFps,
    'riconoscimento: '+(n&&n.ok?n.ms+' ms per analisi · immagine→risultato '+(n.lag!=null?n.lag:'?')+' ms':'non nativo'),
+   'linee della strada: '+Math.round(window.__laneMs||0)+' ms per analisi, una ogni '+Math.round(Math.min(260,Math.max(car.lite||perfLite?160:90,(window.__laneMs||0)*6)))+' ms · scena '+(perfLite?'leggera':'piena'),
    'età dell\'analisi usata (mediana ultimi 60 s): '+med('age')+' ms · oltre 700 ms (ignorata per FRENA/semafori): '+(recN?Math.round(staleN*100/recN):0)+'% del tempo'].join('\n')}
 async function buildReport(){
   const L=[];const add=(t,v)=>{L.push('== '+t+' ==');L.push(typeof v==='string'?v:JSON.stringify(v,null,1));L.push('')};
@@ -2832,7 +2833,7 @@ function roadFrame(ts){
   const blue=blueC();
   // curva: dalla simulazione o dalla rotazione GPS
   const trc=!demoOn&&speed<15?0:Math.max(-1,Math.min(1,turnRate/12)),target=demoCurv!=null?demoCurv:!demoOn&&speed<15?0:osmCurv!=null?osmCurv*.65+trc*.35:trc;
-  curv+=(target-curv)*Math.min(1,dt*2);
+  curv+=(target-curv)*Math.min(1,dt*5);/* v4.14.3: la curva della strada seguiva con ~0,5 s di ritardo (dt*2); ora ~0,2 s */
   const H0=16,H1=150,HW=150,y=t=>H0+(H1-H0)*t,xw=(lx,t)=>180+lx*HW*t+curv*(1-t)*(1-t)*170;
   // cielo
   X.setTransform(dpr,0,0,dpr,0,0);

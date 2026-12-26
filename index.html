@@ -1476,7 +1476,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.14.7';
+var PAGE_VER='4.15.0';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -2931,6 +2931,31 @@ function roadFrame(ts){
     if(sx){L2.setTransform(dpr,0,0,dpr,0,0);const gx=L2.createLinearGradient(sx<0?0:W,0,sx<0?W*.28:W*.72,0);gx.addColorStop(0,`rgba(255,43,28,${.35+.35*pulse})`);gx.addColorStop(1,'rgba(255,43,28,0)');L2.fillStyle=gx;L2.fillRect(0,0,W,H)}
   }
   if(!live){const wl=mix('#c9d2d8','#f4f6f8',dayK);strip(-1,.026,wl,dashL,0,false);strip(1,.026,wl,dashR,0,false)}else{strip(-1,.032,cl,dashL,0,true);strip(1,.032,cr,dashR,0,true)}
+  /* v4.15: rotonda in arrivo (da mappa e GPS): anello, isola, bracci d'uscita, linea di dare precedenza e distanza */
+  {const R0=rbNow();if(R0&&R0.e>=6){const tesR=document.body.classList.contains('tes'),dkR=document.body.classList.contains('dk'),X=tesR?LXC:RX;if(tesR)X.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy);const RR=R0.R,ep=R0.e,dc=ep+RR,M=.86,epd=8+ep*.42,PJ=(mf,ml)=>{mf=Math.max(2.5,epd+(mf-ep)*3.2);/* profondità allungata e avvicinata: con la prospettiva vera una rotonda a 70 m sarebbe una linea sottile */const t=K/(mf/M);return[xw(ml/1.75,t),y(t)]},rad=d=>d*Math.PI/180,
+    ringPt=(ph,r)=>{const a=rad(ph);return PJ(dc-r*Math.cos(a),-r*Math.sin(a))},
+    poly=(pts)=>{X.beginPath();pts.forEach((q,i)=>X[i?'lineTo':'moveTo'](q[0],q[1]));X.closePath()},
+    circ=(r,n)=>{const o=[];for(let i=0;i<n;i++)o.push(ringPt(i*360/n,r));return o};
+    const bl=dkR?'143,180,255':'62,106,225',asf=tesR?`rgba(${bl},${dkR?.3:.34})`:mix(mix('#242a31','#7d848b',dayK),'#2a3037',rain?.4:0),wl=tesR?`rgb(${bl})`:mix('#c9d2d8','#f4f6f8',dayK),isl=tesR?`rgba(${bl},.14)`:mix(mix('#0c1510','#4d6b45',dayK),'#dfe6ea',snow?.8:0),edgeC=tesR?`rgb(${bl})`:TL;
+    X.save();
+    // bracci d'uscita e incroci
+    (R0.arms||[]).forEach(b=>{const ph=b-R0.ent;if(Math.abs(((ph+540)%360)-180)<22)return;const a=rad(ph),co=Math.cos(a),si=Math.sin(a),
+      P=(r,sd)=>PJ(dc-r*co+sd*3.5*si,-r*si-sd*3.5*co);
+      poly([P(RR,-1),P(RR+55,-1),P(RR+55,1),P(RR,1)]);X.fillStyle=asf;X.fill()});
+    // anello (asfalto) e isola
+    const out=circ(RR+3.8,48),inn=circ(RR-3.8,48);poly(out);X.fillStyle=asf;X.fill();
+    poly(inn);X.fillStyle=isl;X.fill();
+    X.lineWidth=tesR?1.5:.9;X.strokeStyle=wl;poly(out);X.stroke();X.lineWidth=tesR?1.4:1.1;X.strokeStyle=edgeC;poly(inn);X.stroke();
+    // frecce di circolazione (antiorario)
+    for(const ph of [-50,-110,-170]){const a1=ringPt(ph,RR),a2=ringPt(ph-7,RR),dx=a2[0]-a1[0],dy=a2[1]-a1[1],l=Math.hypot(dx,dy)||1,s=Math.max(1.6,Math.min(7,l*.9)),ux=dx/l,uy=dy/l;X.fillStyle=wl;X.beginPath();X.moveTo(a1[0]+ux*s,a1[1]+uy*s);X.lineTo(a1[0]-ux*s*.5-uy*s*.7,a1[1]-uy*s*.5+ux*s*.7);X.lineTo(a1[0]-ux*s*.5+uy*s*.7,a1[1]-uy*s*.5-ux*s*.7);X.closePath();X.fill()}
+    // linea «dai la precedenza» al bordo, nella mia corsia
+    {const pts=[PJ(ep,-1),PJ(ep,1),PJ(ep+.9,1),PJ(ep+.9,-1)];poly(pts);X.fillStyle=wl;X.fill()}
+    // etichetta con cartello blu
+    {const c=PJ(dc,0),by=Math.max(24,Math.min(120,PJ(ep,0)[1]-26)),txt=Math.round(ep/5)*5+' m',w=80;
+      X.fillStyle='rgba(8,12,18,.86)';X.beginPath();X.roundRect(c[0]-w/2,by-9,w,18,9);X.fill();X.lineWidth=.8;X.strokeStyle=TL;X.stroke();
+      X.fillStyle='#1b6fe0';X.beginPath();X.arc(c[0]-w/2+9,by,6.2,0,7);X.fill();X.strokeStyle='#fff';X.lineWidth=1;X.beginPath();X.arc(c[0]-w/2+9,by,3,.4,5.4);X.stroke();X.fillStyle='#fff';X.beginPath();X.moveTo(c[0]-w/2+9+3.2,by-3.8);X.lineTo(c[0]-w/2+9+1,by-.8);X.lineTo(c[0]-w/2+9+5,by-.5);X.fill();
+      X.fillStyle='#fff';X.font='700 8.5px Inter,sans-serif';X.textAlign='left';X.textBaseline='middle';X.fillText('Rotonda '+txt,c[0]-w/2+19,by+.5)}
+    X.restore()}}
   // anelli radar intorno alla Passat
   if(live){const cx=180+carX,cy=128,rp=(ts/1600)%1;X.lineWidth=1.1;
    {const gg=X.createRadialGradient(cx,cy+6,4,cx,cy+6,110);const gcol=danger?'255,43,28':'46,230,214';gg.addColorStop(0,`rgba(${gcol},.28)`);gg.addColorStop(.5,`rgba(${gcol},.08)`);gg.addColorStop(1,`rgba(${gcol},0)`);X.save();X.translate(0,cy+6);X.scale(1,.22);X.translate(0,-(cy+6));X.fillStyle=gg;X.beginPath();X.arc(cx,cy+6,110,0,7);X.fill();X.restore()}
@@ -3137,6 +3162,7 @@ function demoStep(){
   let v=t<6?ease(0,90,0,6,t):t<19?90:t<26?ease(90,0,19,25,t):t<31?0:ease(0,40,31,38,t);
   setSpeed(v);
   setLimit(t<9?90:t<26?70:50);
+  window.__rbTest=t>=11&&t<18.5?{e:ease(170,12,11,18.5,t),R:16,ent:180,arms:[90,0,270]}:null;/* v4.15: rotonda nella simulazione */
   demoCurv=t<5?0:t<12?ease(0,.8,5,8,t)*(t>9?ease(1,0,9,12,t):1):t<19?0:t<24?Math.sin((t-19)/5*Math.PI)*-.6:0;
   const off=t<13?0:t<16?ease(0,.34,13,16,t):t<19?ease(.34,0,16,19,t):0;
   lanes=demoLanes(off);laneState(lanes);
@@ -3167,7 +3193,7 @@ function startDemo(){
 }
 function stopDemo(){
   if(!demoOn)return;clearInterval(demoTimer);demoOn=false;camState=demoSaved.camState;laneOn=demoSaved.laneOn;
-  lanes=null;dets=[];front=[];demoCurv=null;document.body.classList.remove('demo');setSpeed(0);setLimit(null);hideAlert('adas');warnEl.classList.remove('on');
+  window.__rbTest=null;lanes=null;dets=[];front=[];demoCurv=null;document.body.classList.remove('demo');setSpeed(0);setLimit(null);hideAlert('adas');warnEl.classList.remove('on');
 }
 $('demoBtn').addEventListener('click',startDemo);
 $('demoStop').addEventListener('click',e=>{e.stopPropagation();stopDemo()});
@@ -3216,6 +3242,30 @@ function osmAhead(p,hd){const G=roadGeom;if(!G||hd==null||Date.now()-G.at>60000)
   const fwd=bi<P.length-1?bearing(P[bi],P[bi+1]):null,dirF=fwd==null?-1:(Math.abs(((fwd-hd+540)%360)-180)<90?1:-1);let i=bi,acc=0,a=null,b=null;
   while(true){const j=i+dirF;if(j<0||j>=P.length)break;acc+=dist(P[i],P[j]);i=j;if(a==null&&acc>=.04)a=P[i];if(acc>=.11){b=P[i];break}}if(!b&&acc>.06)b=P[i];if(!b)return null;
   const br=bearing(a&&a!==b?a:P[bi],b);const ang=((br-hd+540)%360)-180;return Math.max(-1,Math.min(1,ang/40))}
+/* ---------- v4.15: rotonde in arrivo (OpenStreetMap + GPS) ---------- */
+var rbAt=null;
+/* da roadCache: rotonde (way con junction=roundabout, unite se condividono un nodo) con centro, raggio e direzione dei bracci che ne escono */
+function rbBuild(c){if(c._rb)return c._rb;const key=q=>q.lat.toFixed(6)+','+q.lon.toFixed(6),grp=[];
+  c.els.filter(e=>e.tags&&e.tags.junction==='roundabout'&&e.geometry&&e.geometry.length>2).forEach(w=>{const ks=w.geometry.map(key),g=grp.filter(x=>ks.some(k=>x.ks.has(k)));
+    if(g.length){const m=g[0];m.pts.push(...w.geometry);ks.forEach(k=>m.ks.add(k));for(let i=1;i<g.length;i++){m.pts.push(...g[i].pts);g[i].ks.forEach(k=>m.ks.add(k));grp.splice(grp.indexOf(g[i]),1)}}
+    else grp.push({ks:new Set(ks),pts:w.geometry.slice()})});
+  c._rb=grp.map(g=>{const n=g.pts.length,C={lat:g.pts.reduce((s,q)=>s+q.lat,0)/n,lon:g.pts.reduce((s,q)=>s+q.lon,0)/n},R=g.pts.reduce((s,q)=>s+dist(C,q)*1000,0)/n;
+    if(R<5||R>70)return null;const arms=[];
+    c.els.forEach(e=>{if(!e.geometry||(e.tags&&e.tags.junction==='roundabout'))return;const P=e.geometry;let bi=-1,bd=1e9;
+      for(let i=0;i<P.length;i++){const d=Math.abs(dist(C,P[i])*1000-R);if(d<bd){bd=d;bi=i}}
+      if(bi<0||bd>R*.5+10)return;let fi=bi;for(const j of [bi-1,bi+1])if(P[j]&&dist(C,P[j])>dist(C,P[fi]))fi=j;if(fi===bi)return;
+      const b=bearing(C,P[fi]);if(!arms.some(x=>Math.abs(((x-b+540)%360)-180)<20))arms.push(b)});
+    return{lat:C.lat,lon:C.lon,R,arms,pts:g.pts}}).filter(Boolean);return c._rb}
+/* rotonda davanti, sulla strada che sto percorrendo, entro 160 m */
+function rbAhead(p,hd){if(window.__rbTest)return window.__rbTest;const c=roadCache;if(!c||hd==null||!roadGeom||Date.now()-roadGeom.at>60000)return null;let best=null;
+  for(const r of rbBuild(c)){const d=dist(p,r)*1000,a=((bearing(p,r)-hd+540)%360)-180,e=d-r.R;if(Math.abs(a)>40||e<-2||e>160)continue;
+    let ei=-1,bd=1e9;const G=roadGeom.pts;for(let i=0;i<G.length;i++){const q=Math.abs(dist(r,G[i])*1000-r.R);if(q<bd&&dist(p,G[i])<d/1000+.002){bd=q;ei=i}}
+    if(ei<0||bd>14)continue;/* la mia strada deve arrivare alla rotonda */
+    let ent=bearing(r,G[ei]);{const o=G[ei+1]&&dist(r,G[ei+1])>dist(r,G[ei])?G[ei+1]:G[ei-1]&&dist(r,G[ei-1])>dist(r,G[ei])?G[ei-1]:null;if(o)ent=bearing(r,o)}
+    if(!best||e<best.e)best={e,R:r.R,ent,arms:r.arms}}
+  return best}
+/* distanza che scende tra una posizione GPS e l'altra */
+function rbNow(){if(window.__rbTest)return window.__rbTest;const r=rbAt;if(!r)return null;const e=r.e-speed/3.6*Math.min(3,(Date.now()-r.t)/1000);return e<6?null:{e,R:r.R,ent:r.ent,arms:r.arms}}
 function roadLanes(){if(demoOn)return{mine:2,opp:0,sh:true};return roadL||{mine:1,opp:1}}
 /* v3.1: icone meteo animate (SVG) */
 function wxKind(c){return c<=1?'sun':c===2?'part':c===3?'cloud':c<=48?'fog':(c>=71&&c<=77)||c===85||c===86?'snow':c>=95?'storm':'rain'}
@@ -3452,7 +3502,7 @@ function onPos(p){
   if(c.accuracy<50&&v<300)trip.max=Math.max(trip.max,v);
   prev=cur;last=cur;
   if(!demoOn&&carSpeed()==null)setSpeed(v);showTrip();store('passat-trip',trip);
-  osmCurv=v>8?osmAhead(cur,hd):null;
+  osmCurv=v>8?osmAhead(cur,hd):null;try{const rb=v>5?rbAhead(cur,hd):null;rbAt=rb?{e:rb.e,R:rb.R,ent:rb.ent,arms:rb.arms,t:Date.now()}:null}catch(e){rbAt=null}
   if(hd!=null&&v>8){if(prevHd!=null){let dd=((hd-prevHd+540)%360)-180;const dts=(p.timestamp-prevHdT)/1000;if(dts>0&&dts<5)turnRate=turnRate*.6+(dd/dts)*.4}prevHd=hd;prevHdT=p.timestamp}else turnRate*=.8;
   if(hd!=null&&v>3){
     // la rosa gira al contrario: la freccia indica sempre la direzione di marcia

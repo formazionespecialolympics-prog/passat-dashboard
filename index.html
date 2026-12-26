@@ -1475,7 +1475,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.13.0';
+var PAGE_VER='4.13.1';
 var perfLite=false,_blue=null,perfT=[];
 function blueC(){if(!_blue)_blue=getComputedStyle(document.body).getPropertyValue('--blue').trim()||'#4fb2ff';return _blue}
 function perfWatch(ts){ // se lo stereo non regge (meno di ~18 fotogrammi al secondo), riduce gli effetti da solo
@@ -2220,7 +2220,7 @@ function laneState(L){const bl=window.__blink&&window.__blink(),now=Date.now();
      (ritardo di telecamera ed elaborazione), così giallo/rosso e Passat nella scena partono quando sta succedendo, non dopo. */
   offH.push(L.off);if(offH.length>3)offH.shift();const o=offH.slice().sort((a,b)=>a-b)[offH.length>>1];
   offT.push([now,o]);while(offT.length>1&&now-offT[0][0]>700)offT.shift();
-  let lead=0;{const q=offT.find(x=>now-x[0]>=250);if(q){const vel=(o-q[1])/((now-q[0])/1000);lead=Math.max(-.1,Math.min(.1,vel*.2))}}
+  let lead=0;{const q=offT.find(x=>now-x[0]>=250);if(q){const vel=(o-q[1])/((now-q[0])/1000);lead=Math.abs(vel)>.12?Math.max(-.1,Math.min(.1,vel*.2)):0}}
   const oP=o+lead;
   const st=v=>v>.25?'cross':v>.18?'near':'ok',gate=speed>=45&&Math.abs(turnRate)<=6;
   let l=st(oP),r=st(-oP);
@@ -2301,7 +2301,7 @@ window.__fcw=()=>({bl:fcwBl.on,ld:fcwLd,ep:fcwEp.on});
 function redShare(d){try{const[x,y,w,h]=d.bbox;if(w<24||h<20)return null;const tw=Math.min(96,Math.round(w)),th=Math.max(8,Math.round(tw*h*.6/w));fcwBuf.width=tw;fcwBuf.height=th;fcwBX.drawImage(frame(),x,y+h*.3,w,h*.6,0,0,tw,th);
   const px=fcwBX.getImageData(0,0,tw,th).data;let n=0;for(let i=0;i<px.length;i+=4){const r=px[i],g=px[i+1],b=px[i+2];if(r>150&&r>g*1.7&&r>b*1.5)n++}return n/(tw*th)}catch(e){return null}}
 function fcwReset(){fcwRc=[];fcwBl={base:null,on:false,n:0};fcwLd=0}
-var lbk={t:0,on:false,said:0};window.__lbk=()=>lbk;
+window.__ftid=()=>frontDet&&frontDet.tid;var lbk={t:0,on:false,said:0};window.__lbk=()=>lbk;
 function fcwTick(f,fOk,dF,now){
   const v=speed/3.6;fcwSp.push([now,v]);fcwSp=fcwSp.filter(x=>now-x[0]<3000);
   if(!f||!fOk||dF==null||speed<20){fcwReset();fcwEnd(now,false,false);return}
@@ -2315,14 +2315,16 @@ function fcwTick(f,fOk,dF,now){
   let aLead=null,aOwn=0;const o=fcwSp.find(x=>now-x[0]>=1000&&now-x[0]<=2500);if(o)aOwn=(v-o[1])/((now-o[0])/1000);
   const r0=fcwRc.find(x=>now-x[0]>=1000&&now-x[0]<=2500);
   if(rc!=null&&r0)aLead=aOwn-(rc-r0[1])/((now-r0[0])/1000);
-  fcwLd=aLead!=null&&aLead<-2.2&&rc>.8?fcwLd+1:0;
+  fcwLd=aLead!=null&&aLead<-2.8&&rc>.8?fcwLd+1:0;
   const th=dF/Math.max(v,1),closing=rc!=null&&rc>.5;
   const relevant=th<2.6||(frontTTC!=null&&frontTTC<5);
-  const ownBrake=aOwn<-1.8;
+  const ownBrake=aOwn<-1;
+  /* v4.13.1: stop accesi e «decelerazione» contano solo se l'auto davanti si sta muovendo (velocità = mia - avvicinamento, almeno 3 m/s) e la traccia dura da almeno 2 s: auto ferma in coda o al semaforo, o appena comparsa, non danno FRENA */
+  const rcr=fcwRc.filter(x=>now-x[0]<1200),rcm=rcr.length>=2?rcr.reduce((a,x)=>a+x[1],0)/rcr.length:null,vLead=rcm!=null?v-rcm:null,leadMoving=vLead!=null&&vLead>=3&&fHist.length>2&&now-fHist[0].t>=2000;
   const emerg=speed>20&&frontTTC!=null&&frontTTC<1.6;
-  const cue=relevant&&!ownBrake&&((fcwBl.on&&(closing||th<1.3))||fcwLd>=2);
+  const cue=relevant&&!ownBrake&&leadMoving&&((fcwBl.on&&(closing||th<1.3))||fcwLd>=4);
   /* v4.13 (anteprima): l'auto davanti frena = stop accesi o decelerazione: lo si vede subito nella scena e si dice a voce una volta per frenata */
-  {const lb=(fcwBl.on||(fcwLd>=2&&f.role==='path'))&&(th<3.5||closing);
+  {const lb=leadMoving&&(fcwBl.on||(fcwLd>=4&&f.role==='path'))&&(th<3.5||closing);
    if(lb){lbk.t=now;if(!lbk.on){lbk.on=true;if(speed>25&&!ownBrake&&now-lbk.said>4000&&!demoOn){lbk.said=now;warn('Auto davanti frena')}}}else if(now-lbk.t>900)lbk.on=false}
   fcwEnd(now,cue,emerg);
 }
@@ -2363,10 +2365,14 @@ async function detect(){
      Da fermo e piano (vie con auto parcheggiate) niente riquadri e niente avvisi: niente più «VIA» falso. Niente pedoni. */
   adasVeh=speed>=30||(adasVeh&&speed>=25);
   if(!adasVeh){frontDet=null;frontTTC=null;fHist=[];fSeen=0;fcwReset();return}
-  const f=dets.filter(d=>d.class!=='person'&&(d.role==='path'||d.role==='cut')).sort((a,b)=>(b.bbox[1]+b.bbox[3])-(a.bbox[1]+a.bbox[3]))[0]||null;
+  /* v4.13.1: il veicolo davanti è quello centrato nella mia corsia (o che sta entrando), non il più vicino che sfiora la corsia; resta lo stesso finché è visibile e centrato */
+  const ctrOf=d=>{const L=laneAt(d.bbox[1]+d.bbox[3]);return L&&L.half>1?Math.abs(d.bbox[0]+d.bbox[2]/2-L.pc)/L.half:9};
+  const fc=dets.filter(d=>d.class!=='person'&&(d.role==='path'||d.role==='cut')).sort((a,b)=>(b.bbox[1]+b.bbox[3])-(a.bbox[1]+a.bbox[3]));
+  let f=fc.find(d=>d.role==='cut'||ctrOf(d)<.8)||fc[0]||null;
+  if(f&&frontDet&&frontDet.tid&&f.tid!==frontDet.tid){const keep=fc.find(d=>d.tid===frontDet.tid);if(keep&&f.role!=='cut'&&ctrOf(keep)<1.1)f=keep}
   // stesso veicolo di prima? (sovrapposizione), altrimenti si ricomincia la storia
   if(f&&frontDet){const A=f.bbox,B=frontDet.bbox,ix=Math.max(0,Math.min(A[0]+A[2],B[0]+B[2])-Math.max(A[0],B[0])),iy=Math.max(0,Math.min(A[1]+A[3],B[1]+B[3])-Math.max(A[1],B[1]));if(ix*iy<.3*Math.min(A[2]*A[3],B[2]*B[3])){fHist=[];fcwReset()}}
-  if(f&&frontDet&&fHist.length)fSeen++;else fSeen=f?1:0;frontDet=f;if(f)fHist.push({t:now,w:f.bbox[2],a:f.bbox[2]*f.bbox[3]/(vw*vh)});else fHist.push({t:now,w:0,a:0});
+  if(f&&frontDet&&fHist.length)fSeen++;else fSeen=f?1:0;frontDet=f;if(f&&f.coast){/* riquadro tenuto: larghezza vecchia, non entra nelle stime di distanza e tempo all'urto */}else if(f)fHist.push({t:now,w:f.bbox[2],a:f.bbox[2]*f.bbox[3]/(vw*vh)});else fHist.push({t:now,w:0,a:0});
   fHist=fHist.filter(x=>now-x.t<2500);
   // tempo alla collisione dalla crescita della larghezza (non serve conoscere la distanza)
   frontTTC=null;const hs=fHist.filter(x=>x.w>0&&now-x.t<1500);
@@ -2442,7 +2448,9 @@ function tlTick(now){xDets=xDets.filter(d=>now-d.t<1200);if(demoOn||!stream)retu
     return !vehs.some(v=>{const[vx,vy,vw2,vh2]=v.bbox,m=.1;return cx>vx-vw2*m&&cx<vx+vw2*(1+m)&&cy>vy-vh2*m&&cy<vy+vh2*(1+m)})}).sort((a,b)=>b.bbox[2]-a.bbox[2])[0];
   if(tl){const c=tlColor(tl.bbox);if(c){TL.seen=now;if(c===TL.cand)TL.candN++;else{TL.cand=c;TL.candN=1}
       if(TL.candN>=2&&c!==TL.st){const was=TL.st,wasT=TL.since;TL.st=c;TL.since=now;if(c==='r')TL.redAt=now;if(was==='r'){TL.redEnd=now;TL.redLen=now-wasT}
-        if(c==='g'&&TL.redEnd&&now-TL.redEnd<5000&&TL.redLen>1200&&speed<8&&now-(tlSaid.g||0)>15000){tlSaid.g=now;warn('Semaforo verde: puoi partire')}}
+        }
+      /* v4.13.1: verde da fermo (anche se il rosso non l'ho visto): «puoi partire» se non ho un'auto ferma davanti */
+      if(TL.st==='g'&&now-TL.since>=800&&speed<8&&now-(tlSaid.g||0)>15000&&!dets.some(d=>d.class!=='person'&&d.role==='path'&&(distOf(d)||99)<14)){tlSaid.g=now;warn('Semaforo verde: puoi partire')}
       if(TL.st==='r'&&speed>25&&tl.bbox[2]>=22&&now-(tlSaid.r||0)>15000){tlSaid.r=now;warn('Semaforo rosso davanti')}}}
   else if(now-TL.seen>4000){TL.st=null;TL.cand=null;TL.candN=0}
   const st=xDets.find(d=>d.class==='stop sign'&&d.score>=.55&&d.bbox[2]>=26&&Math.abs(d.bbox[0]+d.bbox[2]/2-vw*.6)<vw*.4);
@@ -2525,7 +2533,8 @@ let laneT=0;
 setInterval(()=>{
   if(!stream||video.readyState<2)return;
   const now=Date.now();
-  if(laneOn&&now>laneT){laneT=now+(car.lite||perfLite?160:90);lanes=laneDetect();
+  /* v4.13.1: l'intervallo delle linee segue il costo vero (lettura del fotogramma + calcolo): non occupa più di circa un sesto del tempo, così su uno stereo lento la pagina non resta indietro */
+  if(laneOn&&now>laneT){const lt0=performance.now();laneT=now+Math.min(260,Math.max(car.lite||perfLite?160:90,(window.__laneMs||0)*6));lanes=laneDetect();window.__laneMs=(window.__laneMs||0)*.8+(performance.now()-lt0)*.2;
     laneState(lanes);
     if(ldwCheck(lanes))warn(laneSt.off>0?'Stai uscendo a sinistra':'Stai uscendo a destra');
     if(autoCal&&now>autoCal.end)finishAutoCal()}
@@ -2763,7 +2772,7 @@ const ME=`<g transform="translate(180 147) scale(.56)"><g transform="scale(.22) 
 $('me').innerHTML=ME;
 /* strada in prospettiva su canvas, allineata alla Passat (viewBox 360x150, ancorata in basso al centro) */
 const RC=$('roadC'),RX=RC.getContext('2d'),LCV=$('roadL'),LXC=LCV.getContext('2d');
-let offS=0,arMode=load('passat-ar',false),phase=0,lastF=0,sceneBad=false,curv=0,vS=0,demoCurv=null,carX=0,carRot=0,shown=[],spdHist=[];
+window.__scn=()=>carX;let offS=0,arMode=load('passat-ar',false),phase=0,lastF=0,sceneBad=false,curv=0,vS=0,demoCurv=null,carX=0,carRot=0,shown=[],spdHist=[];
 function roadFrame(ts){
   requestAnimationFrame(roadFrame);
   if(document.body.classList.contains('camon'))return;
@@ -2933,7 +2942,7 @@ function roadFrame(ts){
   if(!lite&&(rain||snow)){X.setTransform(dpr,0,0,dpr,0,0);const n=rain?70:50;for(let i=0;i<n;i++){const sx=((i*131.7+ts*(rain?.0:.012)*(i%5+1))%W),sy=((i*71.3+ts*(rain?.9:.05)*(1+i%3*.3))%H);if(rain){X.strokeStyle='rgba(190,210,235,.35)';X.lineWidth=1;X.beginPath();X.moveTo(sx,sy);X.lineTo(sx-3,sy+12);X.stroke()}else{X.fillStyle='rgba(255,255,255,.85)';X.beginPath();X.arc(sx+Math.sin(ts/600+i)*6,sy,1.2+i%3*.6,0,7);X.fill()}}X.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy)}
   if(fog){X.setTransform(dpr,0,0,dpr,0,0);g=X.createLinearGradient(0,0,0,H);const fk=Math.max(.05,Math.min(.95,HZ/H));g.addColorStop(0,'rgba(196,204,210,.5)');g.addColorStop(fk,'rgba(196,204,210,.72)');g.addColorStop(Math.min(1,fk+.25),'rgba(196,204,210,.3)');g.addColorStop(1,'rgba(196,204,210,.08)');X.fillStyle=g;X.fillRect(0,0,W,H);X.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy)}
   // la Passat si muove nella corsia e frena
-  offS+=(off-offS)*Math.min(1,dt*9);const offD=Math.abs(offS)<.06?0:offS-Math.sign(offS)*.06;const tx=-offD*2*HW*.5,tr=Math.max(-3,Math.min(3,(tx-carX)*.25+curv*-2));carX+=(tx-carX)*Math.min(1,dt*9);carRot+=(tr-carRot)*Math.min(1,dt*8);
+  {const er=Math.abs(off-offS);/* v4.13.1: piccole variazioni (rumore delle linee) si addolciscono, i movimenti veri restano rapidi: la Passat non ondeggia più a destra e sinistra sul dritto */const mv=laneSt.offP!=null&&laneSt.off!=null&&Math.abs(laneSt.offP-laneSt.off)>.02;/* si sta muovendo davvero (velocità laterale sopra ~0,1 m/s) */offS+=(off-offS)*Math.min(1,dt*(er>.18||mv?9:er>.09?4.5:2))}const offD=Math.abs(offS)<.06?0:offS-Math.sign(offS)*.06;const tx=-offD*2*HW*.5,tr=Math.max(-3,Math.min(3,(tx-carX)*.25+curv*-2));carX+=(tx-carX)*Math.min(1,dt*9);carRot+=(tr-carRot)*Math.min(1,dt*8);
   $('me').setAttribute('transform',`translate(${carX.toFixed(1)} 0) rotate(${carRot.toFixed(2)} 180 140)`);
   const now=Date.now();spdHist.push([now,speed]);spdHist=spdHist.filter(x=>now-x[0]<700);
   document.body.classList.toggle('braking',spdHist.length>2&&spdHist[0][1]-speed>2.5);

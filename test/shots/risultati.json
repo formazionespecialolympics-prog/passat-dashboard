@@ -1,0 +1,4 @@
+{
+ "passi": [],
+ "errore": "Error: Command failed: adb shell am force-stop it.passat.dashboard\n/bin/sh: 1: adb: not found\n"
+}

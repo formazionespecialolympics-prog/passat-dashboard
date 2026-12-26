@@ -425,17 +425,18 @@ public class MainActivity extends Activity {
             if (!ok[0]) { Intent q = new Intent(Intent.ACTION_MAIN); q.setPackage(pkg); ok[0] = !getPackageManager().queryIntentActivities(q, 0).isEmpty(); }
             return ok[0];
         }
-        @JavascriptInterface public String version() { return "17"; }
+        @JavascriptInterface public String version() { return "18"; }
         /* v15: scarica la nuova versione dell'app (solo da GitHub) e, a download finito, apre l'installazione */
         @JavascriptInterface public boolean downloadApk(String url) {
             try {
                 if (url == null || !url.startsWith("https://github.com/formazionespecialolympics-prog/")) return false;
                 android.app.DownloadManager dm = (android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-                java.io.File old = new java.io.File(getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS), "passat-dashboard-nuovo.apk"); if (old.exists()) old.delete();
+                String nm = url.substring(url.lastIndexOf('/') + 1); if (!nm.matches("passat-dashboard[A-Za-z0-9._-]*\\.apk")) nm = "passat-dashboard-nuovo.apk";
+                java.io.File old = new java.io.File(getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS), nm); if (old.exists()) old.delete();
                 android.app.DownloadManager.Request r = new android.app.DownloadManager.Request(Uri.parse(url));
                 r.setTitle("Passat B6: nuova versione"); r.setMimeType("application/vnd.android.package-archive");
                 r.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                r.setDestinationInExternalFilesDir(MainActivity.this, android.os.Environment.DIRECTORY_DOWNLOADS, "passat-dashboard-nuovo.apk");
+                r.setDestinationInExternalFilesDir(MainActivity.this, android.os.Environment.DIRECTORY_DOWNLOADS, nm);
                 apkDlId = dm.enqueue(r); return true;
             } catch (Throwable t) { return false; }
         }

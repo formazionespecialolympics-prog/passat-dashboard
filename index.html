@@ -1476,7 +1476,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.14.5';
+var PAGE_VER='4.14.6';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -2286,13 +2286,20 @@ var detAgeMs=0,detStale=false,detStaleP=false,recT=0,RECS=[],staleN=0,recN=0;win
 /* distanza indicativa: altezza della telecamera 1,25 m, campo visivo orizzontale circa 100°, dalla riga del punto di fuga */
 function distOf(d){if(d.tail)return d.dist;const vw=fw(),vh=fh(),yb=d.bbox[1]+d.bbox[3],dy=yb-cal.vy*vh;if(dy<4)return null;const f=(vw/2)/Math.tan(50*Math.PI/180),m=1.25*f/dy;return m>80?null:Math.round(m)}
 /* il veicolo davanti è quello dentro la nostra corsia (dalle linee trovate, o da un corridoio verso il punto di fuga) */
-function inEgo(d){const vw=fw(),vh=fh(),cx=d.bbox[0]+d.bbox[2]/2,yb=d.bbox[1]+d.bbox[3];
-  if(lanes&&lanes.l&&lanes.r){const y9=yb*90/vh,xl=(lanes.l.a*y9+lanes.l.b)*vw/160,xr=(lanes.r.a*y9+lanes.r.b)*vw/160;return cx>xl&&cx<xr}
-  const dy=yb-cal.vy*vh;if(dy<=0)return false;const half=dy*(vw*.42)/((cal.hood-cal.vy)*vh);return Math.abs(cx-cal.vx*vw)<half}
+/* v4.14.4: larghezza della corsia ricordata (quando si vedono entrambe le linee): se ne manca una si ricostruisce, e senza linee la corsia ha la larghezza vera, non un corridoio largo mezzo schermo (le auto dell'altra corsia contavano come «davanti») */
+var LWd=null;function laneEdges(){const n=Date.now();
+  if(lanes&&lanes.l&&lanes.r){LWd={da:lanes.r.a-lanes.l.a,db:lanes.r.b-lanes.l.b,t:n};return{l:lanes.l,r:lanes.r}}
+  if(lanes&&(lanes.l||lanes.r)&&LWd&&n-LWd.t<20000){if(lanes.l)return{l:lanes.l,r:{a:lanes.l.a+LWd.da,b:lanes.l.b+LWd.db}};return{l:{a:lanes.r.a-LWd.da,b:lanes.r.b-LWd.db},r:lanes.r}}
+  return null}
+function inEgo(d){const vw=fw(),vh=fh(),yb=d.bbox[1]+d.bbox[3],L=laneAt(yb);return !!L&&Math.abs(d.bbox[0]+d.bbox[2]/2-L.pc)<L.half}
 /* v3.9: il veicolo deve stare SULLA traiettoria (coprire il centro della corsia), non a lato: così le auto parcheggiate e i cartelli non fanno scattare avvisi */
-function laneAt(yb){const vw=fw(),vh=fh();
-  if(lanes&&lanes.l&&lanes.r){const y9=yb*90/vh,xl=(lanes.l.a*y9+lanes.l.b)*vw/160,xr=(lanes.r.a*y9+lanes.r.b)*vw/160;return{pc:(xl+xr)/2,half:Math.abs(xr-xl)/2}}
-  const dy=yb-cal.vy*vh;if(dy<=0)return null;return{pc:cal.vx*vw,half:dy*(vw*.42)/((cal.hood-cal.vy)*vh)}}
+function laneAt(yb){const vw=fw(),vh=fh(),E=laneEdges();
+  const dy=yb-cal.vy*vh,ph=dy>0?1.4*dy:0;/* mezza corsia «fisica» (1,75 m, stessa geometria di distOf) */
+  if(E){const y9=yb*90/vh,xl=(E.l.a*y9+E.l.b)*vw/160,xr=(E.r.a*y9+E.r.b)*vw/160,hf=Math.abs(xr-xl)/2;
+    if(!ph||hf<=ph*1.6)return{pc:(xl+xr)/2,half:hf}/* linee larghe il doppio di una corsia = ne vede una di troppo (ombre, corsia accanto): non ci si fida, si usa il centro calibrato */}
+  if(dy<=0)return null;
+  if(LWd&&Date.now()-LWd.t<120000){const hf=Math.abs(LWd.da*(yb*90/vh)+LWd.db)*vw/160/2;if(hf>2)return{pc:cal.vx*vw,half:Math.min(hf,ph*1.6)}}
+  return{pc:cal.vx*vw,half:ph}}
 function onPath(d,k){k=k||1;const x0=d.bbox[0],x1=d.bbox[0]+d.bbox[2],L=laneAt(d.bbox[1]+d.bbox[3]);if(!L)return false;
   const c=L.half*.3*k;return x0<L.pc+c&&x1>L.pc-c}
 window.__onPath=onPath;
@@ -2407,7 +2414,7 @@ async function detect(){
   /* v4.13.1: il veicolo davanti è quello centrato nella mia corsia (o che sta entrando), non il più vicino che sfiora la corsia; resta lo stesso finché è visibile e centrato */
   const ctrOf=d=>{const L=laneAt(d.bbox[1]+d.bbox[3]);return L&&L.half>1?Math.abs(d.bbox[0]+d.bbox[2]/2-L.pc)/L.half:9};
   const fc=dets.filter(d=>d.class!=='person'&&(d.role==='path'||d.role==='cut')).sort((a,b)=>(b.bbox[1]+b.bbox[3])-(a.bbox[1]+a.bbox[3]));
-  let f=fc.find(d=>d.role==='cut'||ctrOf(d)<.8)||fc[0]||null;
+  let f=fc.find(d=>d.role==='cut'||ctrOf(d)<.8)||null;/* v4.14.4: niente «il più vicino comunque»: se nessuno è centrato nella mia corsia non c'è un veicolo davanti */
   if(f&&frontDet&&frontDet.tid&&f.tid!==frontDet.tid){const keep=fc.find(d=>d.tid===frontDet.tid);if(keep&&f.role!=='cut'&&ctrOf(keep)<1.1)f=keep}
   // stesso veicolo di prima? (sovrapposizione), altrimenti si ricomincia la storia
   if(f&&frontDet){const A=f.bbox,B=frontDet.bbox,ix=Math.max(0,Math.min(A[0]+A[2],B[0]+B[2])-Math.max(A[0],B[0])),iy=Math.max(0,Math.min(A[1]+A[3],B[1]+B[3])-Math.max(A[1],B[1]));if(ix*iy<.3*Math.min(A[2]*A[3],B[2]*B[3])){fHist=[];fcwReset()}}

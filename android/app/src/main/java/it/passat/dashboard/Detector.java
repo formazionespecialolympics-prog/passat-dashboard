@@ -31,6 +31,7 @@ public class Detector {
     volatile float cx = .5f, cy = .5f;
     volatile JSONArray full = new JSONArray(), crop = new JSONArray();
     volatile long fullAt = 0, cropAt = 0; volatile int ms = 0, runs = 0, srcW = 0, srcH = 0; volatile float gain = 1f, luma = 0f;
+    volatile long fullFrameAt = 0, cropFrameAt = 0; volatile int lagMs = 0;
     long lastSeq = -1; int pass = 0; volatile int seen = 0;
     ByteBuffer inBuf; int[] px = new int[IN * IN];
 
@@ -58,24 +59,24 @@ public class Detector {
         try {
             JSONObject o = new JSONObject(); long now = System.currentTimeMillis();
             o.put("ok", true); o.put("err", err); o.put("seen", seen); o.put("ms", ms); o.put("gain", Math.round(gain * 100) / 100.0); o.put("luma", Math.round(luma)); o.put("runs", runs); o.put("w", srcW); o.put("h", srcH);
-            o.put("full", full); o.put("fullAge", fullAt == 0 ? 99999 : now - fullAt);
-            o.put("crop", crop); o.put("cropAge", cropAt == 0 ? 99999 : now - cropAt);
+            o.put("lag", lagMs); o.put("full", full); o.put("fullAge", fullAt == 0 ? 99999 : now - fullAt); o.put("fullLag", fullFrameAt == 0 ? 99999 : now - fullFrameAt);
+            o.put("crop", crop); o.put("cropAge", cropAt == 0 ? 99999 : now - cropAt); o.put("cropLag", cropFrameAt == 0 ? 99999 : now - cropFrameAt);
             return o.toString();
         } catch (Exception e) { return "{\"ok\":false}"; }
     }
 
     void loop() {
         while (System.currentTimeMillis() - lastAsk < 3000) {
-            byte[] j; long s;
-            synchronized (dvr.lock) { j = dvr.latest; s = dvr.seq; }
+            byte[] j; long s, at;
+            synchronized (dvr.lock) { j = dvr.latest; s = dvr.seq; at = dvr.latestAt; }
             if (j == null || s == lastSeq) { try { Thread.sleep(15); } catch (InterruptedException e) { break; } continue; }
             lastSeq = s; seen++;
-            try { run(j); } catch (Throwable t) { java.io.StringWriter sw = new java.io.StringWriter(); t.printStackTrace(new java.io.PrintWriter(sw)); err = sw.toString().substring(0, Math.min(600, sw.toString().length())); try { Thread.sleep(200); } catch (InterruptedException e) { break; } }
+            try { run(j, at); } catch (Throwable t) { java.io.StringWriter sw = new java.io.StringWriter(); t.printStackTrace(new java.io.PrintWriter(sw)); err = sw.toString().substring(0, Math.min(600, sw.toString().length())); try { Thread.sleep(200); } catch (InterruptedException e) { break; } }
         }
         th = null;
     }
 
-    void run(byte[] j) {
+    void run(byte[] j, long frameAt) {
         long t0 = System.currentTimeMillis();
         BitmapFactory.Options b0 = new BitmapFactory.Options(); b0.inJustDecodeBounds = true;
         BitmapFactory.decodeByteArray(j, 0, j.length, b0);
@@ -122,7 +123,8 @@ public class Detector {
         }
         if (in != src) in.recycle(); if (src != b) src.recycle(); b.recycle();
         srcW = W; srcH = H; long now = System.currentTimeMillis();
-        if (isCrop) { crop = a; cropAt = now; } else { full = a; fullAt = now; }
+        if (isCrop) { crop = a; cropAt = now; cropFrameAt = frameAt; } else { full = a; fullAt = now; fullFrameAt = frameAt; }
+        if (frameAt > 0) lagMs = (int) (lagMs * .7 + (now - frameAt) * .3);
         ms = (int) (ms * .7 + (now - t0) * .3); runs++;
     }
 }

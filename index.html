@@ -1476,7 +1476,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.15.1';
+var PAGE_VER='4.16.0';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -2942,6 +2942,7 @@ function roadFrame(ts){
       BACK=8,HC=24,PH=28*k,cP=Math.cos(PH),sP=Math.sin(PH),FOC=130,CY=16,
       cam=(n,e)=>({f:n*fN+e*fE+BACK,l:-n*fE+e*fN}),/* n,e: metri a nord/est dalla Passat → avanti/lato dalla telecamera */
       pr=(f,l)=>{const zc=f*cP+HC*sP,yc=HC*cP-f*sP;return[180+FOC*l/zc,CY+FOC*yc/zc,zc]};
+    WD.pr=pr;WD.BACK=BACK;WD.FOC=FOC;
     const NEAR=2.5;
     /* striscia di strada da una spezzata, larga w metri; ritagliata davanti alla telecamera */
     function band(list,fill){/* un solo tracciato per tutte le strade: i tratti si fondono anche con i colori trasparenti */
@@ -2956,7 +2957,7 @@ function roadFrame(ts){
         /* giunto rotondo in B (poligono sul terreno): niente buchi nelle curve e nell'anello */
         for(let a=0;a<10;a++){const an=a*Math.PI/5,v=pr(B.f+Math.cos(an)*w/2,B.l+Math.sin(an)*w/2);if(!a)X.moveTo(v[0],v[1]);else X.lineTo(v[0],v[1])}X.closePath()}
       X.fillStyle=fill;X.fill('nonzero')}
-    const WID=t=>{const hw=t.highway||'';return t.junction==='roundabout'?7:/^(motorway|trunk)$/.test(hw)?11:/^primary/.test(hw)?8.5:/^(secondary|tertiary)/.test(hw)?7.5:/^(residential|unclassified)$/.test(hw)?6:4.5};
+    const WID=t=>{const hw=t.highway||'';return t.junction==='roundabout'?7:/^(motorway|trunk)$/.test(hw)?11:/^primary/.test(hw)?8.5:/^(secondary|tertiary)/.test(hw)?7.5:/^(residential|unclassified)$/.test(hw)?6:5.5};
     const ways=WD.c.els.filter(e=>e.geometry&&e.geometry.length>1).map(e=>({w:WID(e.tags||{}),pts:e.geometry.map(q=>cam((q.lat-WD.p.lat)*mLat,(q.lon-WD.p.lon)*mLon))}));
     if(!tesR)band(ways.map(o=>[o.pts,o.w+.9]),wl);/* bordi bianchi, poi asfalto */
     band(ways.map(o=>[o.pts,o.w]),tesR?`rgba(${bl},.55)`:asf);
@@ -3017,8 +3018,8 @@ function roadFrame(ts){
     if(best&&bd<1.5){best.used=true;best.t+=(sv.t-best.t)*k2;best.lx+=(sv.lx-best.lx)*k2;best.m=best.m==null?sv.m:best.m+(sv.m-best.m)*k2;best.a=Math.min(1,best.a+dt*3);best.r=sv.r;next.push(best)}else next.push({cls:sv.cls,t:sv.t,lx:sv.lx,m:sv.m,a:0,r:sv.r})}
   for(const o of shown)if(!o.used&&o.a>0){o.a-=dt*3;if(o.a>0)next.push(o)}
   next.forEach(o=>o.used=false);shown=next;
-  (WD?[]:shown.slice()).sort((a,b)=>a.t-b.t).forEach(o=>{/* nella vista rotonda le auto non sono ancora disegnate sulla mappa: meglio nessuna che nel posto sbagliato */
-    const t=o.t,x=xw(o.lx,t),yy=y(t);X.globalAlpha=Math.max(0,Math.min(1,o.a))*(o.r==='side'?.4:1);
+  shown.slice().sort((a,b)=>a.t-b.t).forEach(o=>{
+    let t=o.t,x=xw(o.lx,t),yy=y(t);if(WD){/* vista mappa: l'auto va nel punto giusto della mappa (distanza e lato come per la camera) */const pp=WD.pr(WD.BACK+K/t*.86,o.lx*1.75);x=pp[0];yy=pp[1];t=Math.min(1.3,Math.max(.03,WD.FOC/pp[2]*1.75/HW))}X.globalAlpha=Math.max(0,Math.min(1,o.a))*(o.r==='side'?.4:1);
     if(o.cls==='person'){const s=t*1.6;X.fillStyle='rgba(0,0,0,.5)';X.beginPath();X.ellipse(x,yy,6*s,1.5*s,0,0,7);X.fill();X.fillStyle='#ffb020';X.beginPath();X.arc(x,yy-26*s,4.5*s,0,7);X.fill();X.fillRect(x-3.5*s,yy-21*s,7*s,12*s);X.fillRect(x-3.5*s,yy-10*s,2.6*s,10*s);X.fillRect(x+.9*s,yy-10*s,2.6*s,10*s);X.globalAlpha=1;return}
     if(o.cls==='motorcycle'||o.cls==='bicycle'){const s=t*1.5,mc=o.cls==='motorcycle',bk=isFrontLane(o.lx);X.fillStyle='rgba(0,0,0,.55)';X.beginPath();X.ellipse(x,yy,9*s,1.8*s,0,0,7);X.fill();
       X.fillStyle='#0c0e11';X.fillRect(x-1.6*s,yy-12*s,3.2*s,12*s);X.fillStyle=mc?'#2b3036':'#3a3f45';X.beginPath();X.ellipse(x,yy-15*s,mc?6*s:4*s,5*s,0,0,7);X.fill();
@@ -3307,13 +3308,19 @@ function rbNow(){if(window.__rbTest)return window.__rbTest;const r=rbAt;if(!r)re
 
 /* v4.15.1: vista «da navigatore» attorno alle rotonde: la mappa vera (strade, rotonda, bracci) ruota intorno alla Passat secondo posizione e direzione GPS */
 var wldOn=0,lastPosT=0;
+var wldS=null,wldHdS=null,wldHdHold=null;
 function worldNow(){
   if(window.__wldTest)return window.__wldTest;
-  const c=roadCache,P=lastPosP,H=lastPosH;if(!c||!P||H==null||demoOn)return null;
-  const el=Math.min(3,(Date.now()-lastPosT)/1000),p=advance(P,H,speed>3?speed/3.6*el:0);let on=false;
-  for(const r of rbBuild(c)){const d=dist(p,r)*1000,a=((bearing(p,r)-H+540)%360)-180;if(d<r.R+22||(d<r.R+170&&Math.abs(a)<70)){on=true;break}}
-  wldOn=on?Math.min(wldOn+1,1000):0;if(wldOn<3)return null;/* serve qualche posizione di fila: niente lampeggi */
-  return{p,hd:H,c}
+  const c=roadCache,P=lastPosP;if(!c||!P||demoOn)return null;
+  let H=lastPosH;if(H!=null&&speed>=4)wldHdHold=H;H=wldHdHold;if(H==null)return null;/* da fermo la direzione del GPS è casuale: si tiene l'ultima buona */
+  const el=Math.min(3,(Date.now()-lastPosT)/1000),tg=advance(P,H,speed>3?speed/3.6*el:0);
+  /* posizione e direzione addolcite: il GPS arriva a scatti */
+  if(!wldS||dist(wldS,tg)>.05)wldS={lat:tg.lat,lon:tg.lon};else{wldS.lat+=(tg.lat-wldS.lat)*.2;wldS.lon+=(tg.lon-wldS.lon)*.2}
+  if(wldHdS==null)wldHdS=H;else wldHdS=(wldHdS+(((H-wldHdS+540)%360)-180)*.12+360)%360;
+  /* serve almeno una strada vicina nei dati della mappa, altrimenti resta la scena di prima */
+  const p=wldS;let near=false;for(const e of c.els){const g=e.geometry;if(!g)continue;for(let i=0;i<g.length;i++){if(dist(p,g[i])<.06){near=true;break}}if(near)break}
+  wldOn=near?Math.min(wldOn+1,1000):0;if(wldOn<3)return null;
+  return{p,hd:wldHdS,c}
 }
 function roadLanes(){if(demoOn)return{mine:2,opp:0,sh:true};return roadL||{mine:1,opp:1}}
 /* v3.1: icone meteo animate (SVG) */
@@ -3467,7 +3474,7 @@ async function road(p,hd){
   roadBusy=true;roadFetchT=now;
   try{
     const ctr=advance(p,hd,speed>15?Math.min(150,speed/3.6*5):0),r=300;
-    const q=`[out:json][timeout:8];way(around:${r},${ctr.lat},${ctr.lon})[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|living_street|service)$"];out tags geom 80;`;
+    const q=`[out:json][timeout:8];way(around:${r},${ctr.lat},${ctr.lon})[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|living_street|service)$"];out tags geom 200;`;
     /* v3.9: se il server principale non risponde prova un secondo server */
     let j=null;for(const u of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(r.ok){j=await r.json();break}}catch(e){}}
     if(!j){roadFail(p);roadBusy=false;return}roadOkAt={t:Date.now(),lat:p.lat,lon:p.lon};

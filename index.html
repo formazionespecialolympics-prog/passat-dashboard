@@ -2080,7 +2080,7 @@ function delayTxt(){const n=window.__nat&&__nat(),dl=window.__dvrLag?__dvrLag():
   return ['webcam→app: lettura file '+(di.ms_lettura!=null?di.ms_lettura:'?')+' ms · una immagine nuova ogni '+(di.ms_tra_immagini_nuove!=null?di.ms_tra_immagini_nuove:'?')+' ms · file modificato '+(di.eta_file_ms!=null?di.eta_file_ms:'?')+' ms fa',
    'app→pagina: età all\'invio '+(dl.eta!=null?dl.eta:'?')+' ms · con decodifica '+(dl.lag!=null?dl.lag:'?')+' ms · immagini/s pagina '+dvrFps,
    'riconoscimento: '+(n&&n.ok?n.ms+' ms per analisi · immagine→risultato '+(n.lag!=null?n.lag:'?')+' ms':'non nativo'),
-   'linee della strada: '+Math.round(window.__laneMs||0)+' ms per analisi, una ogni '+Math.round(Math.min(260,Math.max(car.lite||perfLite?160:90,(window.__laneMs||0)*6)))+' ms · scena '+(perfLite?'leggera':'piena'),
+   'linee della strada: '+Math.round(window.__laneMs||0)+' ms per analisi, una ogni '+Math.round(Math.min(260,Math.max(car.lite||perfLite?120:90,(window.__laneMs||0)*4)))+' ms · scena '+(perfLite?'leggera':'piena'),
    'età dell\'analisi usata (mediana ultimi 60 s): '+med('age')+' ms · oltre 700 ms (ignorata per FRENA/semafori): '+(recN?Math.round(staleN*100/recN):0)+'% del tempo'].join('\n')}
 async function buildReport(){
   const L=[];const add=(t,v)=>{L.push('== '+t+' ==');L.push(typeof v==='string'?v:JSON.stringify(v,null,1));L.push('')};
@@ -2114,7 +2114,7 @@ async function showDiag(){
   $('diagDev').querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>{start(b.dataset.id,true)});
   const tr=stream&&stream.getVideoTracks()[0];
   let detTxt='';try{detTxt=delayTxt()+'\n';const n=window.__nat&&__nat();if(n&&n.ok)detTxt+='Riconoscimento app: '+n.ms+' ms per immagine ('+n.runs+' analizzate, luminosità '+n.luma+', schiarita x'+n.gain+')';else detTxt+='Riconoscimento: '+(typeof model!=='undefined'&&model?'pagina (TensorFlow.js)':'non attivo')}catch(e){}
-  $('diagTxt').textContent=[detTxt,'Browser: '+navigator.userAgent,'Indirizzo: '+location.protocol+'//'+location.host+location.pathname,'Stato: '+camState+(tr?' · '+tr.label+' '+video.videoWidth+'×'+video.videoHeight:''),'Telecamere trovate: '+devs.length,'',...camLog].join('\n');
+  $('diagTxt').textContent=[detTxt,'Ultimi eventi:\n'+(REC.slice(-8).join('\n')||'nessuno'),'Browser: '+navigator.userAgent,'Indirizzo: '+location.protocol+'//'+location.host+location.pathname,'Stato: '+camState+(tr?' · '+tr.label+' '+video.videoWidth+'×'+video.videoHeight:''),'Telecamere trovate: '+devs.length,'',...camLog].join('\n');
 }
 function stopStream(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}camState='spenta'}
 function closeView(){open=false;placeVideo(null);cancelAnimationFrame(raf);cam.classList.remove('on');document.body.classList.remove('camon');if(!autoOn)stopStream()}
@@ -2487,13 +2487,13 @@ function tlColor(b){try{const[x,y,w,h]=b;if(w<4||h<8)return null;const tw=Math.m
     if(r>170&&g<130&&bl<130){R++;Ry+=py}else if(g>150&&r<110&&bl>30&&bl<g*1.05){G++;Gy+=py}else if(r>200&&g>140&&bl<120)A++;
     if(lu<75)DK++;else if(lu>195&&Math.max(r,g,bl)-Math.min(r,g,bl)<40)WH++}
   /* v4.13.3: un semaforo vero ha una cassa scura attorno a una luce piccola; un cartello rosso è tutto rosso o ha il bianco dentro, un fanale riempie il riquadro */
-  const NP=tw*th;const nt=laneMem.night;/* v4.14.7: di notte la luce accesa ha il centro bianco (bagliore) e la cassa è quasi invisibile: soglie più larghe */if(DK<NP*(nt?.18:.3)||WH>NP*(nt?.28:.1)||Math.max(R,G,A)>NP*.45)return null;
+  const NP=tw*th;const nt=laneMem.night;/* v4.14.7: di notte la luce accesa ha il centro bianco (bagliore) e la cassa è quasi invisibile: soglie più larghe */if(DK<NP*(nt?.25:.3)||WH>NP*(nt?.16:.1)||Math.max(R,G,A)>NP*(nt?.35:.45))return null;/* v4.15.2: di notte le soglie erano troppo larghe e tornavano i rossi falsi: compromesso */
   /* semaforo alto e stretto: il rosso sta in cima, il verde in fondo; un fanale (rosso in basso) non conta */
   if(h>=w*1.6){if(R&&Ry/R>.5)R=0;if(G&&Gy/G<.45)G=0}
   const mx=Math.max(R,G,A);if(mx<3)return null;return mx===R&&R>=G*1.4&&R>=A*1.4?'r':mx===G&&G>=R*1.4&&G>=A*1.4?'g':mx===A?'a':null}catch(e){return null}}
 function tlTick(now){xDets=xDets.filter(d=>now-d.t<1200);if(demoOn||!stream)return;const vw=fw(),vh=fh();
   const vehs=dFull.concat(dCrop);/* i fanali delle auto non sono semafori: serve sopra l'orizzonte, non dentro un veicolo, non largo e basso */
-  const tl=xDets.filter(d=>{if(d.class!=='traffic light'||d.score<(laneMem.night?.3:.4)||now-d.t>500)return false;const[x,y,w,h]=d.bbox;if(w<7||h<w*.8)return false;const cx=x+w/2,cy=y+h/2;if(cy>(cal.vy+.02)*vh||y+h>(cal.vy+.06)*vh)return false;if(Math.abs(cx-vw/2)>vw*(speed<30?.42:.3))return false;/* v4.14.7: da fermo/piano il semaforo può stare più a lato (incrocio) */
+  const tl=xDets.filter(d=>{if(d.class!=='traffic light'||d.score<(laneMem.night?.3:.4)||now-d.t>500)return false;const[x,y,w,h]=d.bbox;if(w<7||h<w*.8)return false;const cx=x+w/2,cy=y+h/2;if(cy>(cal.vy+.02)*vh||y+h>(cal.vy+.06)*vh)return false;if(Math.abs(cx-vw/2)>vw*(speed<30?.36:.3))return false;/* v4.14.7: da fermo/piano il semaforo può stare più a lato (incrocio) */
     return !vehs.some(v=>{const[vx,vy,vw2,vh2]=v.bbox,m=.1;return cx>vx-vw2*m&&cx<vx+vw2*(1+m)&&cy>vy-vh2*m&&cy<vy+vh2*(1+m)})}).sort((a,b)=>b.bbox[2]-a.bbox[2])[0];
   {const raw=xDets.filter(d=>d.class==='traffic light');if(raw.length&&now-(tlSaid.tr||0)>2500){tlSaid.tr=now;const b=raw.reduce((p,q)=>q.score>p.score?q:p),[bx,by,bw,bh]=b.bbox;rec('luce vista',{sc:b.score,w:Math.round(bw),h:Math.round(bh),x:Math.round((bx+bw/2)/vw*100)+'%',y:Math.round((by+bh/2)/vh*100)+'%',usata:!!tl,col:tl?tlColor(tl.bbox):null,v:Math.round(speed)})}}
   if(tl){const c=tlColor(tl.bbox);if(c){TL.seen=now;if(c===TL.cand)TL.candN++;else{TL.cand=c;TL.candN=1}
@@ -2503,7 +2503,7 @@ function tlTick(now){xDets=xDets.filter(d=>now-d.t<1200);if(demoOn||!stream)retu
       if(TL.st==='g'&&now-TL.since>=800&&speed<8&&now-(tlSaid.g||0)>15000&&!dets.some(d=>d.class!=='person'&&d.role==='path'&&(distOf(d)||99)<14)){tlSaid.g=now;warn('Semaforo verde: puoi partire')}
       if(TL.st==='r'&&speed>25&&tl.bbox[2]>=22&&now-(tlSaid.r||0)>15000){tlSaid.r=now;warn('Semaforo rosso davanti')}
       /* v4.14.7: fermo o piano davanti al rosso: lo si segnala una volta per rosso (prima solo sopra 25 km/h) */
-      else if(TL.st==='r'&&speed<=25&&now-TL.since>=1000&&tl.bbox[2]>=10&&(tlSaid.rs||0)<TL.since&&now-(tlSaid.r||0)>8000){tlSaid.rs=now;tlSaid.r=now;warn('Semaforo rosso davanti')}}}
+      else if(TL.st==='r'&&speed<=25&&now-TL.since>=2500&&tl.bbox[2]>=14&&tl.score>=(laneMem.night?.45:.5)&&(tlSaid.rs||0)<TL.since&&now-(tlSaid.r||0)>8000){tlSaid.rs=now;tlSaid.r=now;warn('Semaforo rosso davanti')}}}
   else if(now-TL.seen>4000){TL.st=null;TL.cand=null;TL.candN=0}
   /* v4.14.7: lo stop veniva annunciato solo sopra 15 km/h, con punteggio ≥.55 (di notte il rilevatore dà punteggi più bassi) e larghezza ≥26 px: da fermo o piano, o di notte, non diceva nulla. Ora da 5 km/h, soglia più bassa di notte, 2 rilevazioni; ogni stop visto va nel registro del rapporto (punteggio e larghezza) */
   const sOk=d=>d.class==='stop sign'&&d.bbox[2]>=22&&Math.abs(d.bbox[0]+d.bbox[2]/2-vw*.6)<vw*.4,sTh=laneMem.night?.4:.5,sAll=xDets.filter(sOk);
@@ -2589,7 +2589,7 @@ setInterval(()=>{
   if(!stream||video.readyState<2)return;
   const now=Date.now();
   /* v4.13.1: l'intervallo delle linee segue il costo vero (lettura del fotogramma + calcolo): non occupa più di circa un sesto del tempo, così su uno stereo lento la pagina non resta indietro */
-  if(laneOn&&now>laneT){const lt0=performance.now();laneT=now+Math.min(260,Math.max(car.lite||perfLite?160:90,(window.__laneMs||0)*6));lanes=laneDetect();window.__laneMs=(window.__laneMs||0)*.8+(performance.now()-lt0)*.2;
+  if(laneOn&&now>laneT){const lt0=performance.now();laneT=now+Math.min(260,Math.max(car.lite||perfLite?120:90,(window.__laneMs||0)*4))/* v4.15.2: dal rapporto dello stereo (36 ms per analisi, una ogni 213 ms): l'intervallo era 6× la durata, ora 4× (≈144 ms) */;lanes=laneDetect();window.__laneMs=(window.__laneMs||0)*.8+(performance.now()-lt0)*.2;
     laneState(lanes);
     if(ldwCheck(lanes))warn(laneSt.off>0?'Stai uscendo a sinistra':'Stai uscendo a destra');
     if(autoCal&&now>autoCal.end)finishAutoCal()}

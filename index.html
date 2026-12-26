@@ -1476,7 +1476,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.14.6';
+var PAGE_VER='4.14.7';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -2502,8 +2502,11 @@ function tlTick(now){xDets=xDets.filter(d=>now-d.t<1200);if(demoOn||!stream)retu
       if(TL.st==='g'&&now-TL.since>=800&&speed<8&&now-(tlSaid.g||0)>15000&&!dets.some(d=>d.class!=='person'&&d.role==='path'&&(distOf(d)||99)<14)){tlSaid.g=now;warn('Semaforo verde: puoi partire')}
       if(TL.st==='r'&&speed>25&&tl.bbox[2]>=22&&now-(tlSaid.r||0)>15000){tlSaid.r=now;warn('Semaforo rosso davanti')}}}
   else if(now-TL.seen>4000){TL.st=null;TL.cand=null;TL.candN=0}
-  const st=xDets.find(d=>d.class==='stop sign'&&d.score>=.55&&d.bbox[2]>=26&&Math.abs(d.bbox[0]+d.bbox[2]/2-vw*.6)<vw*.4);
-  if(st&&speed>15&&now-(tlSaid.s||0)>20000){tlSaid.s=now;warn('Stop in arrivo')}}
+  /* v4.14.7: lo stop veniva annunciato solo sopra 15 km/h, con punteggio ≥.55 (di notte il rilevatore dà punteggi più bassi) e larghezza ≥26 px: da fermo o piano, o di notte, non diceva nulla. Ora da 5 km/h, soglia più bassa di notte, 2 rilevazioni; ogni stop visto va nel registro del rapporto (punteggio e larghezza) */
+  const sOk=d=>d.class==='stop sign'&&d.bbox[2]>=22&&Math.abs(d.bbox[0]+d.bbox[2]/2-vw*.6)<vw*.4,sTh=laneMem.night?.4:.5,sAll=xDets.filter(sOk);
+  if(sAll.length&&now-(tlSaid.sr||0)>2000){tlSaid.sr=now;const b=sAll.reduce((p,q)=>q.score>p.score?q:p);rec('stop visto',{sc:b.score,w:Math.round(b.bbox[2]),v:Math.round(speed),n:sAll.length})}
+  const st=sAll.filter(d=>d.score>=sTh);
+  if(st.length>=2&&speed>5&&now-(tlSaid.s||0)>20000){tlSaid.s=now;warn('Stop in arrivo')}}
 /* --- 3. rilevatore di notte: l'immagine che va al riconoscimento è schiarita (luminosità/contrasto): di notte l'IR e le luci posteriori lasciano le auto quasi nere --- */
 const NIGHTB=document.createElement('canvas'),NIGHTX=NIGHTB.getContext('2d');var nightOK='filter' in NIGHTX;
 function detSrc(){const s=frame();if(!nightOK||!laneMem.night)return s;const w=fw(),h=fh();if(NIGHTB.width!==w||NIGHTB.height!==h){NIGHTB.width=w;NIGHTB.height=h}

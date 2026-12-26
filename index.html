@@ -1939,7 +1939,8 @@ function beep(kind,force){
   }catch(e){sndLog.via='errore'}
 }
 window.__beep=beep;
-var warnBeepT={};function warn(t){
+var REC=[];window.__rec=()=>REC;function rec(k,v){REC.push(new Date().toTimeString().slice(0,8)+'.'+String(Date.now()%1000).padStart(3,'0')+' '+k+(v!=null?' '+(typeof v==='string'?v:JSON.stringify(v)):''));if(REC.length>400)REC.shift()}
+var warnBeepT={};function warn(t){rec('avviso',t);
   if((t!==lastWarn||Date.now()>warnUntil)&&Date.now()-(warnBeepT[t]||0)>6000&&(warnBeepT[t]=Date.now()))beep(/uscendo/.test(t)?'lane':/vicino|davanti frena/.test(t)&&!/Pedone/.test(t)?'coll':/ripartito/.test(t)?'go':/Pedone/.test(t)?'ped':'info');
   lastWarn=t;warnUntil=Date.now()+2500;{let sg=null;try{sg=signFor('adas',t)}catch(e){}if(sg){if(warnEl._k!==sg.w){warnEl._k=sg.w;warnEl.innerHTML='<div class="sg">'+sg.svg+'</div><b>'+sg.w+'</b>'}warnEl.classList.add('sgn');warnEl.title=t}else{warnEl._k='';warnEl.classList.remove('sgn');warnEl.textContent=t}}warnEl.classList.add('on');
   if(!open&&(!alertKind||alertKind==='adas'))showAlert('adas',t);
@@ -1970,7 +1971,7 @@ var dvrCanvas=null,dvrSt=null;
 function vsrc(){return dvrCanvas&&dvrSt&&video.srcObject===dvrSt&&dvrCanvas.width?dvrCanvas:video}
 /* v3.2: flusso della webcam più fluido. L'app legge le immagini in sottofondo; la pagina chiede sempre la più nuova
    (?a=ultima già vista), decodifica fuori dal filo principale (createImageBitmap) e chiede la successiva mentre decodifica. */
-var dvrFps=0;window.__dvrFps=()=>dvrFps;
+var dvrFps=0,dvrLag=0,dvrXa=0;window.__dvrFps=()=>dvrFps;window.__dvrLag=()=>({lag:Math.round(dvrLag),eta:Math.round(dvrXa)});
 function dvrStream(){return new Promise(res=>{const c=document.createElement('canvas'),x=c.getContext('2d');dvrCanvas=c;let on=true,first=true,fails=0,seq=-1,cnt=0,t0=performance.now();
   const base=location.protocol+'//'+location.host+'/__dvr.jpg',sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const ask=()=>fetch(base+'?a='+seq+'&r='+Date.now()+Math.random(),{cache:'no-store'});
@@ -1982,9 +1983,9 @@ function dvrStream(){return new Promise(res=>{const c=document.createElement('ca
     while(on){try{const r=await pending;
         if(r.status===204){pending=ask();continue}
         if(!r.ok)throw new Error('http '+r.status);
-        const sq=+r.headers.get('X-Seq');if(sq>0)seq=sq;else await sleep(30);
+        const sq=+r.headers.get('X-Seq');if(sq>0)seq=sq;else await sleep(30);const xa=+r.headers.get('X-Age'),tA=performance.now();
         pending=ask(); /* la prossima richiesta parte subito, mentre questa immagine si decodifica */
-        const bm=await decode(await r.blob());if(!on)return;got(bm);fails=0}
+        const bm=await decode(await r.blob());if(!on)return;got(bm);fails=0;if(xa>=0){dvrXa=dvrXa*.8+xa*.2;dvrLag=dvrLag*.8+(xa+performance.now()-tA)*.2}}
       catch(e){if(first&&++fails>=3){on=false;return res(null)}await sleep(first?300:500);pending=ask()}}})()})}
 async function tryDvr(){const di=dvrInfo();if(!di)return null;
   if(!di.file){clog('webcam USB F-Vision: file VSFILE non trovato'+(di.errore?' ('+di.errore+')':''));return null}
@@ -2054,6 +2055,11 @@ async function startReal(id,pick){
   stream.getVideoTracks()[0].addEventListener('ended',()=>{clog('la telecamera si è scollegata o è stata presa da un\'altra app');stream=null;camState='spenta'});
   return true;
 }
+function delayTxt(){const n=window.__nat&&__nat(),dl=window.__dvrLag?__dvrLag():{},di=dvrInfo()||{},R=RECS.slice(-60);const med=k=>{const a=R.map(x=>x[k]).filter(v=>v!=null).sort((p,q)=>p-q);return a.length?a[a.length>>1]:'?'};
+  return ['webcam→app: lettura file '+(di.ms_lettura!=null?di.ms_lettura:'?')+' ms · una immagine nuova ogni '+(di.ms_tra_immagini_nuove!=null?di.ms_tra_immagini_nuove:'?')+' ms · file modificato '+(di.eta_file_ms!=null?di.eta_file_ms:'?')+' ms fa',
+   'app→pagina: età all\'invio '+(dl.eta!=null?dl.eta:'?')+' ms · con decodifica '+(dl.lag!=null?dl.lag:'?')+' ms · immagini/s pagina '+dvrFps,
+   'riconoscimento: '+(n&&n.ok?n.ms+' ms per analisi · immagine→risultato '+(n.lag!=null?n.lag:'?')+' ms':'non nativo'),
+   'età dell\'analisi usata (mediana ultimi 60 s): '+med('age')+' ms · oltre 700 ms (ignorata per FRENA/semafori): '+(recN?Math.round(staleN*100/recN):0)+'% del tempo'].join('\n')}
 async function buildReport(){
   const L=[];const add=(t,v)=>{L.push('== '+t+' ==');L.push(typeof v==='string'?v:JSON.stringify(v,null,1));L.push('')};
   add('Versione','pagina '+PAGE_VER+(window.PassatApp&&PassatApp.version?' · app '+PassatApp.version():' · senza app'));
@@ -2064,6 +2070,8 @@ async function buildReport(){
   try{const devs=await listCams();add('Telecamere viste dalla pagina',devs.map((d,i)=>(i+1)+'. '+(d.label||'(nome nascosto)')).join('\n')||'nessuna')}catch(e){}
   add('Stato telecamera',camState+(stream?' · '+video.videoWidth+'×'+video.videoHeight:'')+' · immagini al secondo nella pagina '+dvrFps+' · scena disegnata '+(Date.now()-arDrawn)+' ms fa');
   add('Avvisi e suoni',{suoni:sndLog,ultimoAvviso:lastWarn,suonoApp:window.PassatApp&&PassatApp.toneState?PassatApp.toneState():'—',corsie:lanes?{l:!!lanes.l,r:!!lanes.r,notte:!!lanes.night}:null,luciPosteriori:window.__tail?window.__tail():null});
+  add('Ritardi (ms)',delayTxt());
+  add('Registro avvisi e analisi (ultimi)',REC.slice(-120).join('\n')||'vuoto');
   add('Registro telecamera',camLog.join('\n')||'vuoto');
   if(typeof hasMcu==='function'&&hasMcu()){try{mcuScan()}catch(e){}add('Dati MCU ricevuti',Object.keys(mcuVals).map(k=>k+' = '+JSON.stringify(mcuVals[k].v)).join('\n')||'nessuno');add('Messaggi MCU',mcuEvLog.join('\n')||'nessuno');add('Scansione stereo',mcuScanTxt)}
   add('Impostazioni dashboard',{car,fuel:{level:fuel.level},ar:arMode,auto:autoOn,perfLite});
@@ -2083,7 +2091,7 @@ async function showDiag(){
     const g=$('dvrGrant');if(g)g.onclick=()=>{try{PassatApp.dvrGrant()}catch(e){}}}
   $('diagDev').querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>{start(b.dataset.id,true)});
   const tr=stream&&stream.getVideoTracks()[0];
-  let detTxt='';try{const n=window.__nat&&__nat();if(n&&n.ok)detTxt='Riconoscimento app: '+n.ms+' ms per immagine ('+n.runs+' analizzate, luminosità '+n.luma+', schiarita x'+n.gain+')';else detTxt='Riconoscimento: '+(typeof model!=='undefined'&&model?'pagina (TensorFlow.js)':'non attivo')}catch(e){}
+  let detTxt='';try{detTxt=delayTxt()+'\n';const n=window.__nat&&__nat();if(n&&n.ok)detTxt+='Riconoscimento app: '+n.ms+' ms per immagine ('+n.runs+' analizzate, luminosità '+n.luma+', schiarita x'+n.gain+')';else detTxt+='Riconoscimento: '+(typeof model!=='undefined'&&model?'pagina (TensorFlow.js)':'non attivo')}catch(e){}
   $('diagTxt').textContent=[detTxt,'Browser: '+navigator.userAgent,'Indirizzo: '+location.protocol+'//'+location.host+location.pathname,'Stato: '+camState+(tr?' · '+tr.label+' '+video.videoWidth+'×'+video.videoHeight:''),'Telecamere trovate: '+devs.length,'',...camLog].join('\n');
 }
 function stopStream(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}camState='spenta'}
@@ -2252,7 +2260,7 @@ async function loadModel(){
 }
 const XCL={'traffic light':1,'stop sign':1};
 const VEH={car:'auto',truck:'camion',bus:'bus',motorcycle:'moto',bicycle:'bici',person:'pedone'};
-let nat=null;window.__nat=()=>nat;let busy=false,detMs=150,frontDet=null,frontTTC=null,fHist=[],passN=0,dFull=[],dCrop=[],dFullT=0,dCropT=0;const CR=document.createElement('canvas'),CRX=CR.getContext('2d');
+var detAgeMs=0,detStale=false,detStaleP=false,recT=0,RECS=[],staleN=0,recN=0;window.__recs=()=>RECS;let nat=null;window.__nat=()=>nat;let busy=false,detMs=150,frontDet=null,frontTTC=null,fHist=[],passN=0,dFull=[],dCrop=[],dFullT=0,dCropT=0;const CR=document.createElement('canvas'),CRX=CR.getContext('2d');
 /* distanza indicativa: altezza della telecamera 1,25 m, campo visivo orizzontale circa 100°, dalla riga del punto di fuga */
 function distOf(d){if(d.tail)return d.dist;const vw=fw(),vh=fh(),yb=d.bbox[1]+d.bbox[3],dy=yb-cal.vy*vh;if(dy<4)return null;const f=(vw/2)/Math.tan(50*Math.PI/180),m=1.25*f/dy;return m>80?null:Math.round(m)}
 /* il veicolo davanti è quello dentro la nostra corsia (dalle linee trovate, o da un corridoio verso il punto di fuga) */
@@ -2347,14 +2355,17 @@ async function detect(){
     if(model==='app'){const r=JSON.parse(PassatApp.detPoll(cal.vx,cal.vy));nat=r;if(r.ok){const n=Date.now();
       /* v4.13.2: app 15 e 16 mandano anche i riconoscimenti con punteggio bassissimo (il controllo della soglia era finito dentro un commento): qui si rimette la soglia, così non nascono auto, semafori e stop falsi */
       const NT=(d,cr)=>XCL[d.class]?((r.gain||1)>1.3?.28:.35):cr?.40:.44;
-      dFull=(r.full||[]).filter(d=>VEH[d.class]&&d.score>=NT(d,0));{const tn=Date.now();xDets=xDets.filter(x=>tn-x.t<1200).concat((r.full||[]).filter(d=>XCL[d.class]&&d.score>=NT(d,0)).concat((r.crop||[]).filter(d=>XCL[d.class]&&d.score>=NT(d,1))).map(d=>({class:d.class,score:d.score,bbox:d.bbox,t:tn})))}dFullT=n-r.fullAge;dCrop=(r.crop||[]).filter(d=>VEH[d.class]&&d.score>=NT(d,1));dCropT=n-r.cropAge}else{model=null;nat={ok:false,err:r.err};busy=false;loadModel();return}}
-    else if(passN%2){const raw=await model.detect(detSrc(),12,detTh(car.adasHQ?.4:.45));dFull=raw.filter(d=>VEH[d.class]);dFullT=Date.now();xDets=xDets.filter(x=>dFullT-x.t<1200).concat(raw.filter(d=>XCL[d.class]).map(d=>({class:d.class,score:d.score,bbox:d.bbox,t:dFullT})))}
+      dFull=(r.full||[]).filter(d=>VEH[d.class]&&d.score>=NT(d,0));{const tn=Date.now();xDets=xDets.filter(x=>tn-x.t<1200).concat((r.full||[]).filter(d=>XCL[d.class]&&d.score>=NT(d,0)).concat((r.crop||[]).filter(d=>XCL[d.class]&&d.score>=NT(d,1))).map(d=>({class:d.class,score:d.score,bbox:d.bbox,t:tn-(r.fullLag!=null?Math.min(r.fullLag,r.cropLag!=null?r.cropLag:r.fullLag):0)})))}dFullT=n-(r.fullLag!=null?r.fullLag:r.fullAge);dCrop=(r.crop||[]).filter(d=>VEH[d.class]&&d.score>=NT(d,1));dCropT=n-(r.cropLag!=null?r.cropLag:r.cropAge)}else{model=null;nat={ok:false,err:r.err};busy=false;loadModel();return}}
+    else if(passN%2){const tq=Date.now(),raw=await model.detect(detSrc(),12,detTh(car.adasHQ?.4:.45));dFull=raw.filter(d=>VEH[d.class]);dFullT=tq;xDets=xDets.filter(x=>Date.now()-x.t<1200).concat(raw.filter(d=>XCL[d.class]).map(d=>({class:d.class,score:d.score,bbox:d.bbox,t:tq})))}
     else{const cw=Math.round(vw0*.5),ch=Math.round(Math.min(vh0,cw*.75)),cx=Math.round(Math.max(0,Math.min(vw0-cw,cal.vx*vw0-cw/2))),cy=Math.round(Math.max(0,Math.min(vh0-ch,cal.vy*vh0-ch*.35)));
       if(CR.width!==cw||CR.height!==ch){CR.width=cw;CR.height=ch}CRX.drawImage(detSrc(),cx,cy,cw,ch,0,0,cw,ch);
-      {const raw=await model.detect(CR,12,detTh(car.adasHQ?.38:.42));xDets=xDets.filter(x=>Date.now()-x.t<1200).concat(raw.filter(d=>XCL[d.class]).map(d=>({class:d.class,score:d.score,bbox:[d.bbox[0]+cx,d.bbox[1]+cy,d.bbox[2],d.bbox[3]],t:Date.now()})));dCrop=raw.filter(d=>VEH[d.class]).map(d=>({class:d.class,score:d.score,bbox:[d.bbox[0]+cx,d.bbox[1]+cy,d.bbox[2],d.bbox[3]]}))}dCropT=Date.now()}
+      {const tq=Date.now(),raw=await model.detect(CR,12,detTh(car.adasHQ?.38:.42));xDets=xDets.filter(x=>Date.now()-x.t<1200).concat(raw.filter(d=>XCL[d.class]).map(d=>({class:d.class,score:d.score,bbox:[d.bbox[0]+cx,d.bbox[1]+cy,d.bbox[2],d.bbox[3]],t:tq})));dCrop=raw.filter(d=>VEH[d.class]).map(d=>({class:d.class,score:d.score,bbox:[d.bbox[0]+cx,d.bbox[1]+cy,d.bbox[2],d.bbox[3]]}))}dCropT=tq}
   }catch(e){}
   const iou=(A,B)=>{const ix=Math.max(0,Math.min(A[0]+A[2],B[0]+B[2])-Math.max(A[0],B[0])),iy=Math.max(0,Math.min(A[1]+A[3],B[1]+B[3])-Math.max(A[1],B[1])),i=ix*iy;return i/(A[2]*A[3]+B[2]*B[3]-i)};
-  const nowD=Date.now(),all=(nowD-dFullT<1500?dFull:[]).concat(nowD-dCropT<1500?dCrop:[]).sort((a,b)=>b.score-a.score);
+  const nowD=Date.now(),all=(nowD-dFullT<1000?dFull:[]).concat(nowD-dCropT<1000?dCrop:[]).sort((a,b)=>b.score-a.score);
+  /* v4.13.4: età dell'analisi più fresca (dall'immagine letta dall'app, non dall'arrivo del risultato). Oltre 700 ms niente decisioni su colori/freno: il riquadro non sta più sull'auto e i pixel letti sarebbero di un altro punto */
+  detAgeMs=Math.min(nowD-dFullT,nowD-dCropT);detStale=detAgeMs>(model==='app'?700:700+every);if(detStale!==detStaleP){detStaleP=detStale;rec(detStale?'ANALISI IN RITARDO':'analisi ok',Math.round(detAgeMs)+' ms')}
+  if(nowD-recT>=1000){recT=nowD;const nn=nat&&nat.ok?nat:{};const dl=window.__dvrLag?__dvrLag():{};RECS.push({age:Math.round(detAgeMs),ms:nn.ms,lag:nn.lag,imgLag:dl.lag,eta:dl.eta,fps:dvrFps});if(RECS.length>600)RECS.shift();if(detStale)staleN++;recN++}
   dets=dedupeDets(all,iou);
   // riquadri più fermi: si fondono con quelli di prima dello stesso oggetto
   dets=dets.map(d=>{const p=prevDets.find(x=>x.class===d.class&&iou(x.bbox,d.bbox)>.3);return p?{class:d.class,score:d.score,bbox:d.bbox.map((v,i)=>p.bbox[i]*.55+v*.45)}:d});
@@ -2393,7 +2404,7 @@ async function detect(){
   /* v4.11: «FRENA» come negli ADAS moderni (Tesla, Mobileye, AEB Euro NCAP): non basta essere vicini, serve che davanti stia succedendo qualcosa.
      Scatta solo se (1) si accendono gli stop dell'auto davanti, oppure (2) l'auto davanti decelera davvero, oppure (3) tempo all'urto sotto 1,6 s.
      Mai solo per la distanza; non scatta se sto già frenando io; un solo avviso per episodio (poi pausa), non più continuo. */
-  fcwTick(f,fOk,dF,now);
+  fcwTick(f,fOk&&!detStale&&!(f&&f.coast),dF,now);
   /* v4.9: veicolo che entra nella mia corsia, vicino */
   const ci=dets.find(d=>d.role==='cut'&&d.class!=='person'&&(vTrk.get(d.tid)||{h:[]}).h.length>=3&&(distOf(d)||99)<Math.max(10,speed/3.6*1.6));
   if(ci&&speed>15)warn('Attenzione: veicolo che entra in corsia');
@@ -2443,17 +2454,20 @@ function sgApply(v,now){if(demoOn)return;SGR.camLim=v;SGR.camAt=now;SGR.osmAtSet
 /* --- 2. semafori e stop (classi «traffic light» e «stop sign» del rilevatore): verde dopo il rosso, rosso davanti, stop in arrivo --- */
 var xDets=[],TL={st:null,since:0,cand:null,candN:0,redAt:0,seen:0},tlSaid={};window.__tl=()=>TL;
 function tlColor(b){try{const[x,y,w,h]=b;if(w<4||h<8)return null;const tw=Math.min(24,Math.round(w)),th=Math.min(48,Math.round(h));SGB.width=tw;SGB.height=th;SGBX.drawImage(frame(),x,y,w,h,0,0,tw,th);
-  const d=SGBX.getImageData(0,0,tw,th).data;let R=0,G=0,A=0,Ry=0,Gy=0;for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],bl=d[i+2],py=((i>>2)/tw|0)/th;
-    if(r>170&&g<130&&bl<130){R++;Ry+=py}else if(g>150&&r<110&&bl>30&&bl<g*1.05){G++;Gy+=py}else if(r>200&&g>140&&bl<120)A++}
+  const d=SGBX.getImageData(0,0,tw,th).data;let R=0,G=0,A=0,Ry=0,Gy=0,DK=0,WH=0;for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],bl=d[i+2],py=((i>>2)/tw|0)/th,lu=(r*3+g*6+bl)/10;
+    if(r>170&&g<130&&bl<130){R++;Ry+=py}else if(g>150&&r<110&&bl>30&&bl<g*1.05){G++;Gy+=py}else if(r>200&&g>140&&bl<120)A++;
+    if(lu<75)DK++;else if(lu>195&&Math.max(r,g,bl)-Math.min(r,g,bl)<40)WH++}
+  /* v4.13.3: un semaforo vero ha una cassa scura attorno a una luce piccola; un cartello rosso è tutto rosso o ha il bianco dentro, un fanale riempie il riquadro */
+  const NP=tw*th;if(DK<NP*.3||WH>NP*.1||Math.max(R,G,A)>NP*.45)return null;
   /* semaforo alto e stretto: il rosso sta in cima, il verde in fondo; un fanale (rosso in basso) non conta */
   if(h>=w*1.6){if(R&&Ry/R>.5)R=0;if(G&&Gy/G<.45)G=0}
   const mx=Math.max(R,G,A);if(mx<3)return null;return mx===R&&R>=G*1.4&&R>=A*1.4?'r':mx===G&&G>=R*1.4&&G>=A*1.4?'g':mx===A?'a':null}catch(e){return null}}
 function tlTick(now){xDets=xDets.filter(d=>now-d.t<1200);if(demoOn||!stream)return;const vw=fw(),vh=fh();
   const vehs=dFull.concat(dCrop);/* i fanali delle auto non sono semafori: serve sopra l'orizzonte, non dentro un veicolo, non largo e basso */
-  const tl=xDets.filter(d=>{if(d.class!=='traffic light'||d.score<(laneMem.night?.3:.4))return false;const[x,y,w,h]=d.bbox;if(w<7||h<w*.8)return false;const cx=x+w/2,cy=y+h/2;if(cy>(cal.vy+.02)*vh||y+h>(cal.vy+.06)*vh)return false;if(Math.abs(cx-vw/2)>vw*.3)return false;
+  const tl=xDets.filter(d=>{if(d.class!=='traffic light'||d.score<(laneMem.night?.3:.4)||now-d.t>500)return false;const[x,y,w,h]=d.bbox;if(w<7||h<w*.8)return false;const cx=x+w/2,cy=y+h/2;if(cy>(cal.vy+.02)*vh||y+h>(cal.vy+.06)*vh)return false;if(Math.abs(cx-vw/2)>vw*.3)return false;
     return !vehs.some(v=>{const[vx,vy,vw2,vh2]=v.bbox,m=.1;return cx>vx-vw2*m&&cx<vx+vw2*(1+m)&&cy>vy-vh2*m&&cy<vy+vh2*(1+m)})}).sort((a,b)=>b.bbox[2]-a.bbox[2])[0];
   if(tl){const c=tlColor(tl.bbox);if(c){TL.seen=now;if(c===TL.cand)TL.candN++;else{TL.cand=c;TL.candN=1}
-      if(TL.candN>=2&&c!==TL.st){const was=TL.st,wasT=TL.since;TL.st=c;TL.since=now;if(c==='r')TL.redAt=now;if(was==='r'){TL.redEnd=now;TL.redLen=now-wasT}
+      if(TL.candN>=3&&c!==TL.st){const was=TL.st,wasT=TL.since;TL.st=c;TL.since=now;rec('semaforo '+c,{w:Math.round(tl.bbox[2]),sc:tl.score,eta:Math.round(now-tl.t)});if(c==='r')TL.redAt=now;if(was==='r'){TL.redEnd=now;TL.redLen=now-wasT}
         }
       /* v4.13.1: verde da fermo (anche se il rosso non l'ho visto): «puoi partire» se non ho un'auto ferma davanti */
       if(TL.st==='g'&&now-TL.since>=800&&speed<8&&now-(tlSaid.g||0)>15000&&!dets.some(d=>d.class!=='person'&&d.role==='path'&&(distOf(d)||99)<14)){tlSaid.g=now;warn('Semaforo verde: puoi partire')}

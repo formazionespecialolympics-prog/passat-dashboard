@@ -1290,7 +1290,7 @@ body.tes #regCard button,body.tes .rgRow .t,body.tes #regDlg .rgNav button,body.
   <p id="dlgP"></p>
   <div id="pk"></div>
   <input id="custom" placeholder="Oppure scrivi il nome del pacchetto, es. com.xxx.radio" autocomplete="off" spellcheck="false">
-  <div class="act"><button id="okc" type="button">Usa questo nome</button><button id="cancel" type="button">Annulla</button></div>
+  <div class="act"><button id="okc" type="button">Usa questo nome</button><button id="webOpen" type="button" hidden>Apri il sito</button><button id="cancel" type="button">Annulla</button></div>
 </dialog>
 <dialog id="setDlg">
   <h2>La tua Passat B6</h2>
@@ -1634,8 +1634,8 @@ const ic={
  obd:`<svg viewBox="0 0 24 24" ${st}><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.6"/><path d="M6.5 12.5l1 .6M12 8.5v1.2M17.5 12.5l-1 .6"/></svg>`
 };
 const apps=[['Maps','https://www.google.com/maps','maps'],['Camera','#','camera'],['OBD','#','obd'],['Radio','#','radio'],['Spotify','https://open.spotify.com','music'],['Telefono','#','phone']];
-const LOCAL=['radio','camera','obd','phone'];
-$('apps').innerHTML=apps.map(([n,u,i])=>`<a href="${u}" ${LOCAL.includes(i)?`id="${i}Btn"`:'target="_blank" rel="noopener"'}>${ic[i]}${n}${i==='radio'||i==='phone'?'<span class="gear">cambia</span>':''}</a>`).join('');
+const LOCAL=['radio','camera','obd','phone','maps','music'];
+$('apps').innerHTML=apps.map(([n,u,i])=>`<a href="${u}" ${LOCAL.includes(i)?`id="${i}Btn"`:'target="_blank" rel="noopener"'}>${ic[i]}${n}${i==='radio'||i==='phone'||i==='maps'||i==='music'?'<span class="gear">cambia</span>':''}</a>`).join('');
 
 /* App dello stereo (radio FM): si aprono con un intent Android.
    Il nome del pacchetto cambia secondo il produttore, quindi si sceglie una volta e resta salvato. */
@@ -1647,6 +1647,17 @@ const LAUNCH={
   ['com.ts.radio','Stereo TS10 / TS18'],
   ['com.autochips.fmradio','Stereo Autochips'],
   ['com.hct.radio','Stereo HCT']],rx:/radio|fm|tuner|收音/i,ico:'📻 '},
+ maps:{title:'Quale app di mappe usa il tuo stereo?',key:'passat-maps',def:'com.google.android.apps.maps',web:'https://www.google.com/maps',list:[
+  ['com.google.android.apps.maps','Google Maps'],
+  ['com.waze','Waze'],
+  ['com.here.app.maps','HERE WeGo'],
+  ['com.autonavi.amapauto','Amap Auto (navigatore dello stereo)'],
+  ['com.mapfactor.navigator','Navigatore dello stereo (Navigator)']],rx:/maps|mappe|navi|gps|waze|here|amap|导航|地图/i,ico:'🗺️ '},
+ music:{title:'Quale app di musica usa il tuo stereo?',key:'passat-music',def:'com.spotify.music',web:'https://open.spotify.com',list:[
+  ['com.spotify.music','Spotify'],
+  ['com.google.android.apps.youtube.music','YouTube Music'],
+  ['com.amazon.mp3','Amazon Music'],
+  ['deezer.android.app','Deezer']],rx:/spotify|music|musica|deezer|player|音乐/i,ico:'🎵 '},
  phone:{title:'Quale app collega il telefono?',key:'passat-phone',def:null,list:[
   ['com.tw.bt','Topway Bluetooth (TW)'],
   ['com.tw.bluetooth','Topway Bluetooth (altra versione)'],
@@ -1657,34 +1668,43 @@ const LAUNCH={
 LAUNCH.radio.rx=LAUNCH.radio.rx||/radio|fm|tuner/i;
 const dlg=$('radioDlg');
 const intent=p=>`intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${encodeURIComponent(p)};end`;
+const intentWeb=(p,w)=>`intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${encodeURIComponent(p)};S.browser_fallback_url=${encodeURIComponent(w)};end`;
 let cur=null;
 for(const k in LAUNCH){
   const L=LAUNCH[k],btn=$(k+'Btn');L.btn=btn;
-  L.pkg=load(L.key,L.def||null);if(L.pkg)btn.href=intent(L.pkg);
+  L.pkg=load(L.key,L.def||null);if(L.pkg)btn.href=L.web?intentWeb(L.pkg,L.web):intent(L.pkg);else if(L.web)btn.href=L.web;
   btn.addEventListener('click',e=>{
+    if(L.web){ // Maps e Spotify: prima l'app dello stereo; se non c'è, si sceglie dall'elenco (o si apre il sito)
+      if(e.target.classList.contains('gear')){e.preventDefault();openDlg(k);return}
+      if(window.PassatApp){e.preventDefault();let ok=false;try{ok=PassatApp.openApp(L.pkg)}catch(err){}
+        if(!ok&&L.pkg===L.def){ // l'app predefinita non c'è: se ne trova una simile tra quelle installate (una sola) e la ricorda
+          try{const all=JSON.parse(PassatApp.listApps()),hit=all.filter(a=>L.rx.test(a.l+' '+a.p));if(hit.length===1&&PassatApp.openApp(hit[0].p)){L.pkg=hit[0].p;store(L.key,L.pkg);btn.href=intentWeb(L.pkg,L.web);return}}catch(err){}}
+        if(!ok)openDlg(k)}
+      return} // nel browser: il link apre l'app se installata, altrimenti il sito
     if(!L.pkg&&k==='phone'&&window.PassatApp&&!e.target.classList.contains('gear')){ // app Topway del Bluetooth: se ce n'è una sola evidente la apre subito
       try{const all=JSON.parse(PassatApp.listApps()),hit=all.filter(a=>/(^|\.)(tw|topway)\.(bt|bluetooth)|\.bt$|btphone|bluetooth/i.test(a.p));if(hit.length===1){e.preventDefault();if(PassatApp.openApp(hit[0].p)){L.pkg=hit[0].p;store(L.key,L.pkg);btn.href=intent(L.pkg)}else openDlg(k);return}}catch(err){}}
     if(e.target.classList.contains('gear')||!L.pkg){e.preventDefault();openDlg(k);return}
     if(window.PassatApp){e.preventDefault();let ok=false;try{ok=PassatApp.openApp(L.pkg)}catch(err){}if(!ok)openDlg(k)}});
 }
 function openDlg(k){
-  cur=LAUNCH[k];
+  cur=LAUNCH[k];$('webOpen').hidden=!cur.web;
   $('dlgT').textContent=cur.title;
   $('dlgP').textContent=cur.list.length?'Scegli il tipo di stereo. Se non si apre, torna qui con "cambia" e prova un\'altra voce.':'Scrivi il nome del pacchetto dell\'app (lo trovi in Impostazioni › App, o con l\'app gratuita "Package Name Viewer").';
   let list=cur.list;
   if(window.PassatApp){ // nell'app: elenco vero delle app installate, prima quelle che sembrano la radio
     try{const all=JSON.parse(PassatApp.listApps()),RX=cur.rx,top=all.filter(a=>RX.test(a.l+' '+a.p)),rest=all.filter(a=>!RX.test(a.l+' '+a.p));
       list=top.concat(rest).map(a=>[a.p,(RX.test(a.l+' '+a.p)?cur.ico:'')+a.l]);
-      $('dlgP').textContent='Queste sono le app installate sullo stereo. Tocca quella '+(k==='phone'?'del telefono (Bluetooth)':'della radio')+': la scelta resta salvata.'}catch(err){}}
-  else if(k==='radio'||k==='phone')$('dlgP').textContent='Dal browser lo stereo spesso blocca l\'apertura delle app. Con l\'app "Passat B6" (scheda Auto › Scarica app per lo stereo) vedi l\'elenco delle app installate e l\'app si apre sempre.';
+      $('dlgP').textContent='Queste sono le app installate sullo stereo. Tocca quella '+(k==='phone'?'del telefono (Bluetooth)':k==='maps'?'delle mappe':k==='music'?'della musica':'della radio')+': la scelta resta salvata.'}catch(err){}}
+  else if(k==='radio'||k==='phone'||k==='maps'||k==='music')$('dlgP').textContent='Dal browser lo stereo spesso blocca l\'apertura delle app. Con l\'app "Passat B6" (scheda Auto › Scarica app per lo stereo) vedi l\'elenco delle app installate e l\'app si apre sempre.';
   $('pk').innerHTML=list.map(([p,d])=>`<button type="button" data-p="${esc(p)}">${esc(d)}<small>${esc(p)}</small></button>`).join('');
   $('custom').value=cur.pkg||'';
   try{dlg.showModal()}catch(err){dlg.setAttribute('open','')}
 }
-function choose(p){cur.pkg=p;store(cur.key,p);cur.btn.href=intent(p);dlg.close();if(window.PassatApp){try{PassatApp.openApp(p)}catch(e){}}else location.href=cur.btn.href}
+function choose(p){cur.pkg=p;store(cur.key,p);cur.btn.href=cur.web?intentWeb(p,cur.web):intent(p);dlg.close();if(window.PassatApp){try{PassatApp.openApp(p)}catch(e){}}else location.href=cur.btn.href}
 $('pk').addEventListener('click',e=>{const b=e.target.closest('button');if(b)choose(b.dataset.p)});
 $('okc').addEventListener('click',()=>{const v=$('custom').value.trim();if(/^[\w.]+$/.test(v))choose(v)});
 $('cancel').addEventListener('click',()=>dlg.close());
+$('webOpen').addEventListener('click',()=>{const w=cur&&cur.web;dlg.close();if(w)window.open(w,'_blank')||(location.href=w)});
 
 /* ---------- Auto: motore, carburante, rifornimenti ---------- */
 // consumi medi indicativi (ciclo misto) delle Passat B6 berlina

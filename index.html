@@ -2636,12 +2636,17 @@ function calMsg(t){$('calStat').textContent=t}
    - centro corsia: posizione media nella corsia su strada dritta sopra 50 km/h (240 misure, circa 2 minuti).
    Se la webcam viene spostata (incrocio delle linee lontano dal salvato per molte misure) ricomincia da sola. «Regola a mano» = vecchi 5 passi. */
 var AC=Object.assign({hood:null,vp:null,ctr:null},load('passat-autocal',{}));AC.vpS=[];AC.vpR=[];AC.ctrS=[];AC.hd=null;AC.hdN=0;AC.prev=null;AC.hT=0;AC.cT=0;window.__ac=()=>AC;
-const AC_VP_N=150,AC_CTR_N=240,AC_HOOD_N=40,acMed=a=>{a=a.slice().sort((x,y)=>x-y);return a[a.length>>1]};
+/* v4.13.5: più veloce e meno ingannata da alberi/ombre. Punto di fuga: bastano 60 incroci coerenti (prima 150), centro corsia: 100 misure ogni 250 ms (prima 240 ogni 450 ms = ~2 min).
+   Si scartano le linee corte o con pochi punti (rami, ombre) e i campioni lontani dalla mediana; si chiude solo se i campioni sono concordi (MAD basso), altrimenti si continua a raccogliere. */
+const AC_VP_N=60,AC_VP_MAX=150,AC_CTR_N=100,AC_HOOD_N=40,acMed=a=>{a=a.slice().sort((x,y)=>x-y);return a[a.length>>1]};
+const acMad=(a,m)=>acMed(a.map(x=>Math.abs(x-m)));
+function acRobust(S,k){/* mediana dei campioni vicini alla mediana: [valore,MAD] */const v=S.map(p=>p[k]),m=acMed(v),d=acMad(v,m),keep=v.filter(x=>Math.abs(x-m)<=Math.max(.02,d*2.5));const m2=acMed(keep.length?keep:v);return[m2,acMad(keep.length?keep:v,m2),keep.length/v.length]}
 function acSave(){store('passat-autocal',{hood:AC.hood,vp:AC.vp,ctr:AC.ctr})}
 function acReset(){AC.hood=null;AC.vp=null;AC.ctr=null;AC.vpS=[];AC.vpR=[];AC.ctrS=[];AC.hd=null;AC.hdN=0;AC.prev=null;acSave();acUI()}
-function acVpSample(o,W,H){if(calOn||speed<40||Math.abs(turnRate)>2||!o.fresh.l||!o.fresh.r||Math.abs(o.l.A-o.r.A)<=.5)return;
+function acVpSample(o,W,H){if(o.l&&o.r)AC.q=Math.min(o.l.n||0,o.r.n||0);if(calOn||speed<40||Math.abs(turnRate)>2||!o.fresh.l||!o.fresh.r||Math.abs(o.l.A-o.r.A)<=.5)return;
+  if(!AC.vp&&(o.l.n<14||o.r.n<14||o.l.span<.3||o.r.span<.3||o.l.A*o.r.A>=0))return;/* linee corte, con pochi punti o non convergenti: alberi, ombre, bordi */
   const yv=(o.r.B-o.l.B)/(o.l.A-o.r.A),xv=o.l.A*yv+o.l.B;if(!(yv>H*.15&&yv<H*.8&&xv>W*.1&&xv<W*.9))return;
-  if(!AC.vp){AC.vpS.push([xv/W,yv/H]);return}
+  if(!AC.vp){if(AC.vpS.length>=15){const mx=acMed(AC.vpS.map(p=>p[0])),my=acMed(AC.vpS.map(p=>p[1]));if(Math.abs(xv/W-mx)>.1||Math.abs(yv/H-my)>.1)return}AC.vpS.push([xv/W,yv/H]);if(AC.vpS.length>AC_VP_MAX)AC.vpS.shift();return}
   AC.vpR.push([xv/W,yv/H]);if(AC.vpR.length>120)AC.vpR.shift()}
 function acTick(now){
   // cofano
@@ -2652,20 +2657,20 @@ function acTick(now){
       for(let y=H2-1;y>H2*.5;y--){if(AC.hd[y]<Math.max(.002,ref*.02))top=y;else break} // cofano: pixel che non cambiano quasi mai
       const v=top>=H2-Math.round(H2*.04)?1:Math.max(.6,Math.min(1,(top-1)/H2));if(v<.72){AC.hd=null;AC.hdN=0;AC.prev=null;return}/* risultato poco credibile: si riprova */cal.hood=v;if(cal.vy>v-.08)cal.vy=Math.max(.3,v-.25);store('passat-cam-cal2',cal);AC.hood={v,t:now};AC.prev=null;AC.hd=null;acSave();laneMem={l:null,r:null,tl:0,tr:0}}}
   // dove va la strada
-  if(!AC.vp&&AC.vpS.length>=AC_VP_N){cal.vx=acMed(AC.vpS.map(p=>p[0]));cal.vy=acMed(AC.vpS.map(p=>p[1]));store('passat-cam-cal2',cal);AC.vp={vx:cal.vx,vy:cal.vy,t:now};AC.vpS=[];acSave();laneMem={l:null,r:null,tl:0,tr:0}}
+  if(!AC.vp&&AC.vpS.length>=AC_VP_N){const rx=acRobust(AC.vpS,0),ry=acRobust(AC.vpS,1);AC.vpQ=Math.max(rx[1],ry[1]);if(AC.vpQ<=.03){cal.vx=rx[0];cal.vy=ry[0];store('passat-cam-cal2',cal);AC.vp={vx:cal.vx,vy:cal.vy,t:now};AC.vpS=[];acSave();laneMem={l:null,r:null,tl:0,tr:0}}}
   // webcam spostata: l'incrocio delle linee resta lontano dal salvato
   if(AC.vp&&AC.vpR.length>=100){const mx=acMed(AC.vpR.map(p=>p[0])),my=acMed(AC.vpR.map(p=>p[1]));if(Math.abs(mx-cal.vx)>.07||Math.abs(my-cal.vy)>.07){acReset();clog('calibrazione automatica: webcam spostata, ricomincio')}else AC.vpR=[]}
   // centro corsia
   const bl=window.__blink&&window.__blink();
-  if(AC.vp&&!AC.ctr&&!calOn&&speed>50&&Math.abs(turnRate)<2&&!bl&&lanes&&lanes.l&&lanes.r&&!lanes.one&&lanes.off!=null&&now-AC.cT>450){AC.cT=now;AC.ctrS.push(lanes.off+calib);
-    if(AC.ctrS.length>=AC_CTR_N){calib=Math.max(-.3,Math.min(.3,acMed(AC.ctrS)));store('passat-cam-cal',calib);AC.ctr={v:calib,t:now};AC.ctrS=[];acSave()}}
+  if(AC.vp&&!AC.ctr&&!calOn&&speed>50&&Math.abs(turnRate)<2&&!bl&&lanes&&lanes.l&&lanes.r&&!lanes.one&&lanes.off!=null&&now-AC.cT>250&&(AC.q||0)>=12){AC.cT=now;const cv=lanes.off+calib;if(AC.ctrS.length<20||Math.abs(cv-acMed(AC.ctrS))<.25)AC.ctrS.push(cv);if(AC.ctrS.length>200)AC.ctrS.shift();
+    if(AC.ctrS.length>=AC_CTR_N){const m=acMed(AC.ctrS);if(acMad(AC.ctrS,m)<=.06){calib=Math.max(-.3,Math.min(.3,m));store('passat-cam-cal',calib);AC.ctr={v:calib,t:now};AC.ctrS=[];acSave()}}}
   if(acOpen&&now-(AC.uiT||0)>700){AC.uiT=now;acUI()}}
 let acOpen=false;
 function acUI(){if(!acOpen)return;const row=(ok,lab,pc,wait)=>`<div><b style="color:${ok?'#3ddc84':pc>0?'#ffd60a':'#7f8b99'}">${ok?'✓':pc>0?'◐':'○'}</b><span>${lab}</span><em${ok?' style="color:#3ddc84"':''}>${ok?'fatto':pc>0?Math.round(pc*100)+'%':wait}</em>${ok?'':`<span class="bar"><i style="width:${Math.round(pc*100)}%${pc>0&&pc<1?';background:#ffd60a':''}"></i></span>`}</div>`;
   const all=AC.hood&&AC.vp&&AC.ctr;
   $('calH').textContent=all?'Calibrazione fatta':'Guida normalmente, faccio tutto da solo';
   $('calTxt').innerHTML=all?'Tutto regolato. Se sposti la webcam me ne accorgo e ricomincio da solo.':'Non devi toccare niente. Servono strade con le linee, di giorno.';
-  $('calStat').innerHTML='<div id="acRows">'+row(AC.hood,'Cofano',AC.hdN/AC_HOOD_N,'di giorno, in marcia')+row(AC.vp,'Dove va la strada',AC.vpS.length/AC_VP_N,'dritto, sopra 40 km/h')+row(AC.ctr,'Centro corsia',AC.ctrS.length/AC_CTR_N,AC.vp?'dritto, sopra 50 km/h':'dopo la strada')+'</div>'}
+  $('calStat').innerHTML='<div id="acRows">'+row(AC.hood,'Cofano',AC.hdN/AC_HOOD_N,'di giorno, in marcia')+row(AC.vp,'Dove va la strada',Math.min(.99,AC.vpS.length/AC_VP_N),'dritto, sopra 40 km/h')+row(AC.ctr,'Centro corsia',Math.min(.99,AC.ctrS.length/AC_CTR_N),AC.vp?'dritto, sopra 50 km/h':'dopo la strada')+'</div>'}
 function acShow(on){acOpen=on;const P=$('calPanel');P.hidden=!on;$('tCal').setAttribute('aria-pressed',on);if(!on)return;
   $('calDots').hidden=true;$('calN').textContent='Calibrazione automatica';document.querySelectorAll('#calPanel [data-s]').forEach(b=>b.hidden=b.dataset.s!=='9');
   $('calBack').hidden=true;$('calNext').hidden=true;$('calDone').hidden=true;$('acClose').hidden=false;acUI()}

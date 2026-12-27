@@ -587,11 +587,12 @@ body.ban #sign{display:none}
 #gearH{position:absolute;right:-12px;bottom:2px;z-index:3;width:58px;padding:4px 0 5px;border-radius:14px;text-align:center;background:rgba(8,14,20,.92);box-shadow:inset 0 0 0 2px #3ddc84,0 4px 12px rgba(0,0,0,.5);font-family:"Inter Tight",Inter,sans-serif;cursor:pointer}
 #gearH[hidden]{display:none}#gearH small{display:block;font:600 12px Inter,sans-serif;color:#9fb0c3;line-height:1.1}#gearH b{display:block;font-size:28px;font-weight:900;line-height:1;color:#3ddc84}
 #gearH.dn{box-shadow:inset 0 0 0 2px #ffb020,0 4px 12px rgba(0,0,0,.5)}#gearH.dn b{color:#ffb020}
-#sens{position:absolute;left:0;right:0;bottom:0;height:52px;z-index:5;display:flex;align-items:center;padding:0 10px;background:linear-gradient(180deg,#0d131b,#080c12);border-top:1px solid rgba(255,255,255,.08);font-family:"Inter Tight",Inter,sans-serif;overflow:hidden;cursor:pointer}
+#sens{position:absolute;left:0;right:0;bottom:0;height:52px;z-index:5;display:flex;align-items:center;padding:0 6px;background:linear-gradient(180deg,#0d131b,#080c12);border-top:1px solid rgba(255,255,255,.08);font-family:"Inter Tight",Inter,sans-serif;overflow:hidden;cursor:pointer}
 #sens[hidden]{display:none}#hero.sens #roadC,#hero.sens #roadL,#hero.sens #scene{height:calc(100% - 52px)!important}#hero.sens #sign{top:10px}
-#sens>span{margin-right:6px;flex:none}
-#sens .c{display:flex;align-items:baseline;padding:5px 10px;border-radius:10px;background:rgba(255,255,255,.05);white-space:nowrap}
-#sens .c small{font:500 13px Inter,sans-serif;color:#9fb0c3;margin-right:5px}#sens .c b{font-size:19px;color:#fff;font-variant-numeric:tabular-nums}#sens .c u{text-decoration:none;font-size:13px;color:#9fb0c3;margin-left:4px}
+#sens>span{margin-right:4px;flex:none}
+#sens .c{display:flex;align-items:baseline;padding:5px 7px;border-radius:10px;background:rgba(255,255,255,.05);white-space:nowrap}
+#sens .c small{font:500 12px Inter,sans-serif;color:#9fb0c3;margin-right:4px}#sens .c b{font-size:18px;color:#fff;font-variant-numeric:tabular-nums}#sens .c u{text-decoration:none;font-size:13px;color:#9fb0c3;margin-left:3px}
+#sens .c.eng b{font-size:12px;letter-spacing:0}#sens .c.eng.cold{background:rgba(79,178,255,.16);box-shadow:inset 0 0 0 1.5px #4fb2ff}#sens .c.eng.cold b{color:#4fb2ff}#sens .c.eng.okk{background:rgba(61,220,132,.13);box-shadow:inset 0 0 0 1.5px #3ddc84}#sens .c.eng.okk b{color:#3ddc84}
 #sens .c.bad{background:rgba(209,29,16,.25);box-shadow:inset 0 0 0 1.5px #ff3b24}#sens .c.bad b,#sens .c.bad u{color:#ff6a5a}#sens .c.cold b{color:#4fb2ff}
 #sens .w{white-space:nowrap;display:flex;align-items:center;padding:5px 10px;border-radius:10px;background:#d11d10;color:#fff;font:800 14px "Inter Tight",Inter,sans-serif;letter-spacing:.04em}#sens .w.am{background:#e8a200;color:#111}
 #sens .w svg{width:22px;height:22px;margin-right:6px}#sens .sp{flex:1 1 auto;margin:0}
@@ -1073,7 +1074,7 @@ body.tes #canDlg td{border-bottom-color:#e6e9ed!important}body.tes #canDlg p{col
 body.tes #canDlg .g{color:#1d8a4e!important}body.tes #canDlg .r{color:#d6362b!important}body.tes #canDlg .y{color:#b36f00!important}
 body.tes #canDlg button{background:#16191d!important;color:#fff!important;border:0!important;border-radius:12px}
 /* striscia sensori sulla scena e autonomia leggibili */
-body.tes #sens .c b,body.tes #sens span b{color:#16191d!important}body.tes #sens .c small,body.tes #sens u{color:#5a636e!important}
+body.tes #sens .c b,body.tes #sens span b{color:#16191d!important}body.tes #sens .c.eng.cold b{color:#0a6fd1!important}body.tes #sens .c.eng.okk b{color:#0f7a3c!important}body.tes.dk #sens .c.eng.cold b{color:#4fb2ff!important}body.tes.dk #sens .c.eng.okk b{color:#3ddc84!important}body.tes #sens .c small,body.tes #sens u{color:#5a636e!important}
 body.v4.tes .drng b{color:#16191d!important}
 /* velocità un po' più piena */
 body.tes #dspd{font-weight:400!important}
@@ -1536,7 +1537,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.18.0';
+var PAGE_VER='4.18.1';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -3984,6 +3985,8 @@ setInterval(doorsDraw,400);window.__doors=()=>{const e=$('doors');return e&&!e.h
     const old=hist.filter(h=>now-h[0]>=40000),base=old.length?Math.min.apply(null,old.map(h=>h[1])):null;
     const rising=base!=null&&c>=98&&c-base>=4;return {c,hot:c>=105,rising}}
   let lastAny=0;
+  /* se non ci sta, toglie prima aria, poi carico, poi turbo; va rifatto anche appena la striscia diventa visibile (nascosta non ha larghezza) */
+  function fitS(){for(const k of ['aria','carico','turbo']){if(el.scrollWidth<=el.clientWidth+1)break;const c=[].filter.call(el.querySelectorAll('.c'),x=>{const sm=x.querySelector('small');return sm&&sm.textContent===k})[0];if(c)c.remove()}}
   function draw(){const now=Date.now(),on=!!(obdSt&&obdSt.state==='connesso'&&obdV),v=on?obdV:{},o=[],w=[];
     const cs=on?coolState(v,now):(hist=[],null);
     // spie dal box CAN (0x41 sub3): solo se il messaggio è arrivato
@@ -3994,14 +3997,14 @@ setInterval(doorsDraw,400);window.__doors=()=>{const e=$('doors');return e&&!e.h
     if(cs)o.push('<span class="c'+(cs.hot||cs.rising?' bad':cs.c<60?' cold':'')+'"><small>acqua</small><b>'+cs.c+'°</b>'+(cs.rising?'<u>↑ sale</u>':'')+'</span>');
     if(on&&v.boost!=null)o.push('<span class="c"><small>turbo</small><b>'+n1(Math.max(0,v.boost),1)+'</b><u>bar</u></span>');
     if(on&&v.iat!=null)o.push('<span class="c"><small>aria</small><b>'+v.iat+'°</b></span>');
-    if(on&&v.load!=null)o.push('<span class="c"><small>carico</small><b>'+v.load+'%</b></span>');
+    /* v4.18.1: al posto del carico, una spia «motore freddo» (acqua sotto 70°) / «motore ok» */
+    if(cs&&!cs.hot&&!cs.rising)o.push(cs.c<70?'<span class="c eng cold"><b>● MOTORE FREDDO</b></span>':'<span class="c eng okk"><b>● MOTORE OK</b></span>');
     const volt=on&&v.volt!=null?v.volt:canOn&&ci.volt>5?ci.volt:null;
     if(volt!=null)o.push('<span class="c'+(volt<11.8||volt>15.2?' bad':'')+'"><small>batteria</small><b>'+n1(volt,1)+'</b><u>V</u></span>');
     let any=o.length>0;if(any)lastAny=now;else if(now-lastAny<6000&&el._h)any=true; // niente sfarfallio se l'adattatore perde una risposta
     let html=el._h||'';if(o.length){html=w.join('')+o.join('')+'<span class="sp"></span>'+(!w.length&&cw&&canOn?'<span class="ok">● spie ok</span>':'')}
-    if(el._h!==html){el._h=html;el.innerHTML=html;// se non ci sta, toglie prima aria e poi carico
-      for(const k of ['aria','carico','turbo']){if(el.scrollWidth<=el.clientWidth+1)break;const c=[].filter.call(el.querySelectorAll('.c'),x=>x.querySelector('small').textContent===k)[0];if(c)c.remove()}}
-    if(el.hidden===any){el.hidden=!any;hero.classList.toggle('sens',any);try{obdRender()}catch(e){}}
+    if(el._h!==html){el._h=html;el.innerHTML=html;fitS()}
+    if(el.hidden===any){el.hidden=!any;hero.classList.toggle('sens',any);try{obdRender()}catch(e){}if(any)fitS()}
     // avviso refrigerante: cartello + suono, ripetuto ogni 2 minuti finché resta
     if(cs&&(cs.hot||cs.rising)){if(now>=coolNext){coolNext=now+120000;showSign(SGN.cool,8000,'cool');try{beep('hot')}catch(e){}}else if(cs.hot&&now>=coolSg){showSign(SGN.cool,8000,'cool')}if(now>=coolSg)coolSg=now+30000}else if(cs&&cs.c<100)coolNext=coolSg=0;
     // spie nuove dal box CAN: cartello + suono una volta quando si accendono

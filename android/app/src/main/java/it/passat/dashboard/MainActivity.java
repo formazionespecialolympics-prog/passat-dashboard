@@ -469,6 +469,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String voices() { return VoiceOut.voices(MainActivity.this); }
         @JavascriptInterface public void setVoice(String n) { VoiceOut.setVoice(MainActivity.this, n); }
         @JavascriptInterface public String detPoll(float vx, float vy) { return det.poll(vx, vy); }
+        @JavascriptInterface public void setDetEngine(String e) { det.setEngine(e); }
         @JavascriptInterface public boolean autoStart() { return AutoStart.on(MainActivity.this); }
         @JavascriptInterface public void setAutoStart(boolean on) { getSharedPreferences("app", 0).edit().putBoolean("autostart", on).apply(); }
         @JavascriptInterface public boolean canOverlay() { return Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(MainActivity.this); }

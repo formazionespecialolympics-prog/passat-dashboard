@@ -961,6 +961,35 @@ body.tes.t3 .side.open #guida .kv span{font-size:15px!important;line-height:1.2;
 body.v4.tes.t3 .side.open #guida .kv b,body.tes.t3 .side.open #guida .kv b{font-size:30px!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;line-height:1.1}
 /* barra in basso più bassa, come una barra delle app */
 body.tes.t3 #apps{gap:8px}body.tes.t3 #apps a{min-height:58px!important}
+/* v4.19: tasti a icone (colonna centrale e barra in basso), frecce grandi, bagliore fari */
+body.tes.t3 #tabbar#tabbar{padding:8px!important;gap:6px!important;justify-content:space-between}
+body.tes.t3 #tabbar#tabbar button{flex:1 1 0!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:5px!important;min-height:0!important;padding:4px 2px!important;font:700 15px Inter,sans-serif!important;text-align:center!important;border-radius:16px!important;background:#fff!important;color:#16191d!important;border:1px solid #e1e5ea!important}
+body.tes.t3 #tabbar#tabbar button svg{width:34px!important;height:34px!important;stroke-width:2!important}
+body.tes.t3 #tabbar#tabbar button[aria-selected=true]{background:#e3f1ff!important;border-color:#2f8fe6!important}
+body.tes.t3 #tabbar#tabbar #t-guida svg{color:#1f7fe0!important}body.tes.t3 #tabbar#tabbar #t-meteo svg{color:#2a9fd6!important}body.tes.t3 #tabbar#tabbar #t-viaggio svg{color:#1fa85a!important}body.tes.t3 #tabbar#tabbar #t-auto svg{color:#f08c00!important}body.tes.t3 #tabbar#tabbar #t-luoghi svg{color:#e5365f!important}body.tes.t3 #tabbar#tabbar #t-tagliandi svg{color:#8a5be0!important}
+body.tes.t3.dk #tabbar#tabbar button{background:rgba(255,255,255,.06)!important;color:#f1f5f9!important;border-color:rgba(255,255,255,.08)!important}
+body.tes.t3.dk #tabbar#tabbar button[aria-selected=true]{background:rgba(79,178,255,.22)!important;border-color:#4fb2ff!important}
+body.tes.t3.dk #tabbar#tabbar #t-guida svg{color:#4fb2ff!important}body.tes.t3.dk #tabbar#tabbar #t-meteo svg{color:#7fd6ff!important}body.tes.t3.dk #tabbar#tabbar #t-viaggio svg{color:#3ddc84!important}body.tes.t3.dk #tabbar#tabbar #t-auto svg{color:#ffb020!important}body.tes.t3.dk #tabbar#tabbar #t-luoghi svg{color:#ff6b8a!important}body.tes.t3.dk #tabbar#tabbar #t-tagliandi svg{color:#c39bff!important}
+body.tes.t3 #apps#apps{gap:10px}
+body.tes.t3 #apps#apps a{background:#fff!important;color:#16191d!important;border:1px solid #e1e5ea!important;font:700 19px Inter,sans-serif!important;gap:8px!important;justify-content:center!important;border-radius:18px!important;box-shadow:none!important}
+body.tes.t3.dk #apps#apps a{background:rgba(255,255,255,.06)!important;color:#f1f5f9!important;border-color:rgba(255,255,255,.08)!important}
+body.tes.t3 #apps#apps a svg{width:28px!important;height:28px!important;padding:8px;box-sizing:content-box;border-radius:14px;stroke-width:2.1!important;filter:none!important}
+body.tes.t3 #apps#apps a .gear{position:absolute;top:6px;right:9px;font:600 11px Inter,sans-serif!important;letter-spacing:.3px;text-transform:uppercase;opacity:.55;padding:0!important;background:none!important}
+body.tes.t3 #apps#apps #mapsBtn svg{color:#2f6fe0!important;stroke:#2f6fe0!important;background:rgba(66,133,244,.14)!important}body.tes.t3.dk #apps#apps #mapsBtn svg{background:rgba(66,133,244,.22)!important}
+body.tes.t3 #apps#apps #cameraBtn svg{color:#8a5be0!important;stroke:#8a5be0!important;background:rgba(150,100,240,.14)!important}body.tes.t3.dk #apps#apps #cameraBtn svg{background:rgba(150,100,240,.22)!important}
+body.tes.t3 #apps#apps #obdBtn svg{color:#e08a00!important;stroke:#e08a00!important;background:rgba(255,160,20,.14)!important}body.tes.t3.dk #apps#apps #obdBtn svg{background:rgba(255,160,20,.22)!important}
+body.tes.t3 #apps#apps #radioBtn svg{color:#e5365f!important;stroke:#e5365f!important;background:rgba(240,70,110,.14)!important}body.tes.t3.dk #apps#apps #radioBtn svg{background:rgba(240,70,110,.22)!important}
+body.tes.t3 #apps#apps #musicBtn svg{color:#1fa85a!important;stroke:#1fa85a!important;background:rgba(29,185,84,.14)!important}body.tes.t3.dk #apps#apps #musicBtn svg{background:rgba(29,185,84,.22)!important}
+body.tes.t3 #apps#apps #phoneBtn svg{color:#12a396!important;stroke:#12a396!important;background:rgba(30,180,165,.14)!important}body.tes.t3.dk #apps#apps #phoneBtn svg{background:rgba(30,180,165,.22)!important}
+#gauge{position:relative}
+.arw{position:absolute;top:50%;transform:translateY(-50%);z-index:5;color:#33e07a;filter:drop-shadow(0 0 10px rgba(51,224,122,.8));display:none;pointer-events:none}
+#gauge .arw svg{display:block;width:60px!important;height:60px!important;max-width:none!important;max-height:none!important;flex:none}.arw.L{left:8px}.arw.R{right:8px}
+body.blk-sx .arw.L,body.blk-dx .arw.R,body.blk-q .arw{display:block;animation:blkA .9s steps(1) infinite}
+@keyframes blkA{0%{opacity:1}50%{opacity:.1}}
+#gauge::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:4}
+body.blk-sx #gauge::after{box-shadow:inset 7px 0 0 #33e07a,inset 70px 0 60px -40px rgba(51,224,122,.7);animation:blkA .9s steps(1) infinite}
+body.blk-dx #gauge::after{box-shadow:inset -7px 0 0 #33e07a,inset -70px 0 60px -40px rgba(51,224,122,.7);animation:blkA .9s steps(1) infinite}
+body.blk-q #gauge::after{box-shadow:inset 7px 0 0 #33e07a,inset -7px 0 0 #33e07a,inset 70px 0 60px -40px rgba(51,224,122,.7),inset -70px 0 60px -40px rgba(51,224,122,.7);animation:blkA .9s steps(1) infinite}
 body.tes.t3 #gauge #eco{position:absolute;left:14px;right:14px;bottom:2px;margin:0}
 body.v4.tes.t3 .drow{flex:1 1 auto;min-width:0}
 body.tes.t3 #sring .dlim{left:auto!important;right:-8px;top:0;bottom:auto!important;transform:none!important}
@@ -1117,7 +1146,7 @@ body.tes.dk #obd{background:#181b1f!important}
   </div>
 </header>
 <main>
-  <section id="gauge" aria-label="Velocità">
+  <section id="gauge" aria-label="Velocità"><div class="arw L"><svg viewBox="0 0 48 48"><path d="M4 24l20-18v11h20v14H24v11z" fill="currentColor"/></svg></div><div class="arw R"><svg viewBox="0 0 48 48"><path d="M44 24L24 6v11H4v14h20v11z" fill="currentColor"/></svg></div>
     <div id="digi">
       <div id="sring">
         <svg id="ringSvg" viewBox="0 0 240 240" aria-hidden="true">
@@ -1537,7 +1566,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.18.1';
+var PAGE_VER='4.19.0';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -3096,7 +3125,7 @@ function roadFrame(ts){
   /* auto davanti che frena: bordo rosso che pulsa su tutta la scena */
   {const lf=$('lbkF'),on=adasVeh&&Date.now()-lbk.t<900;if(lf&&lf._on!==on){lf._on=on;lf.classList.toggle('on',on)}}
   // fari della Passat sulla strada di notte
-  if(dayK<.5){const cx=180+carX-curv*12,cy=y(.5),a=(1-dayK*2)*(fog?.5:.36);X.save();X.translate(cx,cy);X.scale(1,.42);g=X.createRadialGradient(0,40,6,0,0,150);g.addColorStop(0,`rgba(255,246,214,${a})`);g.addColorStop(.55,`rgba(255,246,214,${a*.45})`);g.addColorStop(1,'rgba(255,246,214,0)');X.fillStyle=g;X.beginPath();X.arc(0,0,150,0,7);X.fill();X.restore()}
+  const lOn=document.body.classList.contains('lights');if(dayK<.5||lOn){const cx=180+carX-curv*12,cy=y(.5),a=Math.max(lOn?.34:0,(1-dayK*2)*(fog?.5:.36))*(lOn&&dayK>=.5?1:(lOn?1.35:1));X.save();X.translate(cx,cy);X.scale(1,.42);g=X.createRadialGradient(0,40,6,0,0,150);g.addColorStop(0,`rgba(255,246,214,${a})`);g.addColorStop(.55,`rgba(255,246,214,${a*.45})`);g.addColorStop(1,'rgba(255,246,214,0)');X.fillStyle=g;X.beginPath();X.arc(0,0,150,0,7);X.fill();X.restore()}
   // meteo: pioggia, neve, nebbia
   if(!lite&&(rain||snow)){X.setTransform(dpr,0,0,dpr,0,0);const n=rain?70:50;for(let i=0;i<n;i++){const sx=((i*131.7+ts*(rain?.0:.012)*(i%5+1))%W),sy=((i*71.3+ts*(rain?.9:.05)*(1+i%3*.3))%H);if(rain){X.strokeStyle='rgba(190,210,235,.35)';X.lineWidth=1;X.beginPath();X.moveTo(sx,sy);X.lineTo(sx-3,sy+12);X.stroke()}else{X.fillStyle='rgba(255,255,255,.85)';X.beginPath();X.arc(sx+Math.sin(ts/600+i)*6,sy,1.2+i%3*.6,0,7);X.fill()}}X.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy)}
   if(fog){X.setTransform(dpr,0,0,dpr,0,0);g=X.createLinearGradient(0,0,0,H);const fk=Math.max(.05,Math.min(.95,HZ/H));g.addColorStop(0,'rgba(196,204,210,.5)');g.addColorStop(fk,'rgba(196,204,210,.72)');g.addColorStop(Math.min(1,fk+.25),'rgba(196,204,210,.3)');g.addColorStop(1,'rgba(196,204,210,.08)');X.fillStyle=g;X.fillRect(0,0,W,H);X.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy)}
@@ -4221,7 +4250,7 @@ $('sVoiceT').addEventListener('click',()=>{const nm=$('sName').value.trim();cons
 #lowB{position:absolute;left:0;top:0;z-index:2;width:36px;height:36px;border-radius:50%;border:3px solid #3ddc84;background:rgba(61,220,132,.12);box-shadow:0 0 10px rgba(61,220,132,.45)}#lowB[hidden]{display:none}
 #lowB svg{width:100%;height:100%}
 /* v4.10.4: nello stile TESLA il limite sta in alto a destra: la (P) va alla sua sinistra (19/12 sera si sovrapponevano) */body.tes.t3 #pbrake{right:58px;top:7px}
-body.lights #me .tg{opacity:.32}body.lights #me .lensR{opacity:.32}
+body.lights #me .tg{opacity:.75}body.lights #me .lensR{opacity:.6}
 #canDlg{position:fixed;left:30px;right:30px;top:24px;bottom:24px;z-index:950;border-radius:18px;background:rgba(6,10,16,.97);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);color:#fff;font-family:"Inter Tight",Inter,sans-serif;padding:18px 22px;overflow:auto}
 #canDlg[hidden]{display:none}#canDlg h2{margin:0 0 10px;font-size:24px}#canDlg table{width:100%;border-collapse:collapse;font:500 18px Inter,sans-serif}#canDlg td{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.08)}#canDlg td:last-child{text-align:right;font-weight:800}
 #canDlg .g{color:#3ddc84}#canDlg .r{color:#ff6a5a}#canDlg .y{color:#ffc54a}#canDlg p{font:500 15px Inter,sans-serif;color:#9fb0c3;margin:10px 0 0}#canDlg button{margin-top:12px;min-height:50px;padding:0 22px;font-size:18px}

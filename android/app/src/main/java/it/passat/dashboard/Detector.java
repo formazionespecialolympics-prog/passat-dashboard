@@ -4,6 +4,8 @@ import android.content.Context;
 import android.content.res.AssetFileDescriptor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.BitmapRegionDecoder;
+import android.graphics.Rect;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -39,7 +41,7 @@ public class Detector {
     ByteBuffer inBuf; int[] px = new int[IN * IN];
     volatile String engine = "ssd"; org.tensorflow.lite.Interpreter eff; String effErr = "";
     ByteBuffer effIn, effSc, effBx; int scIdx = -1, bxIdx = -1; float[] anc; int[] pxE = new int[EN * EN];
-    volatile int infMs = 0;
+    volatile int infMs = 0; byte[] fillBuf;
 
     Detector(Context c, DvrCam d) { ctx = c; dvr = d; }
 
@@ -138,15 +140,28 @@ public class Detector {
         int W = b0.outWidth, H = b0.outHeight; if (W <= 0 || H <= 0) { err = "dimensioni immagine non lette"; return; }
         boolean isCrop = (pass++ % 2) == 1;
         BitmapFactory.Options op = new BitmapFactory.Options(); op.inSampleSize = isCrop ? 1 : (W >= 1000 ? 2 : 1); op.inPreferredConfig = Bitmap.Config.ARGB_8888;
-        Bitmap b = BitmapFactory.decodeByteArray(j, 0, j.length, op); if (b == null) { err = "immagine non decodificata"; return; }
-        float sc = (float) W / b.getWidth();
-        int ox = 0, oy = 0, rw = b.getWidth(), rh = b.getHeight();
-        if (isCrop) { // riquadro centrale ingrandito: oggetti lontani e piccoli
-            rw = Math.round(b.getWidth() * .5f); rh = Math.round(Math.min(b.getHeight(), rw * .75f));
-            ox = Math.max(0, Math.min(b.getWidth() - rw, Math.round(cx * b.getWidth() - rw / 2f)));
-            oy = Math.max(0, Math.min(b.getHeight() - rh, Math.round(cy * b.getHeight() - rh * .35f)));
+        Bitmap b = null, src;
+        int ox = 0, oy = 0, rw, rh; float sc;
+        if (isCrop) { // riquadro centrale ingrandito: oggetti lontani e piccoli. v4.22.4: si decodifica solo quel riquadro, non tutta l'immagine
+            rw = Math.round(W * .5f); rh = Math.round(Math.min(H, rw * .75f));
+            ox = Math.max(0, Math.min(W - rw, Math.round(cx * W - rw / 2f)));
+            oy = Math.max(0, Math.min(H - rh, Math.round(cy * H - rh * .35f)));
+            try { BitmapRegionDecoder rd = BitmapRegionDecoder.newInstance(j, 0, j.length, false); try { b = rd.decodeRegion(new Rect(ox, oy, ox + rw, oy + rh), op); } finally { rd.recycle(); } } catch (Throwable t) { b = null; }
+            if (b != null && (b.getWidth() != rw || b.getHeight() != rh)) { b.recycle(); b = null; }
+            if (b != null) { src = b; sc = 1f; }
+            else { // se il riquadro non si decodifica da solo, si fa come prima
+                Bitmap full = BitmapFactory.decodeByteArray(j, 0, j.length, op); if (full == null) { err = "immagine non decodificata"; return; }
+                sc = (float) W / full.getWidth();
+                rw = Math.round(full.getWidth() * .5f); rh = Math.round(Math.min(full.getHeight(), rw * .75f));
+                ox = Math.max(0, Math.min(full.getWidth() - rw, Math.round(cx * full.getWidth() - rw / 2f)));
+                oy = Math.max(0, Math.min(full.getHeight() - rh, Math.round(cy * full.getHeight() - rh * .35f)));
+                src = Bitmap.createBitmap(full, ox, oy, rw, rh); b = full;
+                if (src == full) b = null;
+            }
+        } else {
+            b = BitmapFactory.decodeByteArray(j, 0, j.length, op); if (b == null) { err = "immagine non decodificata"; return; }
+            sc = (float) W / b.getWidth(); rw = b.getWidth(); rh = b.getHeight(); src = b;
         }
-        Bitmap src = isCrop ? Bitmap.createBitmap(b, ox, oy, rw, rh) : b;
         Bitmap in = Bitmap.createScaledBitmap(src, S, S, true);
         in.getPixels(pp, 0, S, 0, 0, S, S);
         ib.rewind();
@@ -154,17 +169,20 @@ public class Detector {
         long ls = 0; for (int p = 0; p < pp.length; p += 7) ls += (((pp[p] >> 16) & 0xFF) * 3 + ((pp[p] >> 8) & 0xFF) * 6 + (pp[p] & 0xFF)) / 10;
         float mean = ls / (float) ((pp.length + 6) / 7); luma = mean;
         float g = mean < 90f ? Math.min(2.4f, 110f / Math.max(mean, 25f)) : 1f; gain = g;
-        for (int p : pp) {
-            int cr = (p >> 16) & 0xFF, cg = (p >> 8) & 0xFF, cb = p & 0xFF;
-            if (g > 1.01f) { cr = Math.min(255, Math.round(cr * g)); cg = Math.min(255, Math.round(cg * g)); cb = Math.min(255, Math.round(cb * g)); }
-            ib.put((byte) cr); ib.put((byte) cg); ib.put((byte) cb);
+        if (fillBuf == null || fillBuf.length != pp.length * 3) fillBuf = new byte[pp.length * 3];
+        final byte[] fb0 = fillBuf; int fi = 0;
+        if (g > 1.01f) {
+            for (int p : pp) { fb0[fi++] = (byte) Math.min(255, Math.round(((p >> 16) & 0xFF) * g)); fb0[fi++] = (byte) Math.min(255, Math.round(((p >> 8) & 0xFF) * g)); fb0[fi++] = (byte) Math.min(255, Math.round((p & 0xFF) * g)); }
+        } else {
+            for (int p : pp) { fb0[fi++] = (byte) (p >> 16); fb0[fi++] = (byte) (p >> 8); fb0[fi++] = (byte) p; }
         }
+        ib.put(fb0);
         ib.rewind();
         JSONArray a = new JSONArray(); long ti = System.currentTimeMillis();
         if (E) {
             decodeEff(ib, isCrop, a, ox, oy, rw, rh, sc);
             infMs = (int) (infMs * .7 + (System.currentTimeMillis() - ti) * .3);
-            if (in != src) in.recycle(); if (src != b) src.recycle(); b.recycle();
+            if (in != src) in.recycle(); if (b != null && src != b) src.recycle(); if (b != null) b.recycle(); else src.recycle();
             finish(a, isCrop, W, H, frameAt, t0); return;
         }
         float[][][] loc = new float[1][10][4]; float[][] cls = new float[1][10]; float[][] scr = new float[1][10]; float[] num = new float[1];
@@ -184,7 +202,7 @@ public class Detector {
             try { JSONObject d = new JSONObject(); d.put("class", LAB[c]); d.put("score", Math.round(scr[0][i] * 100) / 100.0);
                 JSONArray bb = new JSONArray(); bb.put(Math.round(bx)); bb.put(Math.round(by)); bb.put(Math.round(bw)); bb.put(Math.round(bh)); d.put("bbox", bb); a.put(d); } catch (Exception e) { }
         }
-        if (in != src) in.recycle(); if (src != b) src.recycle(); b.recycle();
+        if (in != src) in.recycle(); if (b != null && src != b) src.recycle(); if (b != null) b.recycle(); else src.recycle();
         finish(a, isCrop, W, H, frameAt, t0);
     }
 

@@ -1579,7 +1579,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.21.0';
+var PAGE_VER='4.21.1';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -2701,9 +2701,10 @@ bkAuto();setTimeout(bkTick,20000);setInterval(bkTick,90000);window.addEventListe
   /* scarica l'ultima versione dell'app dallo stesso indirizzo (release «app»): con l'app 15 la scarica e apre l'installazione, con la vecchia apre il browser dello stereo */
   $('apkBtn').addEventListener('click',()=>{const u=window.apkVerUrl||'https://github.com/formazionespecialolympics-prog/passat-dashboard/releases/download/app/passat-dashboard.apk';
     $('bkT').textContent='Scarica nuovo APK';$('bkTa').value=u;$('bkApply').hidden=true;$('bkShare').hidden=true;
-    $('bkP').innerHTML='Prima salva i tuoi dati («Salva i miei dati»). Poi disinstalla la vecchia app (Impostazioni Android › App › Passat B6 › Disinstalla): la nuova ha una firma diversa e non si installa sopra. Infine scarica e installa. Se Android lo chiede, consenti l\'installazione da questa app.';
+    {const cur=window.PassatApp&&PassatApp.version?parseInt(PassatApp.version())||0:0;
+    $('bkP').innerHTML=cur>=20?'Da questa app (20 o più nuova) gli aggiornamenti si installano sopra la vecchia app: <b>non serve disinstallare</b> e i tuoi dati restano. Scarica e, a fine download, tocca «Installa». Se Android lo chiede, consenti l\'installazione da questa app.':'Questa app ha una firma vecchia: <b>per questa volta</b> serve disinstallarla (poi gli aggiornamenti andranno sopra senza cancellare). Prima salva i tuoi dati («Salva i miei dati»). Poi scarica il file, disinstalla la vecchia app (Impostazioni Android › App › Passat B6 › Disinstalla) e apri il file scaricato per installarlo. Se Android lo chiede, consenti l\'installazione.'}
     let ok=false;try{if(window.PassatApp&&PassatApp.downloadApk)ok=PassatApp.downloadApk(u)}catch(e){}
-    if(ok)S('Download avviato: guarda la notifica; a fine download si apre l\'installazione. NON toccare «Installa» prima di aver disinstallato la vecchia app.');
+    if(ok)S((parseInt(PassatApp.version())||0)>=20?'Download avviato: a fine download si apre l\'installazione, tocca «Installa».':'Download avviato: a fine download NON toccare «Installa» prima di aver disinstallato la vecchia app (firma diversa, solo questa volta).');
     else{S('Questa app non sa scaricare da sola: apro il browser dello stereo. Se non si apre, scrivi l\'indirizzo qui sopra nel browser.');try{location.href=u}catch(e){}}
     dlg.showModal?dlg.showModal():dlg.setAttribute('open','')});
   /* avviso «nuova app disponibile»: la release «app» contiene passat-dashboard-appNN.apk; se NN è più alto dell'app installata compare il tasto accanto alla versione */

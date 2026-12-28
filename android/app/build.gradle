@@ -6,12 +6,14 @@ android {
         applicationId 'it.passat.dashboard'
         minSdk 21
         targetSdk 28
-        versionCode 19
-        versionName '2.7'
+        versionCode 20
+        versionName '2.8'
         buildConfigField 'boolean', 'FAKE', project.hasProperty('fakeTw') ? 'true' : 'false'
     }
     buildFeatures { buildConfig true }
-    buildTypes { debug { minifyEnabled false } }
+    // v4.21.1 (app 2.8): firma sempre uguale, così l'aggiornamento si installa sopra la vecchia app senza disinstallare (la chiave è nel repository: serve solo a tenere l'identità dell'app, non protegge segreti)
+    signingConfigs { fissa { storeFile file('../passat.keystore'); storeType 'pkcs12'; storePassword 'passat-b6'; keyAlias 'passat'; keyPassword 'passat-b6' } }
+    buildTypes { debug { minifyEnabled false; signingConfig signingConfigs.fissa } }
     // solo per la prova automatica: finta classe Topway (gradle -PfakeTw)
     sourceSets { main { if (project.hasProperty('fakeTw')) java.srcDirs += 'src/faketw/java' } }
     aaptOptions { noCompress 'tflite' }

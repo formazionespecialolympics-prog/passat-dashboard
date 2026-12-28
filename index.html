@@ -1594,7 +1594,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.22.8';
+var PAGE_VER='4.22.9';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -1879,6 +1879,7 @@ const ADAS_FN=[
  ['lbrake','Auto davanti che frena',/davanti frena/i,'Davanti a me','Avvisa a voce quando l\'auto davanti frena.'],
  ['cut','Auto che entra nella mia corsia',/entra in corsia/i,'Davanti a me','Avvisa se un\'auto sta entrando nella tua corsia.'],
  ['night','Auto davanti di notte',null,'Davanti a me','Di notte la riconosce dalle luci rosse posteriori.'],
+ ['go','Auto davanti riparte',/in partenza/i,'Davanti a me','Da fermo (semaforo, coda) ti avvisa quando l\'auto davanti riparte.'],
  ['tl','Semafori rosso e verde',/^Semaforo/i,'Cartelli e semafori','Rosso davanti e verde per ripartire (solo di giorno).'],
  ['stop','Stop',/^Stop in arrivo/i,'Cartelli e semafori','Avvisa quando sta arrivando uno stop.'],
  ['yield','Dare la precedenza',/precedenza/i,'Cartelli e semafori','Avvisa quando sta arrivando un dare la precedenza.'],
@@ -2494,7 +2495,27 @@ function rolesTick(now,prev,iou){
 const isHot=d=>!d.role||d.role==='path'||d.role==='cut';
 var adasVeh=false;
 /* v4.10: cosa si disegna: solo il veicolo davanti nella mia corsia, visto almeno 3 volte di fila, sopra 30 km/h (di notte anche le luci posteriori) */
-function shownDets(){if(demoOn)return dets;if(!adasVeh)return[];if(frontDet&&(fSeen>=2||Date.now()<warnUntil))return[frontDet];return tailDet&&onPath(tailDet)?[tailDet]:[]}
+/* v4.22.9: da fermo (semaforo, coda) si guarda l'auto davanti vicina nella mia corsia e si avvisa quando RIPARTE.
+   Il vecchio «ripartito» dava falsi per il riquadro che saltava: ora il riquadro deve essere stabile 1,5 s (larghezza ±12%), poi la larghezza deve restare sotto l'85% per 4 analisi diverse (non 4 giri sulla stessa),
+   senza salti di posizione, e io devo essere ancora fermo. Un'auto che attraversa (si sposta di lato) o un riquadro che salta ricominciano da capo. */
+var GO={hist:[],arm:null,cand:null,said:0,low:0,key:0};
+function goReset(){GO.hist=[];GO.arm=null;GO.cand=null;GO.low=0;GO.key=0}
+function goTick(now,iou){
+  const key=Math.max(dFullT||0,dCropT||0);
+  const c=dets.filter(d=>d.class!=='person'&&!d.coast&&(distOf(d)||99)<=25&&(()=>{const L=laneAt(d.bbox[1]+d.bbox[3]);return L&&L.half>1&&Math.abs(d.bbox[0]+d.bbox[2]/2-L.pc)/L.half<.7})()).sort((a,b)=>(b.bbox[1]+b.bbox[3])-(a.bbox[1]+a.bbox[3]))[0]||null;
+  GO.cand=c;
+  if(!c){const l=GO.hist[GO.hist.length-1];if(l&&now-l.t>1500)goReset();return}
+  if(key===GO.key)return;GO.key=key;/* una sola misura per analisi nuova */
+  const[x,y,w,h]=c.bbox,cx=x+w/2,l=GO.hist[GO.hist.length-1];
+  if(l&&(Math.abs(cx-l.cx)>w*.5||w>l.w*1.6||w<l.w*.5)){GO.hist=[];GO.arm=null;GO.low=0}
+  GO.hist.push({t:now,w,cx});GO.hist=GO.hist.filter(p=>now-p.t<8000);
+  if(!GO.arm){const H=GO.hist.filter(p=>now-p.t<1500);
+    if(H.length>=4&&now-GO.hist[0].t>=1500){const ws=H.map(p=>p.w).sort((a,b)=>a-b),med=ws[ws.length>>1];if(H.every(p=>Math.abs(p.w-med)<=med*.12))GO.arm={w:med}}
+    return}
+  const R=GO.hist.slice(-3).map(p=>p.w).sort((a,b)=>a-b)[GO.hist.length>=3?1:0];
+  if(R<=GO.arm.w*.85)GO.low++;else{GO.low=0;if(R>GO.arm.w)GO.arm.w=R}
+  if(GO.low>=4&&now-GO.said>8000&&speed<4){GO.said=now;GO.low=0;GO.arm=null;GO.hist=[];warn('Auto davanti in partenza')}}
+function shownDets(){if(demoOn)return dets;if(!adasVeh)return GO.arm&&GO.cand&&speed<4&&adasOn('go')?[GO.cand]:[];if(frontDet&&(fSeen>=2||Date.now()<warnUntil))return[frontDet];return tailDet&&onPath(tailDet)?[tailDet]:[]}
 window.__adas=()=>({w:lastWarn,front:frontDet&&frontDet.class+':'+frontDet.role,roles:dets.map(d=>d.class+':'+d.role+':'+(gapOf(d)||0).toFixed(2))});var fSeen=0,pedSeen=0,pedPrev=null;
 /* v4.11: avviso FRENA ragionato */
 var fcwSp=[],fcwRc=[],fcwBl={base:null,on:false,n:0},fcwLd=0,fcwEp={on:false,t0:0,off:0,lock:0},fcwBuf=document.createElement('canvas'),fcwBX=fcwBuf.getContext('2d',{willReadFrequently:true});
@@ -2576,7 +2597,7 @@ async function detect(){
   /* v4.10 (scelta di Alfonso dopo la prova di notte del 19/12): un solo veicolo, quello nella mia corsia, e solo in marcia sopra 30 km/h.
      Da fermo e piano (vie con auto parcheggiate) niente riquadri e niente avvisi: niente più «VIA» falso. Niente pedoni. */
   adasVeh=speed>=30||(adasVeh&&speed>=25);
-  if(!adasVeh){frontDet=null;frontTTC=null;fHist=[];fSeen=0;fcwReset();return}
+  if(!adasVeh){frontDet=null;frontTTC=null;fHist=[];fSeen=0;fcwReset();if(speed<4&&adasOn('go'))goTick(Date.now(),iou);else goReset();return}
   /* v4.13.1: il veicolo davanti è quello centrato nella mia corsia (o che sta entrando), non il più vicino che sfiora la corsia; resta lo stesso finché è visibile e centrato */
   const ctrOf=d=>{const L=laneAt(d.bbox[1]+d.bbox[3]);return L&&L.half>1?Math.abs(d.bbox[0]+d.bbox[2]/2-L.pc)/L.half:9};
   const fc=dets.filter(d=>d.class!=='person'&&(d.role==='path'||d.role==='cut')).sort((a,b)=>(b.bbox[1]+b.bbox[3])-(a.bbox[1]+a.bbox[3]));
@@ -4011,7 +4032,7 @@ const SGN=(()=>{
 let signT=0,signKind='';
 function signFor(kind,t){if(kind==='cam')return SGN.cam;if(kind==='ztl')return SGN.ztl;if(kind!=='adas')return null;
   if(/Semaforo verde/i.test(t))return SGN.green;if(/Semaforo rosso/i.test(t))return SGN.redl;if(/Stop in arrivo/i.test(t))return SGN.stop;if(/precedenza/i.test(t))return SGN.yield;if(/Stanchezza/i.test(t))return SGN.tired;
-  if(/Freno a mano/i.test(t))return SGN.hb;if(/Porta aperta/i.test(t))return SGN.door;if(/entra in corsia/i.test(t))return SGN.coll;if(/uscendo|corsia/i.test(t))return SGN.lane;if(/Pedone/i.test(t))return SGN.ped;if(/ripartit/i.test(t))return SGN.go;if(/vicino|frena|distanza/i.test(t))return SGN.coll;return SGN.gen}
+  if(/in partenza/i.test(t))return SGN.go;if(/Freno a mano/i.test(t))return SGN.hb;if(/Porta aperta/i.test(t))return SGN.door;if(/entra in corsia/i.test(t))return SGN.coll;if(/uscendo|corsia/i.test(t))return SGN.lane;if(/Pedone/i.test(t))return SGN.ped;if(/ripartit/i.test(t))return SGN.go;if(/vicino|frena|distanza/i.test(t))return SGN.coll;return SGN.gen}
 function showSign(sg,ms,kind){const el=$('sign');if(!el)return;if(signKind==='cool'&&kind!=='cool'&&!el.hidden&&Date.now()<signT)return;if(el._k!==sg.w){el._k=sg.w;el.querySelector('.sg').innerHTML=sg.svg;el.querySelector('b').textContent=sg.w}el.classList.toggle('hot',!!sg.hot);el.hidden=false;signKind=kind||'';signT=Date.now()+(ms||3000);if(sg.hot&&kind!=='lim'&&typeof sideOpen==='function'&&sideOpen())closeTabs()}
 window.__sign=()=>{const el=$('sign');return el&&!el.hidden?el.querySelector('b').textContent:''};
 setInterval(()=>{const el=$('sign');if(!el)return;

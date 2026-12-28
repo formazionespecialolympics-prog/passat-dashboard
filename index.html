@@ -1423,7 +1423,7 @@ body.tes.dk #obd{background:#181b1f!important}
     <label class="chk"><input id="sVoice" type="checkbox"> Voce (saluto, avvisi importanti, voto del viaggio)</label>
     <div class="two" id="voiceBox" hidden><label>Voce<select id="sVoiceN"></select></label><div class="act" style="align-self:end"><button type="button" id="sVoiceT">Prova voce</button></div></div>
     <div id="ttsHelpSet" class="ttsHelp" hidden></div>
-    <label class="chk"><input id="sTl" type="checkbox"> Avvisi semaforo rosso/verde (solo di giorno)</label>
+    <fieldset class="adasFn" style="border:1px solid var(--edge);border-radius:12px;padding:6px 10px;margin:6px 0"><legend>Funzioni ADAS (accendi/spegni)</legend><div id="adasFn"></div></fieldset>
     <label class="chk"><input id="sHud" type="checkbox"> Vista head-up da sola di notte (in marcia)</label>
     <label class="chk"><input id="sLite" type="checkbox"> Modalità leggera (senza bagliori, se lo stereo rallenta)</label>
     <label>ADAS: riconoscimento di auto, camion, moto, pedoni, semafori<select id="sDet"><option value="ssd">Attuale (SSD MobileNet)</option><option value="eff">Nuovo: EfficientDet-Lite0</option></select></label>
@@ -1584,7 +1584,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.22.6';
+var PAGE_VER='4.22.7';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -1863,11 +1863,15 @@ $('levForm').addEventListener('submit',e=>{e.preventDefault();const x=num($('lvN
   fuel.level=x;store('passat-fuel',fuel);levDlg.close();showCar()});
 $('sEng').innerHTML=ENGINES.map(([n,t,c])=>`<option value="${n}">${n} ${t} · circa ${n1(c)} l/100 km</option>`).join('');
 $('sEng').addEventListener('change',()=>{const e=ENGINES.find(x=>x[0]===$('sEng').value);if(e){$('sCons').value=nIt(e[2]);const d=e[3]||[+(e[2]*1.35).toFixed(1),+(e[2]*.8).toFixed(1),e[2]];$('sDU').value=nIt(d[0]);$('sDE').value=nIt(d[1]);$('sDM').value=nIt(d[2])}});
+/* v4.22.7: menu delle funzioni ADAS: ognuna si accende/spegne da Impostazioni auto, così si migliora un settore alla volta. Spenta = niente avviso (il riconoscimento resta e va nel registro). */
+const ADAS_FN=[['fcw','Veicolo davanti troppo vicino',/veicolo davanti vicino/i],['lbrake','Auto davanti che frena',/davanti frena/i],['cut','Veicolo che entra in corsia',/entra in corsia/i],['tl','Semafori rosso/verde (solo di giorno)',/^Semaforo/i],['stop','Stop in arrivo',/^Stop in arrivo/i],['yield','Dare la precedenza',/precedenza/i],['fat','Stanchezza (ondeggi nella corsia)',/^Stanchezza/i],['night','Veicolo davanti di notte (luci rosse)',null],['lim','Lettura cartelli di limite',null]];
+function adasOn(k){return k==='tl'?car.tlwarn!==false:!(car.fn&&car.fn[k]===false)}window.__adasOn=adasOn;
 function openD(d){try{d.showModal()}catch(err){d.setAttribute('open','')}}
 document.querySelectorAll('dialog .close').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
-$('openSet').addEventListener('click',()=>{autoUI();$('sEng').value=car.eng;$('sCons').value=nIt(car.cons);$('sTank').value=car.tank;$('sPrice').value=String(car.price).replace('.',',');$('sLite').checked=!!car.lite;$('sSnd').checked=car.sound!==false;$('sVol').value=car.vol==null?.6:car.vol;$('sCol').value=car.col||'';$('sNight').value=car.night||'auto';$('sName').value=car.name||'';$('sVoice').checked=car.voice!==false;$('sGreet').checked=car.greet!==false;$('sHud').checked=!!car.hudNight;$('sTl').checked=car.tlwarn!==false;$('sDet').value=car.detEngine==='eff'?'eff':'ssd';detUI();voiceUI();{const d=declOf();$('sDU').value=nIt(d[0]);$('sDE').value=nIt(d[1]);$('sDM').value=nIt(d[2])}openD(setDlg)});
+$('openSet').addEventListener('click',()=>{autoUI();$('sEng').value=car.eng;$('sCons').value=nIt(car.cons);$('sTank').value=car.tank;$('sPrice').value=String(car.price).replace('.',',');$('sLite').checked=!!car.lite;$('sSnd').checked=car.sound!==false;$('sVol').value=car.vol==null?.6:car.vol;$('sCol').value=car.col||'';$('sNight').value=car.night||'auto';$('sName').value=car.name||'';$('sVoice').checked=car.voice!==false;$('sGreet').checked=car.greet!==false;$('sHud').checked=!!car.hudNight;{const B=$('adasFn');B.innerHTML=ADAS_FN.map(f=>'<label class="chk"><input type="checkbox" data-k="'+f[0]+'"'+(adasOn(f[0])?' checked':'')+'> '+f[1]+'</label>').join('')}$('sDet').value=car.detEngine==='eff'?'eff':'ssd';detUI();voiceUI();{const d=declOf();$('sDU').value=nIt(d[0]);$('sDE').value=nIt(d[1]);$('sDM').value=nIt(d[2])}openD(setDlg)});
 $('setForm').addEventListener('submit',e=>{e.preventDefault();
-  car=Object.assign(car,{name:$('sName').value.trim().slice(0,24),voice:$('sVoice').checked,greet:$('sGreet').checked,hudNight:$('sHud').checked,tlwarn:$('sTl').checked},{eng:$('sEng').value,cons:num($('sCons').value)>0?num($('sCons').value):car.cons,tank:num($('sTank').value)>=5?Math.round(num($('sTank').value)):car.tank,price:num($('sPrice').value)>0?num($('sPrice').value):car.price,lite:$('sLite').checked,detEngine:$('sDet').value==='eff'?'eff':'ssd',sound:$('sSnd').checked,vol:+$('sVol').value,odo:car.odo,col:$('sCol').value,night:$('sNight').value});{const e=ENGINES.find(x=>x[0]===car.eng),d0=e&&e[3];[['dU','sDU',0],['dE','sDE',1],['dM','sDM',2]].forEach(([k,id,i])=>{const x=num($(id).value);if(x>1&&x<30&&!(d0&&Math.abs(d0[i]-x)<.05))car[k]=x})}applyLook();document.body.classList.toggle('lite',!!(car.lite||perfLite));
+  car=Object.assign(car,{name:$('sName').value.trim().slice(0,24),voice:$('sVoice').checked,greet:$('sGreet').checked,hudNight:$('sHud').checked},{eng:$('sEng').value,cons:num($('sCons').value)>0?num($('sCons').value):car.cons,tank:num($('sTank').value)>=5?Math.round(num($('sTank').value)):car.tank,price:num($('sPrice').value)>0?num($('sPrice').value):car.price,lite:$('sLite').checked,detEngine:$('sDet').value==='eff'?'eff':'ssd',sound:$('sSnd').checked,vol:+$('sVol').value,odo:car.odo,col:$('sCol').value,night:$('sNight').value});{const e=ENGINES.find(x=>x[0]===car.eng),d0=e&&e[3];[['dU','sDU',0],['dE','sDE',1],['dM','sDM',2]].forEach(([k,id,i])=>{const x=num($(id).value);if(x>1&&x<30&&!(d0&&Math.abs(d0[i]-x)<.05))car[k]=x})}applyLook();document.body.classList.toggle('lite',!!(car.lite||perfLite));
+  {const fn={};document.querySelectorAll('#adasFn input[data-k]').forEach(i=>{if(i.dataset.k==='tl')car.tlwarn=i.checked;else if(!i.checked)fn[i.dataset.k]=false});car.fn=fn}
   if(fuel.level!=null&&fuel.level>car.tank){fuel.level=car.tank;store('passat-fuel',fuel)}
   store('passat-car',car);try{if(window.PassatApp&&PassatApp.setAutoStart)PassatApp.setAutoStart($('sAuto').checked)}catch(e){}setDlg.close();showCar()});
 /* app 12: avvio automatico all'accensione dello stereo */
@@ -2084,7 +2088,7 @@ function showBan(t){const el=$('adasBan');if(!el)return false;const b=banFor(t);
 window.__ban=()=>{const e=$('adasBan');return e&&!e.hidden?e.textContent:''};window.__warn=t=>warn(t);
 var warnBeepT={};/* avvisi legati alle auto: solo con l'auto MOLTO vicina (da 8 a 14 m secondo la velocità, circa 0,7 s), o tempo all'urto sotto 1 s */
 function vehNear(){const dm=Math.max(8,Math.min(14,speed/3.6*.7));return dets.some(d=>d.class!=='person'&&(d.role==='path'||d.role==='cut')&&(distOf(d)||99)<=dm)||!!(tailDet&&tailDet.dist!=null&&tailDet.dist<=dm)||(frontTTC!=null&&frontTTC<1)}
-function warn(t){if(BAN_OFF.test(t))return;if(/davanti frena|veicolo davanti vicino|entra in corsia/i.test(t)&&!vehNear())return;rec('avviso',t);showBan(t);
+function warn(t){if(BAN_OFF.test(t))return;for(const f of ADAS_FN)if(f[2]&&f[2].test(t)&&!adasOn(f[0])){rec('avviso spento',t);return}if(/davanti frena|veicolo davanti vicino|entra in corsia/i.test(t)&&!vehNear())return;rec('avviso',t);showBan(t);
   if((t!==lastWarn||Date.now()>warnUntil)&&Date.now()-(warnBeepT[t]||0)>6000&&(warnBeepT[t]=Date.now())&&!/uscendo/.test(t))beep(/vicino|davanti frena/.test(t)&&!/Pedone/.test(t)?'coll':/ripartito/.test(t)?'go':/Pedone/.test(t)?'ped':'info');
   lastWarn=t;warnUntil=Date.now()+2500;{let sg=null;try{sg=signFor('adas',t)}catch(e){}if(sg){if(warnEl._k!==sg.w){warnEl._k=sg.w;warnEl.innerHTML='<div class="sg">'+sg.svg+'</div><b>'+sg.w+'</b>'}warnEl.classList.add('sgn');warnEl.title=t}else{warnEl._k='';warnEl.classList.remove('sgn');warnEl.textContent=t}}warnEl.classList.add('on');
   if(!open&&(!alertKind||alertKind==='adas'))showAlert('adas',t);
@@ -2358,7 +2362,7 @@ function tailTick(){const I=lastImg,now=Date.now();if(!I||!laneMem.night||!laneO
   const kx=fw()/I.W,ky=fh()/I.H,B=tailS.box;tailDet={class:'car',score:.6,tail:true,bbox:[B[0]*kx,B[1]*ky,B[2]*kx,B[3]*ky],dist:Math.round(dist),ttc}}
 window.__tail=()=>tailDet;
 // avvisi di notte dalle luci posteriori
-function nightWarn(){const t=tailDet;if(!t||!onPath(t)||!adasVeh)return;
+function nightWarn(){const t=tailDet;if(!t||!onPath(t)||!adasVeh||!adasOn('night'))return;
   /* v3.9: di notte catarifrangenti e cartelli rossi sembrano luci posteriori: solo se è sulla traiettoria e ci si avvicina */
   /* v4.11: di notte solo l'urto imminente (tempo all'urto < 1,6 s); la distanza da sola non basta */
   if(speed>20&&t.ttc!=null&&t.ttc<1.6)warn('Attenzione: veicolo davanti vicino')}
@@ -2640,7 +2644,7 @@ function tlColor(b){try{const[x,y,w,h]=b;if(w<4||h<8)return null;const tw=Math.m
   const mx=Math.max(R,G,A);if(mx<3)return null;return mx===R&&R>=G*1.4&&R>=A*1.4?'r':mx===G&&G>=R*1.4&&G>=A*1.4?'g':mx===A?'a':null}catch(e){return null}}
 /* v4.17.4: avvisi semaforo (rosso/verde) SPENTI finché non sono affidabili (rossi falsi di notte). La rilevazione resta attiva e va nel registro («luce vista»); per riaccenderli: localStorage passat-tlwarn = true */
 /* v4.22.2: riaccesi, ma solo di giorno (i rossi falsi erano di notte); interruttore in Impostazioni */
-const TLW=()=>car.tlwarn!==false&&!laneMem.night;window.__tlwarn=TLW;
+const TLW=()=>adasOn('tl')&&!laneMem.night;window.__tlwarn=TLW;
 function tlTick(now){xDets=xDets.filter(d=>now-d.t<1200);if(demoOn||!stream)return;const vw=fw(),vh=fh();
   const vehs=dFull.concat(dCrop);/* i fanali delle auto non sono semafori: serve sopra l'orizzonte, non dentro un veicolo, non largo e basso */
   const tl=xDets.filter(d=>{if(d.class!=='traffic light'||d.score<(laneMem.night?.3:.4)||now-d.t>500)return false;const[x,y,w,h]=d.bbox;if(w<7||h<w*.8)return false;const cx=x+w/2,cy=y+h/2;if(cy>(cal.vy+.02)*vh||y+h>(cal.vy+.06)*vh)return false;if(Math.abs(cx-vw/2)>vw*(speed<30?.36:.3))return false;/* v4.14.7: da fermo/piano il semaforo può stare più a lato (incrocio) */
@@ -2679,7 +2683,7 @@ function fatTick(now){const W=(window.__FATW||FATR.win);if(now<FATR.next)return;
   if(sd>.085&&cr>=4){FATR.ev=FATR.ev.filter(t=>now-t<(window.__FATE||600000));if(!FATR.ev.length||now-FATR.ev[FATR.ev.length-1]>(window.__FATW||FATR.win)*.9)FATR.ev.push(now);FATR.buf=[];
     if(FATR.ev.length>=3&&now-FATR.last>1200000){FATR.last=now;FATR.ev=[];warn('Stanchezza: ondeggi nella corsia, fai una pausa')}}}
 function visTick(now){
-  if(now>SGR.t&&stream&&speed>=20&&!demoOn&&adasVeh!==undefined){SGR.t=now+Math.max(car.lite||perfLite?800:350,(SGR.ms||0)*8);const t0=performance.now();try{sgScan(now)}catch(e){SGR.err=String(e)}SGR.ms=(SGR.ms||0)*.8+(performance.now()-t0)*.2}
+  if(now>SGR.t&&stream&&speed>=20&&!demoOn&&adasVeh!==undefined&&adasOn('lim')){SGR.t=now+Math.max(car.lite||perfLite?800:350,(SGR.ms||0)*8);const t0=performance.now();try{sgScan(now)}catch(e){SGR.err=String(e)}SGR.ms=(SGR.ms||0)*.8+(performance.now()-t0)*.2}
   tlTick(now);fatSample(now);fatTick(now)}
 /* ===== v4.12.1: salvataggio dei dati (impostazioni, viaggi, rifornimenti, registro km...) ===== */
 /* Copia automatica in Download/passat-backup.json (serve l'app 15): sopravvive alla disinstallazione e si ripristina da sola al primo avvio.

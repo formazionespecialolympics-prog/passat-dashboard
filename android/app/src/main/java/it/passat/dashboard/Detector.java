@@ -190,7 +190,7 @@ public class Detector {
         tfl.runForMultipleInputsOutputs(new Object[]{inBuf}, out);
         infMs = (int) (infMs * .7 + (System.currentTimeMillis() - ti) * .3);
         int n = Math.min(10, (int) num[0]);
-        float thr0 = isCrop ? .40f : .44f;
+        float thr0 = isCrop ? .28f : .28f; // v2.9.3: anche i deboli; la pagina li accetta solo con forma e posizione da veicolo
         for (int i = 0; i < n; i++) {
             int c = (int) cls[0][i]; if (c < 0 || c >= LAB.length || LAB[c] == null) continue;
             // di notte semafori e stop hanno punteggi più bassi
@@ -223,7 +223,7 @@ public class Detector {
             int base = i * NC;
             for (int w = 0; w < WANT.length; w++) {
                 int c = WANT[w]; float s = fs.get(base + c);
-                float thr = (c == 9 || c == 12) ? (gain > 1.3f ? .22f : .28f) : (isCrop ? .30f : .33f);
+                float thr = (c == 9 || c == 12) ? (gain > 1.3f ? .22f : .28f) : .22f; // v2.9.3: deboli per la pagina
                 if (s < thr) continue;
                 if (nc < MAX) { ci[nc] = i; cc[nc] = c; cs[nc] = s; nc++; }
                 else { int mn = 0; for (int q = 1; q < MAX; q++) if (cs[q] < cs[mn]) mn = q; if (s > cs[mn]) { ci[mn] = i; cc[mn] = c; cs[mn] = s; } }

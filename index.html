@@ -187,6 +187,10 @@ dialog p{color:var(--dim);font-size:15px;margin:0 0 14px}
 #pk button,dialog .act button{min-height:52px;border-radius:14px;border:1px solid var(--line);background:#0b0f15;color:var(--ink);font:500 17px Inter,sans-serif;text-align:start;padding:0 14px}
 #pk button small{color:var(--dim);font-size:13px;margin-left:8px}
 #custom{width:100%;min-height:48px;font:16px Inter,sans-serif;background:#0b0f15;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-top:10px}
+#adasDlg{max-width:640px}#adasList h3{margin:14px 0 6px;font:600 13px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+#adasList .fr{display:flex;align-items:center;gap:14px;min-height:62px;padding:8px 4px;border-bottom:1px solid var(--edge);cursor:pointer}#adasList .fr b{display:block;font-size:18px;font-weight:600}#adasList .fr small{display:block;color:var(--dim);font-size:14px;margin-top:2px}#adasList .fr .tx{flex:1}
+#adasList .sw{position:relative;flex:none;width:64px;height:36px;border-radius:999px;background:#39434d;border:1px solid var(--edge);transition:background .15s}#adasList .sw::after{content:'';position:absolute;top:3px;left:3px;width:28px;height:28px;border-radius:50%;background:#fff;transition:transform .15s}#adasList .fr[aria-checked=true] .sw{background:#1f9d55;border-color:#1f9d55}#adasList .fr[aria-checked=true] .sw::after{transform:translateX(28px)}
+.adasBtn{min-height:52px;text-align:left}
 dialog .act{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}dialog .act button{flex:1;text-align:center}
 @media(max-width:760px){#apps{grid-template-columns:repeat(3,minmax(0,1fr))}#hours{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-aspect-ratio:1/1){main{grid-template-columns:1fr;overflow:auto}body{overflow:auto}#gauge svg{max-height:60vh}}
@@ -1396,6 +1400,12 @@ body.tes.dk #obd{background:#181b1f!important}
   <input id="custom" placeholder="Oppure scrivi il nome del pacchetto, es. com.xxx.radio" autocomplete="off" spellcheck="false">
   <div class="act"><button id="okc" type="button">Usa questo nome</button><button id="webOpen" type="button" hidden>Apri il sito</button><button id="cancel" type="button">Annulla</button></div>
 </dialog>
+<dialog id="adasDlg">
+  <h2>Funzioni ADAS</h2>
+  <p>Accendi solo quello che vuoi provare. Spenta, una funzione non avvisa più (la telecamera continua a vedere e i dati restano nel rapporto).</p>
+  <div id="adasList"></div>
+  <div class="act"><button type="button" id="adasAllOn">Accendi tutte</button><button type="button" id="adasAllOff">Spegni tutte</button><button type="button" class="pri" id="adasClose">Fatto</button></div>
+</dialog>
 <dialog id="setDlg">
   <h2>La tua Passat B6</h2>
   <p>Valori di partenza per stimare consumi e autonomia. Cambiali quando vuoi.</p>
@@ -1423,7 +1433,7 @@ body.tes.dk #obd{background:#181b1f!important}
     <label class="chk"><input id="sVoice" type="checkbox"> Voce (saluto, avvisi importanti, voto del viaggio)</label>
     <div class="two" id="voiceBox" hidden><label>Voce<select id="sVoiceN"></select></label><div class="act" style="align-self:end"><button type="button" id="sVoiceT">Prova voce</button></div></div>
     <div id="ttsHelpSet" class="ttsHelp" hidden></div>
-    <label class="chk"><input id="sTl" type="checkbox"> Avvisi semaforo rosso/verde (solo di giorno)</label>
+    <button type="button" id="adasFnBtn" class="adasBtn"></button>
     <label class="chk"><input id="sHud" type="checkbox"> Vista head-up da sola di notte (in marcia)</label>
     <label class="chk"><input id="sLite" type="checkbox"> Modalità leggera (senza bagliori, se lo stereo rallenta)</label>
     <label>ADAS: riconoscimento di auto, camion, moto, pedoni, semafori<select id="sDet"><option value="ssd">Attuale (SSD MobileNet)</option><option value="eff">Nuovo: EfficientDet-Lite0</option></select></label>
@@ -1584,7 +1594,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.22.5';
+var PAGE_VER='4.22.8';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -1863,11 +1873,29 @@ $('levForm').addEventListener('submit',e=>{e.preventDefault();const x=num($('lvN
   fuel.level=x;store('passat-fuel',fuel);levDlg.close();showCar()});
 $('sEng').innerHTML=ENGINES.map(([n,t,c])=>`<option value="${n}">${n} ${t} · circa ${n1(c)} l/100 km</option>`).join('');
 $('sEng').addEventListener('change',()=>{const e=ENGINES.find(x=>x[0]===$('sEng').value);if(e){$('sCons').value=nIt(e[2]);const d=e[3]||[+(e[2]*1.35).toFixed(1),+(e[2]*.8).toFixed(1),e[2]];$('sDU').value=nIt(d[0]);$('sDE').value=nIt(d[1]);$('sDM').value=nIt(d[2])}});
+/* v4.22.7: menu delle funzioni ADAS: ognuna si accende/spegne da Impostazioni auto, così si migliora un settore alla volta. Spenta = niente avviso (il riconoscimento resta e va nel registro). */
+const ADAS_FN=[
+ ['fcw','Auto davanti troppo vicina',/veicolo davanti vicino/i,'Davanti a me','Avvisa se l\'auto davanti si avvicina troppo in fretta.'],
+ ['lbrake','Auto davanti che frena',/davanti frena/i,'Davanti a me','Avvisa a voce quando l\'auto davanti frena.'],
+ ['cut','Auto che entra nella mia corsia',/entra in corsia/i,'Davanti a me','Avvisa se un\'auto sta entrando nella tua corsia.'],
+ ['night','Auto davanti di notte',null,'Davanti a me','Di notte la riconosce dalle luci rosse posteriori.'],
+ ['tl','Semafori rosso e verde',/^Semaforo/i,'Cartelli e semafori','Rosso davanti e verde per ripartire (solo di giorno).'],
+ ['stop','Stop',/^Stop in arrivo/i,'Cartelli e semafori','Avvisa quando sta arrivando uno stop.'],
+ ['yield','Dare la precedenza',/precedenza/i,'Cartelli e semafori','Avvisa quando sta arrivando un dare la precedenza.'],
+ ['lim','Limiti di velocità',null,'Cartelli e semafori','Legge i limiti sui cartelli con la telecamera.'],
+ ['fat','Stanchezza',/^Stanchezza/i,'Guida','Avvisa se ondeggi nella corsia, per farti fare una pausa.']];
+function adasOn(k){return k==='tl'?car.tlwarn!==false:!(car.fn&&car.fn[k]===false)}window.__adasOn=adasOn;
+function adasFnSum(){const n=ADAS_FN.filter(f=>adasOn(f[0])).length,b=$('adasFnBtn');if(b)b.textContent='Funzioni ADAS: '+n+' di '+ADAS_FN.length+' accese  ›'}
+function adasSet(k,on){if(k==='tl')car.tlwarn=on;else{car.fn=car.fn||{};if(on)delete car.fn[k];else car.fn[k]=false}store('passat-car',car)}
+function adasRender(){let h='',g='';for(const f of ADAS_FN){if(f[3]!==g){g=f[3];h+='<h3>'+g+'</h3>'}h+='<div class="fr" role="switch" tabindex="0" data-k="'+f[0]+'" aria-checked="'+adasOn(f[0])+'"><div class="tx"><b>'+f[1]+'</b><small>'+f[4]+'</small></div><span class="sw"></span></div>'}$('adasList').innerHTML=h;adasFnSum()}
+document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('#adasList .fr');if(r){adasSet(r.dataset.k,!adasOn(r.dataset.k));adasRender();return}
+  if(e.target.id==='adasFnBtn'){adasRender();openD($('adasDlg'))}else if(e.target.id==='adasClose')$('adasDlg').close();else if(e.target.id==='adasAllOn'||e.target.id==='adasAllOff'){ADAS_FN.forEach(f=>adasSet(f[0],e.target.id==='adasAllOn'));adasRender()}});
+document.addEventListener('keydown',e=>{const r=e.target.closest&&e.target.closest('#adasList .fr');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();r.click()}});
 function openD(d){try{d.showModal()}catch(err){d.setAttribute('open','')}}
 document.querySelectorAll('dialog .close').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
-$('openSet').addEventListener('click',()=>{autoUI();$('sEng').value=car.eng;$('sCons').value=nIt(car.cons);$('sTank').value=car.tank;$('sPrice').value=String(car.price).replace('.',',');$('sLite').checked=!!car.lite;$('sSnd').checked=car.sound!==false;$('sVol').value=car.vol==null?.6:car.vol;$('sCol').value=car.col||'';$('sNight').value=car.night||'auto';$('sName').value=car.name||'';$('sVoice').checked=car.voice!==false;$('sGreet').checked=car.greet!==false;$('sHud').checked=!!car.hudNight;$('sTl').checked=car.tlwarn!==false;$('sDet').value=car.detEngine==='eff'?'eff':'ssd';detUI();voiceUI();{const d=declOf();$('sDU').value=nIt(d[0]);$('sDE').value=nIt(d[1]);$('sDM').value=nIt(d[2])}openD(setDlg)});
+$('openSet').addEventListener('click',()=>{autoUI();$('sEng').value=car.eng;$('sCons').value=nIt(car.cons);$('sTank').value=car.tank;$('sPrice').value=String(car.price).replace('.',',');$('sLite').checked=!!car.lite;$('sSnd').checked=car.sound!==false;$('sVol').value=car.vol==null?.6:car.vol;$('sCol').value=car.col||'';$('sNight').value=car.night||'auto';$('sName').value=car.name||'';$('sVoice').checked=car.voice!==false;$('sGreet').checked=car.greet!==false;$('sHud').checked=!!car.hudNight;adasFnSum();$('sDet').value=car.detEngine==='eff'?'eff':'ssd';detUI();voiceUI();{const d=declOf();$('sDU').value=nIt(d[0]);$('sDE').value=nIt(d[1]);$('sDM').value=nIt(d[2])}openD(setDlg)});
 $('setForm').addEventListener('submit',e=>{e.preventDefault();
-  car=Object.assign(car,{name:$('sName').value.trim().slice(0,24),voice:$('sVoice').checked,greet:$('sGreet').checked,hudNight:$('sHud').checked,tlwarn:$('sTl').checked},{eng:$('sEng').value,cons:num($('sCons').value)>0?num($('sCons').value):car.cons,tank:num($('sTank').value)>=5?Math.round(num($('sTank').value)):car.tank,price:num($('sPrice').value)>0?num($('sPrice').value):car.price,lite:$('sLite').checked,detEngine:$('sDet').value==='eff'?'eff':'ssd',sound:$('sSnd').checked,vol:+$('sVol').value,odo:car.odo,col:$('sCol').value,night:$('sNight').value});{const e=ENGINES.find(x=>x[0]===car.eng),d0=e&&e[3];[['dU','sDU',0],['dE','sDE',1],['dM','sDM',2]].forEach(([k,id,i])=>{const x=num($(id).value);if(x>1&&x<30&&!(d0&&Math.abs(d0[i]-x)<.05))car[k]=x})}applyLook();document.body.classList.toggle('lite',!!(car.lite||perfLite));
+  car=Object.assign(car,{name:$('sName').value.trim().slice(0,24),voice:$('sVoice').checked,greet:$('sGreet').checked,hudNight:$('sHud').checked},{eng:$('sEng').value,cons:num($('sCons').value)>0?num($('sCons').value):car.cons,tank:num($('sTank').value)>=5?Math.round(num($('sTank').value)):car.tank,price:num($('sPrice').value)>0?num($('sPrice').value):car.price,lite:$('sLite').checked,detEngine:$('sDet').value==='eff'?'eff':'ssd',sound:$('sSnd').checked,vol:+$('sVol').value,odo:car.odo,col:$('sCol').value,night:$('sNight').value});{const e=ENGINES.find(x=>x[0]===car.eng),d0=e&&e[3];[['dU','sDU',0],['dE','sDE',1],['dM','sDM',2]].forEach(([k,id,i])=>{const x=num($(id).value);if(x>1&&x<30&&!(d0&&Math.abs(d0[i]-x)<.05))car[k]=x})}applyLook();document.body.classList.toggle('lite',!!(car.lite||perfLite));
   if(fuel.level!=null&&fuel.level>car.tank){fuel.level=car.tank;store('passat-fuel',fuel)}
   store('passat-car',car);try{if(window.PassatApp&&PassatApp.setAutoStart)PassatApp.setAutoStart($('sAuto').checked)}catch(e){}setDlg.close();showCar()});
 /* app 12: avvio automatico all'accensione dello stereo */
@@ -2084,7 +2112,7 @@ function showBan(t){const el=$('adasBan');if(!el)return false;const b=banFor(t);
 window.__ban=()=>{const e=$('adasBan');return e&&!e.hidden?e.textContent:''};window.__warn=t=>warn(t);
 var warnBeepT={};/* avvisi legati alle auto: solo con l'auto MOLTO vicina (da 8 a 14 m secondo la velocità, circa 0,7 s), o tempo all'urto sotto 1 s */
 function vehNear(){const dm=Math.max(8,Math.min(14,speed/3.6*.7));return dets.some(d=>d.class!=='person'&&(d.role==='path'||d.role==='cut')&&(distOf(d)||99)<=dm)||!!(tailDet&&tailDet.dist!=null&&tailDet.dist<=dm)||(frontTTC!=null&&frontTTC<1)}
-function warn(t){if(BAN_OFF.test(t))return;if(/davanti frena|veicolo davanti vicino|entra in corsia/i.test(t)&&!vehNear())return;rec('avviso',t);showBan(t);
+function warn(t){if(BAN_OFF.test(t))return;for(const f of ADAS_FN)if(f[2]&&f[2].test(t)&&!adasOn(f[0])){rec('avviso spento',t);return}if(/davanti frena|veicolo davanti vicino|entra in corsia/i.test(t)&&!vehNear())return;rec('avviso',t);showBan(t);
   if((t!==lastWarn||Date.now()>warnUntil)&&Date.now()-(warnBeepT[t]||0)>6000&&(warnBeepT[t]=Date.now())&&!/uscendo/.test(t))beep(/vicino|davanti frena/.test(t)&&!/Pedone/.test(t)?'coll':/ripartito/.test(t)?'go':/Pedone/.test(t)?'ped':'info');
   lastWarn=t;warnUntil=Date.now()+2500;{let sg=null;try{sg=signFor('adas',t)}catch(e){}if(sg){if(warnEl._k!==sg.w){warnEl._k=sg.w;warnEl.innerHTML='<div class="sg">'+sg.svg+'</div><b>'+sg.w+'</b>'}warnEl.classList.add('sgn');warnEl.title=t}else{warnEl._k='';warnEl.classList.remove('sgn');warnEl.textContent=t}}warnEl.classList.add('on');
   if(!open&&(!alertKind||alertKind==='adas'))showAlert('adas',t);
@@ -2358,7 +2386,7 @@ function tailTick(){const I=lastImg,now=Date.now();if(!I||!laneMem.night||!laneO
   const kx=fw()/I.W,ky=fh()/I.H,B=tailS.box;tailDet={class:'car',score:.6,tail:true,bbox:[B[0]*kx,B[1]*ky,B[2]*kx,B[3]*ky],dist:Math.round(dist),ttc}}
 window.__tail=()=>tailDet;
 // avvisi di notte dalle luci posteriori
-function nightWarn(){const t=tailDet;if(!t||!onPath(t)||!adasVeh)return;
+function nightWarn(){const t=tailDet;if(!t||!onPath(t)||!adasVeh||!adasOn('night'))return;
   /* v3.9: di notte catarifrangenti e cartelli rossi sembrano luci posteriori: solo se è sulla traiettoria e ci si avvicina */
   /* v4.11: di notte solo l'urto imminente (tempo all'urto < 1,6 s); la distanza da sola non basta */
   if(speed>20&&t.ttc!=null&&t.ttc<1.6)warn('Attenzione: veicolo davanti vicino')}
@@ -2505,7 +2533,7 @@ function fcwTick(f,fOk,dF,now){
 function fcwEnd(now,cue,emerg){const E=fcwEp;
   if(cue||emerg){E.off=0;if(!E.on){E.on=true;E.t0=now}if(emerg||(now<E.t0+3500&&now>E.lock))warn('Attenzione: veicolo davanti vicino')}
   else if(E.on){if(!E.off)E.off=now;if(now-E.off>2000){E.on=false;E.off=0;E.lock=now+6000}}}
-var prevDets=[];
+var prevDets=[],lowSeen=[];
 async function detect(){
   // intervallo adattivo: il riconoscimento non occupa mai più di circa un terzo del tempo, così i tocchi restano immediati
   const every=Math.max(car.lite||perfLite?700:(open?250:400),detMs*3);
@@ -2518,17 +2546,21 @@ async function detect(){
       const r=JSON.parse(PassatApp.detPoll(cal.vx,cal.vy));nat=r;try{engBadge(r)}catch(e){}if(r.ok){const n=Date.now();const EF=r.engine==='eff';
       /* v4.13.2: app 15 e 16 mandano anche i riconoscimenti con punteggio bassissimo (il controllo della soglia era finito dentro un commento): qui si rimette la soglia, così non nascono auto, semafori e stop falsi */
       const NT=(d,cr)=>XCL[d.class]?((r.gain||1)>1.3?(EF?.22:.28):(EF?.28:.35)):cr?(EF?.30:.40):(EF?.33:.44);
-      dFull=(r.full||[]).filter(d=>VEH[d.class]&&d.score>=NT(d,0));{const tn=Date.now();xDets=xDets.filter(x=>tn-x.t<1200).concat((r.full||[]).filter(d=>XCL[d.class]&&d.score>=NT(d,0)).concat((r.crop||[]).filter(d=>XCL[d.class]&&d.score>=NT(d,1))).map(d=>({class:d.class,score:d.score,bbox:d.bbox,t:tn-(r.fullLag!=null?Math.min(r.fullLag,r.cropLag!=null?r.cropLag:r.fullLag):0)})))}dFullT=n-(r.fullLag!=null?r.fullLag:r.fullAge);dCrop=(r.crop||[]).filter(d=>VEH[d.class]&&d.score>=NT(d,1));dCropT=n-(r.cropLag!=null?r.cropLag:r.cropAge)}else{model=null;nat={ok:false,err:r.err};busy=false;loadModel();return}}
+      /* v4.22.6: riconoscimenti deboli (app 2.9.3 li manda da .28/.22) solo se hanno forma e posizione da veicolo nella mia corsia e li si rivede in un'altra analisi */
+      const LOW=EF?.22:.28,lowOk=(d,pt)=>{if(d.class==='person'||d.score<LOW)return false;const[bx,by,bw,bh]=d.bbox,vw=fw(),vh=fh(),yb=by+bh;if(yb<=(cal.vy+.05)*vh||bw<vw*.035||bh<=0)return false;const asp=bw/bh;if(asp<.75||asp>3.2)return false;const L=laneAt(yb);if(!L||!(L.half>1)||bw>L.half*2*1.1||Math.abs(bx+bw/2-L.pc)>L.half*.8)return false;d.lo=1;d.pt=pt;return true};
+      dFull=(r.full||[]).filter(d=>VEH[d.class]&&(d.score>=NT(d,0)||lowOk(d,n-(r.fullAge||0))));{const tn=Date.now();xDets=xDets.filter(x=>tn-x.t<1200).concat((r.full||[]).filter(d=>XCL[d.class]&&d.score>=NT(d,0)).concat((r.crop||[]).filter(d=>XCL[d.class]&&d.score>=NT(d,1))).map(d=>({class:d.class,score:d.score,bbox:d.bbox,t:tn-(r.fullLag!=null?Math.min(r.fullLag,r.cropLag!=null?r.cropLag:r.fullLag):0)})))}dFullT=n-(r.fullLag!=null?r.fullLag:r.fullAge);dCrop=(r.crop||[]).filter(d=>VEH[d.class]&&(d.score>=NT(d,1)||lowOk(d,n-(r.cropAge||0))));dCropT=n-(r.cropLag!=null?r.cropLag:r.cropAge)}else{model=null;nat={ok:false,err:r.err};busy=false;loadModel();return}}
     else if(passN%2){const tq=Date.now(),raw=await model.detect(detSrc(),12,detTh(car.adasHQ?.4:.45));dFull=raw.filter(d=>VEH[d.class]);dFullT=tq;xDets=xDets.filter(x=>Date.now()-x.t<1200).concat(raw.filter(d=>XCL[d.class]).map(d=>({class:d.class,score:d.score,bbox:d.bbox,t:tq})))}
     else{const cw=Math.round(vw0*.5),ch=Math.round(Math.min(vh0,cw*.75)),cx=Math.round(Math.max(0,Math.min(vw0-cw,cal.vx*vw0-cw/2))),cy=Math.round(Math.max(0,Math.min(vh0-ch,cal.vy*vh0-ch*.35)));
       if(CR.width!==cw||CR.height!==ch){CR.width=cw;CR.height=ch}CRX.drawImage(detSrc(),cx,cy,cw,ch,0,0,cw,ch);
       {const tq=Date.now(),raw=await model.detect(CR,12,detTh(car.adasHQ?.38:.42));xDets=xDets.filter(x=>Date.now()-x.t<1200).concat(raw.filter(d=>XCL[d.class]).map(d=>({class:d.class,score:d.score,bbox:[d.bbox[0]+cx,d.bbox[1]+cy,d.bbox[2],d.bbox[3]],t:tq})));dCrop=raw.filter(d=>VEH[d.class]).map(d=>({class:d.class,score:d.score,bbox:[d.bbox[0]+cx,d.bbox[1]+cy,d.bbox[2],d.bbox[3]]}))}dCropT=tq}
   }catch(e){}
   const iou=(A,B)=>{const ix=Math.max(0,Math.min(A[0]+A[2],B[0]+B[2])-Math.max(A[0],B[0])),iy=Math.max(0,Math.min(A[1]+A[3],B[1]+B[3])-Math.max(A[1],B[1])),i=ix*iy;return i/(A[2]*A[3]+B[2]*B[3]-i)};
-  const nowD=Date.now(),all=(nowD-dFullT<1000?dFull:[]).concat(nowD-dCropT<1000?dCrop:[]).sort((a,b)=>b.score-a.score);
+  const nowD=Date.now();let all=(nowD-dFullT<1000?dFull:[]).concat(nowD-dCropT<1000?dCrop:[]).sort((a,b)=>b.score-a.score);
   /* v4.13.4: età dell'analisi più fresca (dall'immagine letta dall'app, non dall'arrivo del risultato). Oltre 700 ms niente decisioni su colori/freno: il riquadro non sta più sull'auto e i pixel letti sarebbero di un altro punto */
   detAgeMs=Math.min(nowD-dFullT,nowD-dCropT);detStale=detAgeMs>(model==='app'?700:700+every);if(detStale!==detStaleP){detStaleP=detStale;rec(detStale?'ANALISI IN RITARDO':'analisi ok',Math.round(detAgeMs)+' ms')}
   if(nowD-recT>=1000){recT=nowD;const nn=nat&&nat.ok?nat:{};const dl=window.__dvrLag?__dvrLag():{};RECS.push({age:Math.round(detAgeMs),ms:nn.ms,lag:nn.lag,imgLag:dl.lag,eta:dl.eta,fps:dvrFps});if(RECS.length>600)RECS.shift();if(detStale)staleN++;recN++}
+  /* v4.22.6: un debole diventa veicolo solo se un'analisi diversa (altro istante) o il riquadro già mostrato lo conferma */
+  {const loC=all.filter(d=>d.lo);if(loC.length||lowSeen.length){all=all.filter(d=>!d.lo||lowSeen.some(p=>p.class===d.class&&Math.abs(p.pt-d.pt)>150&&iou(p.bbox,d.bbox)>.3)||prevDets.some(p=>p.class===d.class&&iou(p.bbox,d.bbox)>.3));lowSeen=loC.map(d=>({class:d.class,bbox:d.bbox,pt:d.pt,t:nowD})).concat(lowSeen.filter(p=>nowD-p.t<2500&&!loC.some(d=>Math.abs(p.pt-d.pt)<=150&&iou(p.bbox,d.bbox)>.8))).slice(0,16)}}
   dets=dedupeDets(all,iou);
   // riquadri più fermi: si fondono con quelli di prima dello stesso oggetto
   dets=dets.map(d=>{const p=prevDets.find(x=>x.class===d.class&&iou(x.bbox,d.bbox)>.3);return p?{class:d.class,score:d.score,bbox:d.bbox.map((v,i)=>p.bbox[i]*.55+v*.45)}:d});
@@ -2616,6 +2648,15 @@ function sgScan(now){
 function sgApply(v,now){if(demoOn)return;SGR.camLim=v;SGR.camAt=now;SGR.osmAtSet=SGR.osm;SGR.n++;limCand={v:undefined,n:0};setLimit(v);try{showSign(SGN.lim(v),3500,'lim')}catch(e){}}
 /* --- 2. semafori e stop (classi «traffic light» e «stop sign» del rilevatore): verde dopo il rosso, rosso davanti, stop in arrivo --- */
 var xDets=[],TL={st:null,since:0,cand:null,candN:0,redAt:0,seen:0},tlSaid={};window.__tl=()=>TL;
+/* v4.22.6: stop e «dare la precedenza» si distinguono dalla FORMA del rosso nel riquadro. Il modello conosce solo «stop sign» e scambia il triangolo rovesciato per uno stop.
+   Ottagono pieno: il rosso è largo uguale in alto e in basso (rapporto ~1). Triangolo rovesciato: il rosso in basso è molto più stretto (rapporto ~.3). Il rosso totale conferma (stop pieno, triangolo col centro bianco) */
+function signShape(b){try{const[x,y,w,h]=b;if(w<8||h<8)return null;const tw=32,th=32;SGB.width=tw;SGB.height=th;SGBX.drawImage(frame(),x,y,w,h,0,0,tw,th);
+  const d=SGBX.getImageData(0,0,tw,th).data,ext=new Array(th).fill(0);let R=0;
+  for(let j=0;j<th;j++){let a=-1,z=-1;for(let i=0;i<tw;i++){const k=(j*tw+i)*4,r=d[k],g=d[k+1],bl=d[k+2];if(r>80&&r>g*1.5+10&&r>bl*1.5+10){R++;if(a<0)a=i;z=i}}ext[j]=a<0?0:z-a+1}
+  let cc=0;for(const[ci,cj]of[[0,0],[tw-5,0],[0,th-5],[tw-5,th-5]])for(let j=cj;j<cj+5;j++)for(let i=ci;i<ci+5;i++){const k=(j*tw+i)*4;if(d[k]>80&&d[k]>d[k+1]*1.5+10&&d[k]>d[k+2]*1.5+10)cc++}/* ottagono: gli angoli del riquadro sono vuoti; un rettangolo rosso li riempie */
+  const band=(f0,f1)=>{let s=0,n=0;for(let j=Math.round(th*f0);j<Math.round(th*f1);j++)if(ext[j]>0){s+=ext[j];n++}return n?s/n:0},wT=band(.12,.35),wB=band(.65,.88),fr=R/(tw*th);
+  if(fr<.06||wT<tw*.35)return{k:null,fr};const ratio=wB/wT;
+  const k=ratio<.55&&fr<.4?'yield':ratio>=.72&&fr>=.22&&cc<=40?'stop':null;return{k,ratio:Math.round(ratio*100)/100,fr:Math.round(fr*100)/100,cc}}catch(e){return null}}
 function tlColor(b){try{const[x,y,w,h]=b;if(w<4||h<8)return null;const tw=Math.min(24,Math.round(w)),th=Math.min(48,Math.round(h));SGB.width=tw;SGB.height=th;SGBX.drawImage(frame(),x,y,w,h,0,0,tw,th);
   const d=SGBX.getImageData(0,0,tw,th).data;let R=0,G=0,A=0,Ry=0,Gy=0,DK=0,WH=0;for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],bl=d[i+2],py=((i>>2)/tw|0)/th,lu=(r*3+g*6+bl)/10;
     if(r>170&&g<130&&bl<130){R++;Ry+=py}else if(g>150&&r<110&&bl>30&&bl<g*1.05){G++;Gy+=py}else if(r>200&&g>140&&bl<120)A++;
@@ -2627,7 +2668,7 @@ function tlColor(b){try{const[x,y,w,h]=b;if(w<4||h<8)return null;const tw=Math.m
   const mx=Math.max(R,G,A);if(mx<3)return null;return mx===R&&R>=G*1.4&&R>=A*1.4?'r':mx===G&&G>=R*1.4&&G>=A*1.4?'g':mx===A?'a':null}catch(e){return null}}
 /* v4.17.4: avvisi semaforo (rosso/verde) SPENTI finché non sono affidabili (rossi falsi di notte). La rilevazione resta attiva e va nel registro («luce vista»); per riaccenderli: localStorage passat-tlwarn = true */
 /* v4.22.2: riaccesi, ma solo di giorno (i rossi falsi erano di notte); interruttore in Impostazioni */
-const TLW=()=>car.tlwarn!==false&&!laneMem.night;window.__tlwarn=TLW;
+const TLW=()=>adasOn('tl')&&!laneMem.night;window.__tlwarn=TLW;
 function tlTick(now){xDets=xDets.filter(d=>now-d.t<1200);if(demoOn||!stream)return;const vw=fw(),vh=fh();
   const vehs=dFull.concat(dCrop);/* i fanali delle auto non sono semafori: serve sopra l'orizzonte, non dentro un veicolo, non largo e basso */
   const tl=xDets.filter(d=>{if(d.class!=='traffic light'||d.score<(laneMem.night?.3:.4)||now-d.t>500)return false;const[x,y,w,h]=d.bbox;if(w<7||h<w*.8)return false;const cx=x+w/2,cy=y+h/2;if(cy>(cal.vy+.02)*vh||y+h>(cal.vy+.06)*vh)return false;if(Math.abs(cx-vw/2)>vw*(speed<30?.36:.3))return false;/* v4.14.7: da fermo/piano il semaforo può stare più a lato (incrocio) */
@@ -2644,9 +2685,13 @@ function tlTick(now){xDets=xDets.filter(d=>now-d.t<1200);if(demoOn||!stream)retu
   else if(now-TL.seen>4000){TL.st=null;TL.cand=null;TL.candN=0}
   /* v4.14.7: lo stop veniva annunciato solo sopra 15 km/h, con punteggio ≥.55 (di notte il rilevatore dà punteggi più bassi) e larghezza ≥26 px: da fermo o piano, o di notte, non diceva nulla. Ora da 5 km/h, soglia più bassa di notte, 2 rilevazioni; ogni stop visto va nel registro del rapporto (punteggio e larghezza) */
   const sOk=d=>d.class==='stop sign'&&d.bbox[2]>=22&&Math.abs(d.bbox[0]+d.bbox[2]/2-vw*.6)<vw*.4,sTh=laneMem.night?.4:.5,sAll=xDets.filter(sOk);
-  if(sAll.length&&now-(tlSaid.sr||0)>2000){tlSaid.sr=now;const b=sAll.reduce((p,q)=>q.score>p.score?q:p);rec('stop visto',{sc:b.score,w:Math.round(b.bbox[2]),v:Math.round(speed),n:sAll.length})}
-  const st=sAll.filter(d=>d.score>=sTh);
-  if(st.length>=2&&speed>5&&now-(tlSaid.s||0)>20000){tlSaid.s=now;warn('Stop in arrivo')}}
+  for(const d of sAll){if(!d.sh){d.sh=signShape(d.bbox)||{k:null}}}/* v4.22.6: la forma decide */
+  const yAll=sAll.filter(d=>d.sh.k==='yield');
+  if(sAll.length&&now-(tlSaid.sr||0)>2000){tlSaid.sr=now;const b=sAll.reduce((p,q)=>q.score>p.score?q:p);rec('stop visto',{sc:b.score,w:Math.round(b.bbox[2]),v:Math.round(speed),n:sAll.length,forma:b.sh.k||'?',rapp:b.sh.ratio,rosso:b.sh.fr})}
+  /* forma incerta: uno stop solo se il punteggio è alto; un triangolo (precedenza) non è mai uno stop */
+  const st=sAll.filter(d=>d.sh.k==='stop'?d.score>=sTh:d.sh.k==null&&d.score>=Math.max(.6,sTh));
+  if(st.length>=2&&speed>5&&now-(tlSaid.s||0)>20000){tlSaid.s=now;warn('Stop in arrivo')}
+  else if(yAll.filter(d=>d.score>=sTh-.05).length>=2&&speed>5&&now-(tlSaid.y||0)>20000){tlSaid.y=now;warn('Dai la precedenza')}}
 /* --- 3. rilevatore di notte: l'immagine che va al riconoscimento è schiarita (luminosità/contrasto): di notte l'IR e le luci posteriori lasciano le auto quasi nere --- */
 const NIGHTB=document.createElement('canvas'),NIGHTX=NIGHTB.getContext('2d');var nightOK='filter' in NIGHTX;
 function detSrc(){const s=frame();if(!nightOK||!laneMem.night)return s;const w=fw(),h=fh();if(NIGHTB.width!==w||NIGHTB.height!==h){NIGHTB.width=w;NIGHTB.height=h}
@@ -2662,7 +2707,7 @@ function fatTick(now){const W=(window.__FATW||FATR.win);if(now<FATR.next)return;
   if(sd>.085&&cr>=4){FATR.ev=FATR.ev.filter(t=>now-t<(window.__FATE||600000));if(!FATR.ev.length||now-FATR.ev[FATR.ev.length-1]>(window.__FATW||FATR.win)*.9)FATR.ev.push(now);FATR.buf=[];
     if(FATR.ev.length>=3&&now-FATR.last>1200000){FATR.last=now;FATR.ev=[];warn('Stanchezza: ondeggi nella corsia, fai una pausa')}}}
 function visTick(now){
-  if(now>SGR.t&&stream&&speed>=20&&!demoOn&&adasVeh!==undefined){SGR.t=now+Math.max(car.lite||perfLite?800:350,(SGR.ms||0)*8);const t0=performance.now();try{sgScan(now)}catch(e){SGR.err=String(e)}SGR.ms=(SGR.ms||0)*.8+(performance.now()-t0)*.2}
+  if(now>SGR.t&&stream&&speed>=20&&!demoOn&&adasVeh!==undefined&&adasOn('lim')){SGR.t=now+Math.max(car.lite||perfLite?800:350,(SGR.ms||0)*8);const t0=performance.now();try{sgScan(now)}catch(e){SGR.err=String(e)}SGR.ms=(SGR.ms||0)*.8+(performance.now()-t0)*.2}
   tlTick(now);fatSample(now);fatTick(now)}
 /* ===== v4.12.1: salvataggio dei dati (impostazioni, viaggi, rifornimenti, registro km...) ===== */
 /* Copia automatica in Download/passat-backup.json (serve l'app 15): sopravvive alla disinstallazione e si ripristina da sola al primo avvio.
@@ -3954,6 +3999,7 @@ const SGN=(()=>{
     green:{svg:circ('<rect x="42" y="22" width="36" height="76" rx="10" fill="#222"/><circle cx="60" cy="42" r="7" fill="#444"/><circle cx="60" cy="60" r="7" fill="#444"/><circle cx="60" cy="80" r="9" fill="#2ee66b"/>','#fff','#1f9d55'),w:'VERDE'},
     redl:{svg:circ('<rect x="42" y="22" width="36" height="76" rx="10" fill="#222"/><circle cx="60" cy="42" r="9" fill="#ff3b30"/><circle cx="60" cy="60" r="7" fill="#444"/><circle cx="60" cy="80" r="7" fill="#444"/>','#fff','#c1121f'),w:'SEMAFORO',hot:1},
     stop:{svg:'<svg viewBox="0 0 120 120"><path d="M38 8 H82 L112 38 V82 L82 112 H38 L8 82 V38 Z" fill="#c1121f" stroke="#fff" stroke-width="5"/><text x="60" y="70" text-anchor="middle" font-size="29" font-weight="800" fill="#fff" font-family="Inter,Arial,sans-serif">STOP</text></svg>',w:'STOP',hot:1},
+    yield:{svg:'<svg viewBox="0 0 120 120"><path d="M60 108 L8 20 H112 Z" fill="#fff" stroke="#c1121f" stroke-width="12" stroke-linejoin="round"/></svg>',w:'PRECEDENZA',hot:1},
     tired:{svg:tri('<path d="M40 56 H78 V78 Q78 94 60 94 Q40 94 40 78 Z M78 62 H86 Q92 62 92 70 Q92 78 80 78" fill="none" stroke="#111" stroke-width="6"/><path d="M50 48 Q54 42 50 36 M64 48 Q68 42 64 36" stroke="#111" stroke-width="4" fill="none"/>','#e68a00'),w:'PAUSA'},
     ice:{svg:tri('<g stroke="#111" stroke-width="6" stroke-linecap="round"><path d="M60 44 V96 M38 57 L82 83 M38 83 L82 57"/><path d="M52 48 L60 56 L68 48 M52 92 L60 84 L68 92" fill="none" stroke-width="4"/></g>'),w:'GHIACCIO',hot:1},
     wrain:{svg:tri('<path d="M34 66 Q30 50 46 48 Q50 34 64 38 Q80 34 84 50 Q94 52 90 66 Z" fill="#111"/><g stroke="#1f6fd1" stroke-width="6" stroke-linecap="round"><path d="M42 76 L37 90 M56 76 L51 94 M70 76 L65 90 M84 76 L80 88"/></g>'),w:'PIOGGIA FORTE',hot:1},
@@ -3964,7 +4010,7 @@ const SGN=(()=>{
   }})();
 let signT=0,signKind='';
 function signFor(kind,t){if(kind==='cam')return SGN.cam;if(kind==='ztl')return SGN.ztl;if(kind!=='adas')return null;
-  if(/Semaforo verde/i.test(t))return SGN.green;if(/Semaforo rosso/i.test(t))return SGN.redl;if(/Stop in arrivo/i.test(t))return SGN.stop;if(/Stanchezza/i.test(t))return SGN.tired;
+  if(/Semaforo verde/i.test(t))return SGN.green;if(/Semaforo rosso/i.test(t))return SGN.redl;if(/Stop in arrivo/i.test(t))return SGN.stop;if(/precedenza/i.test(t))return SGN.yield;if(/Stanchezza/i.test(t))return SGN.tired;
   if(/Freno a mano/i.test(t))return SGN.hb;if(/Porta aperta/i.test(t))return SGN.door;if(/entra in corsia/i.test(t))return SGN.coll;if(/uscendo|corsia/i.test(t))return SGN.lane;if(/Pedone/i.test(t))return SGN.ped;if(/ripartit/i.test(t))return SGN.go;if(/vicino|frena|distanza/i.test(t))return SGN.coll;return SGN.gen}
 function showSign(sg,ms,kind){const el=$('sign');if(!el)return;if(signKind==='cool'&&kind!=='cool'&&!el.hidden&&Date.now()<signT)return;if(el._k!==sg.w){el._k=sg.w;el.querySelector('.sg').innerHTML=sg.svg;el.querySelector('b').textContent=sg.w}el.classList.toggle('hot',!!sg.hot);el.hidden=false;signKind=kind||'';signT=Date.now()+(ms||3000);if(sg.hot&&kind!=='lim'&&typeof sideOpen==='function'&&sideOpen())closeTabs()}
 window.__sign=()=>{const el=$('sign');return el&&!el.hidden?el.querySelector('b').textContent:''};

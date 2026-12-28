@@ -488,6 +488,7 @@ public class MainActivity extends Activity {
         /** v14: "Riprova ora" senza aspettare la pausa tra un tentativo e l'altro */
         @JavascriptInterface public void obdRetry() { obd.userOff = false; String ad = obd.prefs.getString("addr", ""); if ("spento".equals(obd.state) && !ad.isEmpty()) obd.connect(ad); else obd.kick(); }
         @JavascriptInterface public void obdReadDtc() { obd.readDtc(); }
+        @JavascriptInterface public void obdProbe() { obd.startProbe(); }
         @JavascriptInterface public void obdClearDtc() { obd.clearDtc(); }
         @JavascriptInterface public void openBtSettings() { try { startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { } }
         @JavascriptInterface public String info() {

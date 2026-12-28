@@ -35,6 +35,9 @@ public class Obd {
     volatile String dtc = null, dtcPend = null, mil = null; volatile long dtcAt = 0;
     volatile boolean wantDtc = false, wantClear = false, run = false;
     volatile String clearRes = "";
+    /** v2.9: prova DPF (solo lettura): risultato grezzo leggibile sullo schermo dello stereo. */
+    volatile boolean wantProbe = false, probeBusy = false; volatile String probeMsg = "";
+    final List<String> probe = new ArrayList<>();
     Thread th; Link link;
     boolean[] sup = new boolean[0x61]; boolean supKnown = false;
     static boolean fake = false;
@@ -97,6 +100,9 @@ public class Obd {
         th = null; link = null; state = "spento"; hint = ""; retryAt = 0;
     }
 
+    void startProbe() { synchronized (probe) { probe.clear(); } probeMsg = "in attesa…"; wantProbe = true; }
+    void P(String t) { synchronized (probe) { probe.add(t); } L("prova: " + t); }
+
     void readDtc() { clearRes = ""; wantDtc = true; }
     void clearDtc() { wantClear = true; }
 
@@ -109,6 +115,8 @@ public class Obd {
             o.put("resp", r);
             o.put("dtc", dtc); o.put("pend", dtcPend); o.put("mil", mil); o.put("dtcAt", dtcAt); o.put("clear", clearRes);
             o.put("busy", wantDtc || wantClear);
+            o.put("probeBusy", wantProbe || probeBusy); o.put("probeMsg", probeMsg);
+            JSONArray pa = new JSONArray(); synchronized (probe) { for (String t : probe) pa.put(t); } o.put("probe", pa);
             o.put("hint", hint); o.put("retryAt", retryAt); o.put("tries", tries);
             o.put("now", System.currentTimeMillis());
             JSONArray l = new JSONArray(); synchronized (log) { for (String s : log) l.put(s); } o.put("log", l);
@@ -264,6 +272,7 @@ public class Obd {
                         String c = q("04", 6000); clearRes = (!c.contains("7F") && java.util.regex.Pattern.compile("(^|[\\s:])44($|\\s)").matcher(c).find()) ? "ok" : (c.isEmpty() ? "nessuna risposta" : c); L("04 → " + c.replace("\n", " "));
                         wantClear = false; wantDtc = true;
                     }
+                    if (wantProbe) { wantProbe = false; try { runProbe(); } finally { probeBusy = false; } throw new Why("Prova DPF finita: mi ricollego all'auto."); }
                     if (wantDtc) {
                         mil = q("0101", 3000); dtc = q("03", 5000); dtcPend = q("07", 3000); dtcAt = System.currentTimeMillis();
                         L("03 → " + dtc.replace("\n", " ")); wantDtc = false;
@@ -297,6 +306,105 @@ public class Obd {
             }
         }
         if (g == gen && link != null) try { link.close(); } catch (Exception x) { }
+    }
+
+
+    // ---------- prova DPF: protocollo VW TP2.0 (KWP2000) sopra il CAN grezzo, solo lettura ----------
+    static String hx(int v) { return String.format("%02X", v & 0xFF); }
+    static String hx3(int v) { return String.format("%03X", v & 0xFFF); }
+    int tpSeq = 0;
+
+    /** Righe tipo "740 B1" o "740 10 00 02 50 89" -> lista di frame (header + byte). */
+    static List<int[]> frames(String r) {
+        List<int[]> out = new ArrayList<>();
+        for (String line : r.split("\n")) {
+            String[] t = line.trim().split("\\s+");
+            if (t.length < 2 || !t[0].matches("[0-9A-Fa-f]{3}")) continue;
+            try {
+                int[] f = new int[t.length - 1]; int k = 0;
+                for (int i = 1; i < t.length; i++) f[k++] = Integer.parseInt(t[i], 16);
+                out.add(f);
+            } catch (Exception e) { }
+        }
+        return out;
+    }
+
+    String raw(String c, long to) throws Exception { return clean(link.xfer(c, to)); }
+
+    /** Manda una richiesta KWP (max 5 byte) e rimette insieme la risposta; null se la centralina tace. */
+    int[] kwp(int... d) throws Exception {
+        StringBuilder b = new StringBuilder();
+        b.append(hx(0x10 | (tpSeq & 15))).append("00").append(hx(d.length));
+        for (int x : d) b.append(hx(x));
+        tpSeq++;
+        String r = raw(b.toString(), 1500);
+        int len = -1; java.io.ByteArrayOutputStream pl = new java.io.ByteArrayOutputStream();
+        for (int round = 0; round < 12; round++) {
+            int lastNib = -1, lastSeq = 0;
+            for (int[] f : frames(r)) {
+                int nib = f[0] >> 4;
+                if (nib == 0xB || nib == 0x9 || nib == 0xA) continue; // conferme e parametri
+                if (nib > 3) continue;
+                lastNib = nib; lastSeq = f[0] & 15;
+                if (len < 0 && f.length >= 3) { len = (f[1] << 8) | f[2]; for (int i = 3; i < f.length; i++) pl.write(f[i]); }
+                else for (int i = 1; i < f.length; i++) pl.write(f[i]);
+            }
+            if (len >= 0 && pl.size() >= len) {
+                if (lastNib == 0 || lastNib == 2) raw("B" + Integer.toHexString((lastSeq + 1) & 15).toUpperCase(), 600);
+                byte[] a = pl.toByteArray(); int[] o = new int[Math.min(len, a.length)];
+                for (int i = 0; i < o.length; i++) o[i] = a[i] & 0xFF;
+                return o;
+            }
+            if (lastNib == 0 || lastNib == 2) r = raw("B" + Integer.toHexString((lastSeq + 1) & 15).toUpperCase(), 1000);
+            else break;
+        }
+        return null;
+    }
+
+    static String hexs(int[] a, int from) { StringBuilder s = new StringBuilder(); for (int i = from; i < a.length; i++) s.append(i > from ? " " : "").append(hx(a[i])); return s.toString(); }
+
+    void runProbe() throws Exception {
+        probeBusy = true; probeMsg = "PID standard…";
+        P("PROVA DPF · adattatore " + elm);
+        StringBuilder ok = new StringBuilder();
+        for (int i = 1; i < sup.length; i++) if (sup[i]) ok.append(hx(i)).append(' ');
+        P("PID standard letti: " + (ok.length() == 0 ? "nessuno" : ok.toString().trim()));
+        String s60 = q("0160", 3000); P("0160 → " + s60.replace("\n", " "));
+        for (String c : new String[]{"017A", "017B", "017C", "0178", "0179", "017F"}) { String x = q(c, 1500); if (!x.contains("NO DATA") && !x.contains("TIMEOUT")) P(c + " → " + x.replace("\n", " ")); }
+        // --- canale TP2.0 verso la centralina motore (indirizzo 01) ---
+        probeMsg = "apro il canale con il motore…";
+        for (String c : new String[]{"ATSP6", "ATH1", "ATCAF0", "ATAT0", "ATST20", "ATSH200", "ATCRA201"}) q(c, 1500);
+        String r = raw("01C00010000301", 2500);
+        int[] setup = null; for (int[] f : frames(r)) if (f.length >= 7 && f[1] == 0xD0) setup = f;
+        if (setup == null) {
+            P("TP2.0: il motore NON risponde al canale: " + r.replace("\n", " | "));
+            P("→ l'adattatore o l'auto non supportano questa lettura.");
+            return;
+        }
+        int rxId = setup[2] | ((setup[3] & 0x0F) << 8), txId = setup[4] | ((setup[5] & 0x0F) << 8);
+        P("TP2.0 canale aperto: invio su " + hx3(rxId) + ", risposte su " + hx3(txId));
+        q("ATSH" + hx3(rxId), 1500); q("ATCRA" + hx3(txId), 1500);
+        String pr = raw("A00F8AFF32FF", 1500); P("parametri → " + pr.replace("\n", " | "));
+        tpSeq = 0;
+        int[] s = kwp(0x10, 0x89);
+        P("sessione 10 89 → " + (s == null ? "nessuna risposta" : hexs(s, 0)));
+        int[] id = kwp(0x1A, 0x9B);
+        P("identificazione → " + (id == null ? "nessuna risposta" : hexs(id, 0)));
+        int found = 0, silent = 0;
+        for (int g = 1; g <= 255 && alive(gen); g++) {
+            probeMsg = "leggo i blocchi: " + g + " di 255 (trovati " + found + ")";
+            int[] a = kwp(0x21, g);
+            if (a == null) { if (++silent >= 4) { P("la centralina ha smesso di rispondere al blocco " + g); break; } raw("A3", 300); continue; }
+            silent = 0;
+            if (a.length >= 3 && a[0] == 0x61) {
+                StringBuilder t = new StringBuilder("G" + g + ": ");
+                for (int i = 2; i < a.length; i += 3) { if (i > 2) t.append(" | "); t.append(hexs(java.util.Arrays.copyOfRange(a, i, Math.min(a.length, i + 3)), 0)); }
+                P(t.toString()); found++;
+            }
+        }
+        P("FINE: " + found + " blocchi letti");
+        try { raw("A8", 500); } catch (Exception e) { }
+        probeMsg = "finito";
     }
 
     /** Simulatore ELM327 per la prova sull'emulatore (che non ha il Bluetooth). Solo con BuildConfig.FAKE. */

@@ -1584,7 +1584,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.22.5';
+var PAGE_VER='4.22.6';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -2505,7 +2505,7 @@ function fcwTick(f,fOk,dF,now){
 function fcwEnd(now,cue,emerg){const E=fcwEp;
   if(cue||emerg){E.off=0;if(!E.on){E.on=true;E.t0=now}if(emerg||(now<E.t0+3500&&now>E.lock))warn('Attenzione: veicolo davanti vicino')}
   else if(E.on){if(!E.off)E.off=now;if(now-E.off>2000){E.on=false;E.off=0;E.lock=now+6000}}}
-var prevDets=[];
+var prevDets=[],lowSeen=[];
 async function detect(){
   // intervallo adattivo: il riconoscimento non occupa mai più di circa un terzo del tempo, così i tocchi restano immediati
   const every=Math.max(car.lite||perfLite?700:(open?250:400),detMs*3);
@@ -2518,17 +2518,21 @@ async function detect(){
       const r=JSON.parse(PassatApp.detPoll(cal.vx,cal.vy));nat=r;try{engBadge(r)}catch(e){}if(r.ok){const n=Date.now();const EF=r.engine==='eff';
       /* v4.13.2: app 15 e 16 mandano anche i riconoscimenti con punteggio bassissimo (il controllo della soglia era finito dentro un commento): qui si rimette la soglia, così non nascono auto, semafori e stop falsi */
       const NT=(d,cr)=>XCL[d.class]?((r.gain||1)>1.3?(EF?.22:.28):(EF?.28:.35)):cr?(EF?.30:.40):(EF?.33:.44);
-      dFull=(r.full||[]).filter(d=>VEH[d.class]&&d.score>=NT(d,0));{const tn=Date.now();xDets=xDets.filter(x=>tn-x.t<1200).concat((r.full||[]).filter(d=>XCL[d.class]&&d.score>=NT(d,0)).concat((r.crop||[]).filter(d=>XCL[d.class]&&d.score>=NT(d,1))).map(d=>({class:d.class,score:d.score,bbox:d.bbox,t:tn-(r.fullLag!=null?Math.min(r.fullLag,r.cropLag!=null?r.cropLag:r.fullLag):0)})))}dFullT=n-(r.fullLag!=null?r.fullLag:r.fullAge);dCrop=(r.crop||[]).filter(d=>VEH[d.class]&&d.score>=NT(d,1));dCropT=n-(r.cropLag!=null?r.cropLag:r.cropAge)}else{model=null;nat={ok:false,err:r.err};busy=false;loadModel();return}}
+      /* v4.22.6: riconoscimenti deboli (app 2.9.3 li manda da .28/.22) solo se hanno forma e posizione da veicolo nella mia corsia e li si rivede in un'altra analisi */
+      const LOW=EF?.22:.28,lowOk=(d,pt)=>{if(d.class==='person'||d.score<LOW)return false;const[bx,by,bw,bh]=d.bbox,vw=fw(),vh=fh(),yb=by+bh;if(yb<=(cal.vy+.05)*vh||bw<vw*.035||bh<=0)return false;const asp=bw/bh;if(asp<.75||asp>3.2)return false;const L=laneAt(yb);if(!L||!(L.half>1)||bw>L.half*2*1.1||Math.abs(bx+bw/2-L.pc)>L.half*.8)return false;d.lo=1;d.pt=pt;return true};
+      dFull=(r.full||[]).filter(d=>VEH[d.class]&&(d.score>=NT(d,0)||lowOk(d,n-(r.fullAge||0))));{const tn=Date.now();xDets=xDets.filter(x=>tn-x.t<1200).concat((r.full||[]).filter(d=>XCL[d.class]&&d.score>=NT(d,0)).concat((r.crop||[]).filter(d=>XCL[d.class]&&d.score>=NT(d,1))).map(d=>({class:d.class,score:d.score,bbox:d.bbox,t:tn-(r.fullLag!=null?Math.min(r.fullLag,r.cropLag!=null?r.cropLag:r.fullLag):0)})))}dFullT=n-(r.fullLag!=null?r.fullLag:r.fullAge);dCrop=(r.crop||[]).filter(d=>VEH[d.class]&&(d.score>=NT(d,1)||lowOk(d,n-(r.cropAge||0))));dCropT=n-(r.cropLag!=null?r.cropLag:r.cropAge)}else{model=null;nat={ok:false,err:r.err};busy=false;loadModel();return}}
     else if(passN%2){const tq=Date.now(),raw=await model.detect(detSrc(),12,detTh(car.adasHQ?.4:.45));dFull=raw.filter(d=>VEH[d.class]);dFullT=tq;xDets=xDets.filter(x=>Date.now()-x.t<1200).concat(raw.filter(d=>XCL[d.class]).map(d=>({class:d.class,score:d.score,bbox:d.bbox,t:tq})))}
     else{const cw=Math.round(vw0*.5),ch=Math.round(Math.min(vh0,cw*.75)),cx=Math.round(Math.max(0,Math.min(vw0-cw,cal.vx*vw0-cw/2))),cy=Math.round(Math.max(0,Math.min(vh0-ch,cal.vy*vh0-ch*.35)));
       if(CR.width!==cw||CR.height!==ch){CR.width=cw;CR.height=ch}CRX.drawImage(detSrc(),cx,cy,cw,ch,0,0,cw,ch);
       {const tq=Date.now(),raw=await model.detect(CR,12,detTh(car.adasHQ?.38:.42));xDets=xDets.filter(x=>Date.now()-x.t<1200).concat(raw.filter(d=>XCL[d.class]).map(d=>({class:d.class,score:d.score,bbox:[d.bbox[0]+cx,d.bbox[1]+cy,d.bbox[2],d.bbox[3]],t:tq})));dCrop=raw.filter(d=>VEH[d.class]).map(d=>({class:d.class,score:d.score,bbox:[d.bbox[0]+cx,d.bbox[1]+cy,d.bbox[2],d.bbox[3]]}))}dCropT=tq}
   }catch(e){}
   const iou=(A,B)=>{const ix=Math.max(0,Math.min(A[0]+A[2],B[0]+B[2])-Math.max(A[0],B[0])),iy=Math.max(0,Math.min(A[1]+A[3],B[1]+B[3])-Math.max(A[1],B[1])),i=ix*iy;return i/(A[2]*A[3]+B[2]*B[3]-i)};
-  const nowD=Date.now(),all=(nowD-dFullT<1000?dFull:[]).concat(nowD-dCropT<1000?dCrop:[]).sort((a,b)=>b.score-a.score);
+  const nowD=Date.now();let all=(nowD-dFullT<1000?dFull:[]).concat(nowD-dCropT<1000?dCrop:[]).sort((a,b)=>b.score-a.score);
   /* v4.13.4: età dell'analisi più fresca (dall'immagine letta dall'app, non dall'arrivo del risultato). Oltre 700 ms niente decisioni su colori/freno: il riquadro non sta più sull'auto e i pixel letti sarebbero di un altro punto */
   detAgeMs=Math.min(nowD-dFullT,nowD-dCropT);detStale=detAgeMs>(model==='app'?700:700+every);if(detStale!==detStaleP){detStaleP=detStale;rec(detStale?'ANALISI IN RITARDO':'analisi ok',Math.round(detAgeMs)+' ms')}
   if(nowD-recT>=1000){recT=nowD;const nn=nat&&nat.ok?nat:{};const dl=window.__dvrLag?__dvrLag():{};RECS.push({age:Math.round(detAgeMs),ms:nn.ms,lag:nn.lag,imgLag:dl.lag,eta:dl.eta,fps:dvrFps});if(RECS.length>600)RECS.shift();if(detStale)staleN++;recN++}
+  /* v4.22.6: un debole diventa veicolo solo se un'analisi diversa (altro istante) o il riquadro già mostrato lo conferma */
+  {const loC=all.filter(d=>d.lo);if(loC.length||lowSeen.length){all=all.filter(d=>!d.lo||lowSeen.some(p=>p.class===d.class&&Math.abs(p.pt-d.pt)>150&&iou(p.bbox,d.bbox)>.3)||prevDets.some(p=>p.class===d.class&&iou(p.bbox,d.bbox)>.3));lowSeen=loC.map(d=>({class:d.class,bbox:d.bbox,pt:d.pt,t:nowD})).concat(lowSeen.filter(p=>nowD-p.t<2500&&!loC.some(d=>Math.abs(p.pt-d.pt)<=150&&iou(p.bbox,d.bbox)>.8))).slice(0,16)}}
   dets=dedupeDets(all,iou);
   // riquadri più fermi: si fondono con quelli di prima dello stesso oggetto
   dets=dets.map(d=>{const p=prevDets.find(x=>x.class===d.class&&iou(x.bbox,d.bbox)>.3);return p?{class:d.class,score:d.score,bbox:d.bbox.map((v,i)=>p.bbox[i]*.55+v*.45)}:d});
@@ -2616,6 +2620,15 @@ function sgScan(now){
 function sgApply(v,now){if(demoOn)return;SGR.camLim=v;SGR.camAt=now;SGR.osmAtSet=SGR.osm;SGR.n++;limCand={v:undefined,n:0};setLimit(v);try{showSign(SGN.lim(v),3500,'lim')}catch(e){}}
 /* --- 2. semafori e stop (classi «traffic light» e «stop sign» del rilevatore): verde dopo il rosso, rosso davanti, stop in arrivo --- */
 var xDets=[],TL={st:null,since:0,cand:null,candN:0,redAt:0,seen:0},tlSaid={};window.__tl=()=>TL;
+/* v4.22.6: stop e «dare la precedenza» si distinguono dalla FORMA del rosso nel riquadro. Il modello conosce solo «stop sign» e scambia il triangolo rovesciato per uno stop.
+   Ottagono pieno: il rosso è largo uguale in alto e in basso (rapporto ~1). Triangolo rovesciato: il rosso in basso è molto più stretto (rapporto ~.3). Il rosso totale conferma (stop pieno, triangolo col centro bianco) */
+function signShape(b){try{const[x,y,w,h]=b;if(w<8||h<8)return null;const tw=32,th=32;SGB.width=tw;SGB.height=th;SGBX.drawImage(frame(),x,y,w,h,0,0,tw,th);
+  const d=SGBX.getImageData(0,0,tw,th).data,ext=new Array(th).fill(0);let R=0;
+  for(let j=0;j<th;j++){let a=-1,z=-1;for(let i=0;i<tw;i++){const k=(j*tw+i)*4,r=d[k],g=d[k+1],bl=d[k+2];if(r>80&&r>g*1.5+10&&r>bl*1.5+10){R++;if(a<0)a=i;z=i}}ext[j]=a<0?0:z-a+1}
+  let cc=0;for(const[ci,cj]of[[0,0],[tw-5,0],[0,th-5],[tw-5,th-5]])for(let j=cj;j<cj+5;j++)for(let i=ci;i<ci+5;i++){const k=(j*tw+i)*4;if(d[k]>80&&d[k]>d[k+1]*1.5+10&&d[k]>d[k+2]*1.5+10)cc++}/* ottagono: gli angoli del riquadro sono vuoti; un rettangolo rosso li riempie */
+  const band=(f0,f1)=>{let s=0,n=0;for(let j=Math.round(th*f0);j<Math.round(th*f1);j++)if(ext[j]>0){s+=ext[j];n++}return n?s/n:0},wT=band(.12,.35),wB=band(.65,.88),fr=R/(tw*th);
+  if(fr<.06||wT<tw*.35)return{k:null,fr};const ratio=wB/wT;
+  const k=ratio<.55&&fr<.4?'yield':ratio>=.72&&fr>=.22&&cc<=40?'stop':null;return{k,ratio:Math.round(ratio*100)/100,fr:Math.round(fr*100)/100,cc}}catch(e){return null}}
 function tlColor(b){try{const[x,y,w,h]=b;if(w<4||h<8)return null;const tw=Math.min(24,Math.round(w)),th=Math.min(48,Math.round(h));SGB.width=tw;SGB.height=th;SGBX.drawImage(frame(),x,y,w,h,0,0,tw,th);
   const d=SGBX.getImageData(0,0,tw,th).data;let R=0,G=0,A=0,Ry=0,Gy=0,DK=0,WH=0;for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],bl=d[i+2],py=((i>>2)/tw|0)/th,lu=(r*3+g*6+bl)/10;
     if(r>170&&g<130&&bl<130){R++;Ry+=py}else if(g>150&&r<110&&bl>30&&bl<g*1.05){G++;Gy+=py}else if(r>200&&g>140&&bl<120)A++;
@@ -2644,9 +2657,13 @@ function tlTick(now){xDets=xDets.filter(d=>now-d.t<1200);if(demoOn||!stream)retu
   else if(now-TL.seen>4000){TL.st=null;TL.cand=null;TL.candN=0}
   /* v4.14.7: lo stop veniva annunciato solo sopra 15 km/h, con punteggio ≥.55 (di notte il rilevatore dà punteggi più bassi) e larghezza ≥26 px: da fermo o piano, o di notte, non diceva nulla. Ora da 5 km/h, soglia più bassa di notte, 2 rilevazioni; ogni stop visto va nel registro del rapporto (punteggio e larghezza) */
   const sOk=d=>d.class==='stop sign'&&d.bbox[2]>=22&&Math.abs(d.bbox[0]+d.bbox[2]/2-vw*.6)<vw*.4,sTh=laneMem.night?.4:.5,sAll=xDets.filter(sOk);
-  if(sAll.length&&now-(tlSaid.sr||0)>2000){tlSaid.sr=now;const b=sAll.reduce((p,q)=>q.score>p.score?q:p);rec('stop visto',{sc:b.score,w:Math.round(b.bbox[2]),v:Math.round(speed),n:sAll.length})}
-  const st=sAll.filter(d=>d.score>=sTh);
-  if(st.length>=2&&speed>5&&now-(tlSaid.s||0)>20000){tlSaid.s=now;warn('Stop in arrivo')}}
+  for(const d of sAll){if(!d.sh){d.sh=signShape(d.bbox)||{k:null}}}/* v4.22.6: la forma decide */
+  const yAll=sAll.filter(d=>d.sh.k==='yield');
+  if(sAll.length&&now-(tlSaid.sr||0)>2000){tlSaid.sr=now;const b=sAll.reduce((p,q)=>q.score>p.score?q:p);rec('stop visto',{sc:b.score,w:Math.round(b.bbox[2]),v:Math.round(speed),n:sAll.length,forma:b.sh.k||'?',rapp:b.sh.ratio,rosso:b.sh.fr})}
+  /* forma incerta: uno stop solo se il punteggio è alto; un triangolo (precedenza) non è mai uno stop */
+  const st=sAll.filter(d=>d.sh.k==='stop'?d.score>=sTh:d.sh.k==null&&d.score>=Math.max(.6,sTh));
+  if(st.length>=2&&speed>5&&now-(tlSaid.s||0)>20000){tlSaid.s=now;warn('Stop in arrivo')}
+  else if(yAll.filter(d=>d.score>=sTh-.05).length>=2&&speed>5&&now-(tlSaid.y||0)>20000){tlSaid.y=now;warn('Dai la precedenza')}}
 /* --- 3. rilevatore di notte: l'immagine che va al riconoscimento è schiarita (luminosità/contrasto): di notte l'IR e le luci posteriori lasciano le auto quasi nere --- */
 const NIGHTB=document.createElement('canvas'),NIGHTX=NIGHTB.getContext('2d');var nightOK='filter' in NIGHTX;
 function detSrc(){const s=frame();if(!nightOK||!laneMem.night)return s;const w=fw(),h=fh();if(NIGHTB.width!==w||NIGHTB.height!==h){NIGHTB.width=w;NIGHTB.height=h}
@@ -3954,6 +3971,7 @@ const SGN=(()=>{
     green:{svg:circ('<rect x="42" y="22" width="36" height="76" rx="10" fill="#222"/><circle cx="60" cy="42" r="7" fill="#444"/><circle cx="60" cy="60" r="7" fill="#444"/><circle cx="60" cy="80" r="9" fill="#2ee66b"/>','#fff','#1f9d55'),w:'VERDE'},
     redl:{svg:circ('<rect x="42" y="22" width="36" height="76" rx="10" fill="#222"/><circle cx="60" cy="42" r="9" fill="#ff3b30"/><circle cx="60" cy="60" r="7" fill="#444"/><circle cx="60" cy="80" r="7" fill="#444"/>','#fff','#c1121f'),w:'SEMAFORO',hot:1},
     stop:{svg:'<svg viewBox="0 0 120 120"><path d="M38 8 H82 L112 38 V82 L82 112 H38 L8 82 V38 Z" fill="#c1121f" stroke="#fff" stroke-width="5"/><text x="60" y="70" text-anchor="middle" font-size="29" font-weight="800" fill="#fff" font-family="Inter,Arial,sans-serif">STOP</text></svg>',w:'STOP',hot:1},
+    yield:{svg:'<svg viewBox="0 0 120 120"><path d="M60 108 L8 20 H112 Z" fill="#fff" stroke="#c1121f" stroke-width="12" stroke-linejoin="round"/></svg>',w:'PRECEDENZA',hot:1},
     tired:{svg:tri('<path d="M40 56 H78 V78 Q78 94 60 94 Q40 94 40 78 Z M78 62 H86 Q92 62 92 70 Q92 78 80 78" fill="none" stroke="#111" stroke-width="6"/><path d="M50 48 Q54 42 50 36 M64 48 Q68 42 64 36" stroke="#111" stroke-width="4" fill="none"/>','#e68a00'),w:'PAUSA'},
     ice:{svg:tri('<g stroke="#111" stroke-width="6" stroke-linecap="round"><path d="M60 44 V96 M38 57 L82 83 M38 83 L82 57"/><path d="M52 48 L60 56 L68 48 M52 92 L60 84 L68 92" fill="none" stroke-width="4"/></g>'),w:'GHIACCIO',hot:1},
     wrain:{svg:tri('<path d="M34 66 Q30 50 46 48 Q50 34 64 38 Q80 34 84 50 Q94 52 90 66 Z" fill="#111"/><g stroke="#1f6fd1" stroke-width="6" stroke-linecap="round"><path d="M42 76 L37 90 M56 76 L51 94 M70 76 L65 90 M84 76 L80 88"/></g>'),w:'PIOGGIA FORTE',hot:1},
@@ -3964,7 +3982,7 @@ const SGN=(()=>{
   }})();
 let signT=0,signKind='';
 function signFor(kind,t){if(kind==='cam')return SGN.cam;if(kind==='ztl')return SGN.ztl;if(kind!=='adas')return null;
-  if(/Semaforo verde/i.test(t))return SGN.green;if(/Semaforo rosso/i.test(t))return SGN.redl;if(/Stop in arrivo/i.test(t))return SGN.stop;if(/Stanchezza/i.test(t))return SGN.tired;
+  if(/Semaforo verde/i.test(t))return SGN.green;if(/Semaforo rosso/i.test(t))return SGN.redl;if(/Stop in arrivo/i.test(t))return SGN.stop;if(/precedenza/i.test(t))return SGN.yield;if(/Stanchezza/i.test(t))return SGN.tired;
   if(/Freno a mano/i.test(t))return SGN.hb;if(/Porta aperta/i.test(t))return SGN.door;if(/entra in corsia/i.test(t))return SGN.coll;if(/uscendo|corsia/i.test(t))return SGN.lane;if(/Pedone/i.test(t))return SGN.ped;if(/ripartit/i.test(t))return SGN.go;if(/vicino|frena|distanza/i.test(t))return SGN.coll;return SGN.gen}
 function showSign(sg,ms,kind){const el=$('sign');if(!el)return;if(signKind==='cool'&&kind!=='cool'&&!el.hidden&&Date.now()<signT)return;if(el._k!==sg.w){el._k=sg.w;el.querySelector('.sg').innerHTML=sg.svg;el.querySelector('b').textContent=sg.w}el.classList.toggle('hot',!!sg.hot);el.hidden=false;signKind=kind||'';signT=Date.now()+(ms||3000);if(sg.hot&&kind!=='lim'&&typeof sideOpen==='function'&&sideOpen())closeTabs()}
 window.__sign=()=>{const el=$('sign');return el&&!el.hidden?el.querySelector('b').textContent:''};

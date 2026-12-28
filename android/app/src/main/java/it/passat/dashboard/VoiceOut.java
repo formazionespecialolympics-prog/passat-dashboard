@@ -21,6 +21,7 @@ class VoiceOut {
         if (tts != null) return;
         state = "avvio";
         wanted = ctx.getSharedPreferences("app", 0).getString("voice", "");
+        pitch = ctx.getSharedPreferences("app", 0).getFloat("vpitch", pitch); rate = ctx.getSharedPreferences("app", 0).getFloat("vrate", rate);
         tts = new TextToSpeech(ctx.getApplicationContext(), new TextToSpeech.OnInitListener() { public void onInit(int st) {
             if (st != TextToSpeech.SUCCESS) { state = "nessun motore di sintesi vocale"; return; }
             try {
@@ -73,6 +74,12 @@ class VoiceOut {
         init(ctx); JSONArray a = new JSONArray();
         try { if (tts != null && tts.getVoices() != null) for (Voice v : tts.getVoices()) if (score(v) >= 0) a.put(v.getName()); } catch (Exception e) { }
         return a.toString();
+    }
+    /** app 27: tono della voce (più bassa e lenta = più calda); la pagina lo chiede in base alla scelta in Impostazioni */
+    static void setTone(Context ctx, float p, float r) {
+        pitch = Math.max(0.6f, Math.min(1.2f, p)); rate = Math.max(0.6f, Math.min(1.2f, r));
+        ctx.getSharedPreferences("app", 0).edit().putFloat("vpitch", pitch).putFloat("vrate", rate).apply();
+        try { if (tts != null) { tts.setPitch(pitch); tts.setSpeechRate(rate); } } catch (Exception e) { }
     }
     static void setVoice(Context ctx, String name) { ctx.getSharedPreferences("app", 0).edit().putString("voice", name).apply(); wanted = name; if (tts != null) pick(name); }
     static String stateJson() {

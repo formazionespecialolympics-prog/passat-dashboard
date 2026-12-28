@@ -167,7 +167,14 @@ public class MainActivity extends Activity {
                 else { pendingGeo = cb; pendingGeoOrigin = origin; }
             }
         });
-        if (b != null) web.restoreState(b); else web.loadUrl(URL);
+        if (b != null) { web.restoreState(b); offlineShown = b.getBoolean("offlineShown", false); } else web.loadUrl(URL);
+        // v2.9.4: appena Android dice che c'è una rete si prova subito (senza aspettare i 10 s)
+        try {
+            android.net.ConnectivityManager cmx = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            if (Build.VERSION.SDK_INT >= 24) cmx.registerDefaultNetworkCallback(new android.net.ConnectivityManager.NetworkCallback() {
+                @Override public void onAvailable(android.net.Network n) { try { backOnline(); } catch (Throwable t) { } }
+            });
+        } catch (Throwable t) { }
         initApkReceiver();
         // v15: se la copia salvata nell'app è stata aperta per un problema di rete passato, appena c'è internet si torna alla pagina online (controllo ogni 10 s)
         final android.os.Handler rh = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -350,11 +357,12 @@ public class MainActivity extends Activity {
         try { java.io.InputStream in = getAssets().open("www/index.html"); pageHtml = new String(DvrCam.readAll(in, 8 << 20), "UTF-8"); in.close(); } catch (Exception e) { pageHtml = null; }
         return pageHtml;
     }
-    boolean offlineShown = false;
+    volatile boolean offlineShown = false;
     volatile boolean probing = false;
     /** v16: dalla copia salvata si torna alla pagina online solo se il sito risponde davvero (wifi o hotspot senza dati non bastano: prima la pagina si ricaricava ogni 10 s) */
     void backOnline() {
-        if (!offlineShown || probing || !online()) return;
+        // v2.9.4 (app 26): niente più controllo online() qui, su alcuni stereo/hotspot dice «non connesso» anche con la rete; basta la prova vera sul sito
+        if (!offlineShown || probing) return;
         probing = true;
         new Thread(new Runnable() { public void run() {
             boolean ok = false;
@@ -380,6 +388,8 @@ public class MainActivity extends Activity {
         if (!(p.equals("/passat-dashboard/") || p.equals("/passat-dashboard") || p.equals("/passat-dashboard/index.html"))) return null;
         if (online()) return null;
         String h = assetPage(); if (h == null) return null;
+        // v2.9.4: prima la copia veniva servita da qui senza segnarlo, quindi offlineShown restava falso e non si tornava mai online
+        if (req.isForMainFrame()) offlineShown = true;
         try { return new android.webkit.WebResourceResponse("text/html", "utf-8", new java.io.ByteArrayInputStream(h.getBytes("UTF-8"))); } catch (Exception e) { return null; }
     }
     void web_post(Runnable r, long ms) { new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(r, ms); }
@@ -468,6 +478,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String voiceState() { VoiceOut.init(MainActivity.this); return VoiceOut.stateJson(); }
         @JavascriptInterface public String voices() { return VoiceOut.voices(MainActivity.this); }
         @JavascriptInterface public void setVoice(String n) { VoiceOut.setVoice(MainActivity.this, n); }
+        @JavascriptInterface public void setTone(float p, float r) { VoiceOut.setTone(MainActivity.this, p, r); }
         @JavascriptInterface public String detPoll(float vx, float vy) { return det.poll(vx, vy); }
         @JavascriptInterface public void setDetEngine(String e) { det.setEngine(e); }
         @JavascriptInterface public boolean autoStart() { return AutoStart.on(MainActivity.this); }
@@ -594,7 +605,7 @@ public class MainActivity extends Activity {
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) { try { mcu.key(e); } catch (Exception x) { } return super.dispatchKeyEvent(e); }
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) hideBars(); }
     @Override protected void onStart() { super.onStart(); backOnline(); }
-    @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
+    @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); o.putBoolean("offlineShown", offlineShown); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i != null && "android.hardware.usb.action.USB_DEVICE_ATTACHED".equals(i.getAction())) usbAttached = true; }
     volatile boolean resumed = false; volatile long screenOffAt = 0; static volatile boolean fg = false, askingNow = false;
     int permTries = 0;

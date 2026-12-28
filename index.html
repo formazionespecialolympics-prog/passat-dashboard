@@ -197,11 +197,11 @@ dialog .act{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}dialog .act butt
 body{display:grid;grid-template-rows:48px minmax(0,1fr) 66px;gap:10px;padding:10px;height:100%;background:radial-gradient(90% 70% at 30% 55%,#0e1d2c 0,transparent 65%),radial-gradient(70% 60% at 85% 20%,#101a26 0,transparent 70%),linear-gradient(180deg,#06080c,#03050a)}
 main{padding:0;gap:10px;min-height:0;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr)}
 section{background:var(--card);border:1px solid var(--edge);border-radius:20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 12px 30px rgba(0,0,0,.5)}
-#bar{display:grid;grid-template-columns:minmax(0,.8fr) auto minmax(0,1.2fr);align-items:center;gap:12px;padding:0 6px}
+#bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:0 6px}
 #bar .brand{display:flex;align-items:baseline;gap:12px;white-space:nowrap}
 #bar .brand>b{font:700 22px "Inter Tight",sans-serif;letter-spacing:-.01em}
 #bar .brand span{color:var(--dim);font-size:15px}#bar .brand span b{color:var(--ink);font-weight:600}
-#bar .clock{display:flex;align-items:baseline;gap:12px;white-space:nowrap}
+#bar .clock{justify-self:center;display:flex;align-items:baseline;gap:12px;white-space:nowrap}
 #time{font-size:34px;line-height:1;letter-spacing:-.02em}
 #date{color:var(--dim);font-size:15px;margin:0}
 #bar .right{display:flex;align-items:center;justify-content:flex-end;gap:8px;white-space:nowrap}

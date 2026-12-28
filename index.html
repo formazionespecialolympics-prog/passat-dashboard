@@ -1427,6 +1427,7 @@ body.tes.dk #obd{background:#181b1f!important}
     <label class="chk"><input id="sVoice" type="checkbox"> Voce (saluto, avvisi importanti, voto del viaggio)</label>
     <div class="two" id="voiceBox" hidden><label>Voce<select id="sVoiceN"></select></label><div class="act" style="align-self:end"><button type="button" id="sVoiceT">Prova voce</button></div></div>
     <div id="ttsHelpSet" class="ttsHelp" hidden></div>
+    <label class="chk"><input id="sTl" type="checkbox"> Avvisi semaforo rosso/verde (solo di giorno)</label>
     <label class="chk"><input id="sHud" type="checkbox"> Vista head-up da sola di notte (in marcia)</label>
     <label class="chk"><input id="sLite" type="checkbox"> Modalità leggera (senza bagliori, se lo stereo rallenta)</label>
     <label>ADAS: riconoscimento di auto, camion, moto, pedoni, semafori<select id="sDet"><option value="ssd">Attuale (SSD MobileNet)</option><option value="eff">Nuovo: EfficientDet-Lite0</option></select></label>
@@ -1587,7 +1588,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.22.2';
+var PAGE_VER='4.22.3';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -1868,9 +1869,9 @@ $('sEng').innerHTML=ENGINES.map(([n,t,c])=>`<option value="${n}">${n} ${t} · ci
 $('sEng').addEventListener('change',()=>{const e=ENGINES.find(x=>x[0]===$('sEng').value);if(e){$('sCons').value=nIt(e[2]);const d=e[3]||[+(e[2]*1.35).toFixed(1),+(e[2]*.8).toFixed(1),e[2]];$('sDU').value=nIt(d[0]);$('sDE').value=nIt(d[1]);$('sDM').value=nIt(d[2])}});
 function openD(d){try{d.showModal()}catch(err){d.setAttribute('open','')}}
 document.querySelectorAll('dialog .close').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
-$('openSet').addEventListener('click',()=>{autoUI();$('sEng').value=car.eng;$('sCons').value=nIt(car.cons);$('sTank').value=car.tank;$('sPrice').value=String(car.price).replace('.',',');$('sLite').checked=!!car.lite;$('sSnd').checked=car.sound!==false;$('sVol').value=car.vol==null?.6:car.vol;$('sCol').value=car.col||'';$('sNight').value=car.night||'auto';$('sName').value=car.name||'';$('sVoice').checked=car.voice!==false;$('sGreet').checked=car.greet!==false;$('sHud').checked=!!car.hudNight;$('sDet').value=car.detEngine==='eff'?'eff':'ssd';detUI();voiceUI();{const d=declOf();$('sDU').value=nIt(d[0]);$('sDE').value=nIt(d[1]);$('sDM').value=nIt(d[2])}openD(setDlg)});
+$('openSet').addEventListener('click',()=>{autoUI();$('sEng').value=car.eng;$('sCons').value=nIt(car.cons);$('sTank').value=car.tank;$('sPrice').value=String(car.price).replace('.',',');$('sLite').checked=!!car.lite;$('sSnd').checked=car.sound!==false;$('sVol').value=car.vol==null?.6:car.vol;$('sCol').value=car.col||'';$('sNight').value=car.night||'auto';$('sName').value=car.name||'';$('sVoice').checked=car.voice!==false;$('sGreet').checked=car.greet!==false;$('sHud').checked=!!car.hudNight;$('sTl').checked=car.tlwarn!==false;$('sDet').value=car.detEngine==='eff'?'eff':'ssd';detUI();voiceUI();{const d=declOf();$('sDU').value=nIt(d[0]);$('sDE').value=nIt(d[1]);$('sDM').value=nIt(d[2])}openD(setDlg)});
 $('setForm').addEventListener('submit',e=>{e.preventDefault();
-  car=Object.assign(car,{name:$('sName').value.trim().slice(0,24),voice:$('sVoice').checked,greet:$('sGreet').checked,hudNight:$('sHud').checked},{eng:$('sEng').value,cons:num($('sCons').value)>0?num($('sCons').value):car.cons,tank:num($('sTank').value)>=5?Math.round(num($('sTank').value)):car.tank,price:num($('sPrice').value)>0?num($('sPrice').value):car.price,lite:$('sLite').checked,detEngine:$('sDet').value==='eff'?'eff':'ssd',sound:$('sSnd').checked,vol:+$('sVol').value,odo:car.odo,col:$('sCol').value,night:$('sNight').value});{const e=ENGINES.find(x=>x[0]===car.eng),d0=e&&e[3];[['dU','sDU',0],['dE','sDE',1],['dM','sDM',2]].forEach(([k,id,i])=>{const x=num($(id).value);if(x>1&&x<30&&!(d0&&Math.abs(d0[i]-x)<.05))car[k]=x})}applyLook();document.body.classList.toggle('lite',!!(car.lite||perfLite));
+  car=Object.assign(car,{name:$('sName').value.trim().slice(0,24),voice:$('sVoice').checked,greet:$('sGreet').checked,hudNight:$('sHud').checked,tlwarn:$('sTl').checked},{eng:$('sEng').value,cons:num($('sCons').value)>0?num($('sCons').value):car.cons,tank:num($('sTank').value)>=5?Math.round(num($('sTank').value)):car.tank,price:num($('sPrice').value)>0?num($('sPrice').value):car.price,lite:$('sLite').checked,detEngine:$('sDet').value==='eff'?'eff':'ssd',sound:$('sSnd').checked,vol:+$('sVol').value,odo:car.odo,col:$('sCol').value,night:$('sNight').value});{const e=ENGINES.find(x=>x[0]===car.eng),d0=e&&e[3];[['dU','sDU',0],['dE','sDE',1],['dM','sDM',2]].forEach(([k,id,i])=>{const x=num($(id).value);if(x>1&&x<30&&!(d0&&Math.abs(d0[i]-x)<.05))car[k]=x})}applyLook();document.body.classList.toggle('lite',!!(car.lite||perfLite));
   if(fuel.level!=null&&fuel.level>car.tank){fuel.level=car.tank;store('passat-fuel',fuel)}
   store('passat-car',car);try{if(window.PassatApp&&PassatApp.setAutoStart)PassatApp.setAutoStart($('sAuto').checked)}catch(e){}setDlg.close();showCar()});
 /* app 12: avvio automatico all'accensione dello stereo */
@@ -2629,7 +2630,8 @@ function tlColor(b){try{const[x,y,w,h]=b;if(w<4||h<8)return null;const tw=Math.m
   if(h>=w*1.6){if(R&&Ry/R>.5)R=0;if(G&&Gy/G<.45)G=0}
   const mx=Math.max(R,G,A);if(mx<3)return null;return mx===R&&R>=G*1.4&&R>=A*1.4?'r':mx===G&&G>=R*1.4&&G>=A*1.4?'g':mx===A?'a':null}catch(e){return null}}
 /* v4.17.4: avvisi semaforo (rosso/verde) SPENTI finché non sono affidabili (rossi falsi di notte). La rilevazione resta attiva e va nel registro («luce vista»); per riaccenderli: localStorage passat-tlwarn = true */
-const TLWARN=load('passat-tlwarn',false)===true;window.__tlwarn=()=>TLWARN;
+/* v4.22.2: riaccesi, ma solo di giorno (i rossi falsi erano di notte); interruttore in Impostazioni */
+const TLW=()=>car.tlwarn!==false&&!laneMem.night;window.__tlwarn=TLW;
 function tlTick(now){xDets=xDets.filter(d=>now-d.t<1200);if(demoOn||!stream)return;const vw=fw(),vh=fh();
   const vehs=dFull.concat(dCrop);/* i fanali delle auto non sono semafori: serve sopra l'orizzonte, non dentro un veicolo, non largo e basso */
   const tl=xDets.filter(d=>{if(d.class!=='traffic light'||d.score<(laneMem.night?.3:.4)||now-d.t>500)return false;const[x,y,w,h]=d.bbox;if(w<7||h<w*.8)return false;const cx=x+w/2,cy=y+h/2;if(cy>(cal.vy+.02)*vh||y+h>(cal.vy+.06)*vh)return false;if(Math.abs(cx-vw/2)>vw*(speed<30?.36:.3))return false;/* v4.14.7: da fermo/piano il semaforo può stare più a lato (incrocio) */
@@ -2639,10 +2641,10 @@ function tlTick(now){xDets=xDets.filter(d=>now-d.t<1200);if(demoOn||!stream)retu
       if(TL.candN>=3&&c!==TL.st){const was=TL.st,wasT=TL.since;TL.st=c;TL.since=now;rec('semaforo '+c,{w:Math.round(tl.bbox[2]),sc:tl.score,eta:Math.round(now-tl.t)});if(c==='r')TL.redAt=now;if(was==='r'){TL.redEnd=now;TL.redLen=now-wasT}
         }
       /* v4.13.1: verde da fermo (anche se il rosso non l'ho visto): «puoi partire» se non ho un'auto ferma davanti */
-      if(TL.st==='g'&&now-TL.since>=800&&speed<8&&now-(tlSaid.g||0)>15000&&!dets.some(d=>d.class!=='person'&&d.role==='path'&&(distOf(d)||99)<14)){tlSaid.g=now;if(TLWARN)warn('Semaforo verde: puoi partire')}
-      if(TL.st==='r'&&speed>25&&tl.bbox[2]>=22&&now-(tlSaid.r||0)>15000){tlSaid.r=now;if(TLWARN)warn('Semaforo rosso davanti')}
+      if(TL.st==='g'&&now-TL.since>=800&&speed<8&&now-(tlSaid.g||0)>15000&&!dets.some(d=>d.class!=='person'&&d.role==='path'&&(distOf(d)||99)<14)){tlSaid.g=now;if(TLW())warn('Semaforo verde: puoi partire')}
+      if(TL.st==='r'&&speed>25&&tl.bbox[2]>=22&&now-(tlSaid.r||0)>15000){tlSaid.r=now;if(TLW())warn('Semaforo rosso davanti')}
       /* v4.14.7: fermo o piano davanti al rosso: lo si segnala una volta per rosso (prima solo sopra 25 km/h) */
-      else if(TL.st==='r'&&speed<=25&&now-TL.since>=2500&&tl.bbox[2]>=14&&tl.score>=(laneMem.night?.45:.5)&&(tlSaid.rs||0)<TL.since&&now-(tlSaid.r||0)>8000){tlSaid.rs=now;tlSaid.r=now;if(TLWARN)warn('Semaforo rosso davanti')}}}
+      else if(TL.st==='r'&&speed<=25&&now-TL.since>=2500&&tl.bbox[2]>=14&&tl.score>=(laneMem.night?.45:.5)&&(tlSaid.rs||0)<TL.since&&now-(tlSaid.r||0)>8000){tlSaid.rs=now;tlSaid.r=now;if(TLW())warn('Semaforo rosso davanti')}}}
   else if(now-TL.seen>4000){TL.st=null;TL.cand=null;TL.candN=0}
   /* v4.14.7: lo stop veniva annunciato solo sopra 15 km/h, con punteggio ≥.55 (di notte il rilevatore dà punteggi più bassi) e larghezza ≥26 px: da fermo o piano, o di notte, non diceva nulla. Ora da 5 km/h, soglia più bassa di notte, 2 rilevazioni; ogni stop visto va nel registro del rapporto (punteggio e larghezza) */
   const sOk=d=>d.class==='stop sign'&&d.bbox[2]>=22&&Math.abs(d.bbox[0]+d.bbox[2]/2-vw*.6)<vw*.4,sTh=laneMem.night?.4:.5,sAll=xDets.filter(sOk);

@@ -809,7 +809,13 @@ body.v4 #obd .odc b{font-size:28px}
 body.v4 #obd .odc span{font-size:19px;line-height:1.3}
 body.v4 #obd .odc em{font-size:14px;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(255,176,32,.16);color:#ffc54a}
 body.v4 #obd .odc.pend em{background:rgba(79,178,255,.16);color:#9fd3ff}
-body.v4 #obd #odRead,body.v4 #obd #odClear{min-height:58px;font-size:17px}
+#odProbeBox{position:fixed;inset:0;z-index:99999;background:#000;color:#e8f3ff;padding:10px 14px;display:flex;flex-direction:column}
+#odProbeBox[hidden]{display:none}
+#odProbeBox .odpTop{display:flex;gap:14px;align-items:center;font-size:18px}
+#odProbeBox .odpTop span{flex:1;color:#8fd3ff}
+#odProbeBox .odpTop button{min-height:48px;padding:0 22px;font-size:17px}
+#odpOut{flex:1;margin:8px 0 0;overflow:hidden;font:16px/1.3 monospace;white-space:pre-wrap;word-break:break-all;column-count:2;column-gap:18px}
+body.v4 #obd #odRead,body.v4 #obd #odClear,body.v4 #obd #odDpf{min-height:58px;font-size:17px}
 body.v4 #obd .obcard.obbig b{font-size:88px}body.v4 #ob-cons .obrow{margin-top:8px}
 body.v4.warmOn:not(.tabOpen) #sring{max-width:228px}
 body.v4.warmOn:not(.tabOpen) #sring #dspd{font-size:84px}
@@ -1513,9 +1519,10 @@ body.tes.dk #obd{background:#181b1f!important}
     <div class="obrow"><button type="button" id="ocReset">Azzera viaggio OBD</button><p id="ocNote" class="obnote">Calcolato dalla centralina mentre guidi. Prezzo del gasolio dalle Impostazioni auto.</p></div>
   </div>
   <div class="obp" id="ob-diag">
-    <div class="obrow"><div id="odMil" class="obmil">Spia motore: —</div><button type="button" id="odRead">Leggi errori</button><button type="button" id="odClear">Cancella errori</button></div>
+    <div class="obrow"><div id="odMil" class="obmil">Spia motore: —</div><button type="button" id="odRead">Leggi errori</button><button type="button" id="odClear">Cancella errori</button><button type="button" id="odDpf">Prova DPF</button></div>
     <div id="odList"><p class="obnote">Tocca "Leggi errori" con il quadro acceso.</p></div>
   </div>
+  <div id="odProbeBox" hidden><div class="odpTop"><b>Prova DPF · motore acceso, auto ferma</b><span id="odpMsg"></span><button type="button" id="odpX">Chiudi</button></div><pre id="odpOut"></pre></div>
   <div id="obPick" hidden><div class="obpk"><b>Scegli l'adattatore OBD</b><p class="obnote" id="obPkTxt">Prima associa l'ELM327 nelle impostazioni Bluetooth dello stereo (PIN 1234 oppure 0000), poi sceglilo qui.</p><div id="obPkList"></div><div class="obrow"><button type="button" id="obBt">Impostazioni Bluetooth</button><button type="button" id="obPkX">Annulla</button></div></div></div>
 </div>
 <div id="adas" aria-label="Camera ADAS">
@@ -1580,7 +1587,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.21.4';
+var PAGE_VER='4.22.0';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -3939,7 +3946,9 @@ function warmDraw(on,v){const el=$('warm'),now=Date.now();const cold=on&&v.cool!
 $('eco').addEventListener('click',()=>{car.ecoTurbo=!car.ecoTurbo;store('passat-car',car);turboDraw(obdFresh(),obdV)});
 try{turboDraw(false,{})}catch(e){}
 window.__obdFake=st=>{obdSt=st;obdV=obdDecode(st);obdRender();return obdV};
-function obdPoll(){if(!hasObd())return;try{obdSt=JSON.parse(PassatApp.obdState())}catch(e){return}
+function dpfMsg(t){$('odProbeBox').hidden=false;$('odpMsg').textContent='';$('odpOut').textContent=t}
+function probeDraw(){const bx=$('odProbeBox');if(!bx||bx.hidden||!obdSt)return;$('odpMsg').textContent=obdSt.probeBusy?(obdSt.probeMsg||'…'):'finito — fai una foto allo schermo';$('odpOut').textContent=(obdSt.probe||[]).join('\n')}
+function obdPoll(){if(!hasObd())return;try{obdSt=JSON.parse(PassatApp.obdState())}catch(e){return}probeDraw();
   obdV=obdDecode(obdSt);const now=Date.now(),dt=obdLastT?(now-obdLastT)/1000:0;obdLastT=now;
   if(obdFresh()&&dt>0&&dt<5){const sp=obdV.kmh!=null?obdV.kmh:speed;if(obdV.lph!=null){obdTrip.l+=obdV.lph*dt/3600;if(obdV.lphRaw!=null){obdCal.l+=obdV.lphRaw*dt/3600;obdCal.km+=(obdV.kmh!=null?obdV.kmh:speed)*dt/3600}if(sp<3&&obdV.rpm>0)obdIdle=obdIdle==null?obdV.lph:obdIdle*.9+obdV.lph*.1}obdTrip.km+=sp*dt/3600;if(now-(obdTrip.t||0)>15000){obdTrip.t=now;store('passat-obd-trip',obdTrip);store('passat-obd-cal',obdCal)}
     loadTrack(obdV);
@@ -3962,6 +3971,10 @@ $('obPkList').addEventListener('click',e=>{const b=e.target.closest('button');if
 $('obPkX').addEventListener('click',()=>{$('obPick').hidden=true});
 $('obRetry').addEventListener('click',()=>{try{if(PassatApp.obdRetry)PassatApp.obdRetry();else{const a=load('passat-obd-addr',null);if(a)PassatApp.obdConnect(a)}}catch(e){}setTimeout(obdPoll,300)});
 $('obBt').addEventListener('click',()=>{try{PassatApp.openBtSettings()}catch(e){}});
+$('odDpf').addEventListener('click',()=>{if(!hasObd()||!PassatApp.obdProbe){dpfMsg('La prova DPF funziona solo nell\'app dello stereo aggiornata (app 22).');return}
+  if(!obdSt||obdSt.state!=='connesso'){dpfMsg('Prima collega l\'adattatore (stato: connesso) e accendi il motore.');return}
+  $('odProbeBox').hidden=false;$('odpOut').textContent='';PassatApp.obdProbe();setTimeout(obdPoll,300)});
+$('odpX').addEventListener('click',()=>{$('odProbeBox').hidden=true});
 $('odRead').addEventListener('click',()=>{try{PassatApp.obdReadDtc();setTimeout(obdPoll,200)}catch(e){}});
 $('odClear').addEventListener('click',()=>{if(!confirmClear){confirmClear=true;$('odClear').textContent='Tocca ancora per confermare';setTimeout(()=>{confirmClear=false;$('odClear').textContent='Cancella errori'},4000);return}
   confirmClear=false;$('odClear').textContent='Cancella errori';try{PassatApp.obdClearDtc();setTimeout(obdPoll,200)}catch(e){}});

@@ -378,8 +378,12 @@ public class Obd {
         int[] setup = null; for (int[] f : frames(r)) if (f.length >= 7 && f[1] == 0xD0) setup = f;
         if (setup == null) {
             P("TP2.0: il motore NON risponde al canale: " + r.replace("\n", " | "));
-            P("→ l'adattatore o l'auto non supportano questa lettura.");
-            return;
+            // seconda prova: ascolto senza filtro e attesa lunga (1 s)
+            q("ATAR", 1500); q("ATSTFA", 1500);
+            String r2 = raw("01C00010000301", 3000); P("TP2.0 senza filtro, attesa lunga → " + cut(r2));
+            for (int[] f : frames(r2)) if (f.length >= 7 && f[1] == 0xD0) setup = f;
+            if (setup == null) { isoProbe(); return; }
+            q("ATCRA201", 1500);
         }
         int rxId = setup[2] | ((setup[3] & 0x0F) << 8), txId = setup[4] | ((setup[5] & 0x0F) << 8);
         P("TP2.0 canale aperto: invio su " + hx3(rxId) + ", risposte su " + hx3(txId));
@@ -404,6 +408,21 @@ public class Obd {
         }
         P("FINE: " + found + " blocchi letti");
         try { raw("A8", 500); } catch (Exception e) { }
+        probeMsg = "finito";
+    }
+
+
+    static String cut(String r) { String t = r.replace("\n", " | "); return t.length() > 110 ? t.substring(0, 110) + "…" : t; }
+
+    /** Se il canale VW non si apre: richieste "normali" alla centralina (nome, versione, sessione KWP/UDS). */
+    void isoProbe() throws Exception {
+        probeMsg = "provo le richieste normali…";
+        P("— altra strada: richieste normali (ISO-TP) —");
+        for (String c : new String[]{"ATCAF1", "ATAT1", "ATST40", "ATSH7DF", "ATAR"}) q(c, 1500);
+        for (String c : new String[]{"0902", "0904", "090A"}) P(c + " → " + cut(raw(c, 4000)));
+        q("ATSH7E0", 1500); q("ATCRA7E8", 1500);
+        for (String c : new String[]{"1003", "1089", "1A9B", "1A87", "22F190", "22F187", "22F18C", "2101", "2102", "2103"}) { probeMsg = "provo " + c; P(c + " → " + cut(raw(c, 2500))); }
+        P("FINE prova alternativa");
         probeMsg = "finito";
     }
 

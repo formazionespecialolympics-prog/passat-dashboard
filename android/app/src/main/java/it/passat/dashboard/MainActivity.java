@@ -478,6 +478,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String voiceState() { VoiceOut.init(MainActivity.this); return VoiceOut.stateJson(); }
         @JavascriptInterface public String voices() { return VoiceOut.voices(MainActivity.this); }
         @JavascriptInterface public void setVoice(String n) { VoiceOut.setVoice(MainActivity.this, n); }
+        @JavascriptInterface public void setTone(float p, float r) { VoiceOut.setTone(MainActivity.this, p, r); }
         @JavascriptInterface public String detPoll(float vx, float vy) { return det.poll(vx, vy); }
         @JavascriptInterface public void setDetEngine(String e) { det.setEngine(e); }
         @JavascriptInterface public boolean autoStart() { return AutoStart.on(MainActivity.this); }

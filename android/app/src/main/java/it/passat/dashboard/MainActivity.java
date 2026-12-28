@@ -425,7 +425,7 @@ public class MainActivity extends Activity {
             if (!ok[0]) { Intent q = new Intent(Intent.ACTION_MAIN); q.setPackage(pkg); ok[0] = !getPackageManager().queryIntentActivities(q, 0).isEmpty(); }
             return ok[0];
         }
-        @JavascriptInterface public String version() { return "18"; }
+        @JavascriptInterface public String version() { return String.valueOf(BuildConfig.VERSION_CODE); } // v2.8.1: era scritto a mano ("18") e non seguiva build.gradle
         /* v15: scarica la nuova versione dell'app (solo da GitHub) e, a download finito, apre l'installazione */
         @JavascriptInterface public boolean downloadApk(String url) {
             try {

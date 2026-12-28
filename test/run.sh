@@ -5,6 +5,11 @@ adb wait-for-device
 adb shell wm density 160
 adb shell settings put secure location_mode 3
 adb install -r fakecan.apk || echo 'finto CANBUS non installato'
+# prova di aggiornamento: l'ultima app pubblicata con la firma fissa (app 20) deve poter essere sostituita dalla nuova senza disinstallare
+mkdir -p test/shots
+if curl -sSLfo /tmp/prev.apk https://github.com/formazionespecialolympics-prog/passat-dashboard/releases/download/app/passat-dashboard-app20.apk && adb install -r /tmp/prev.apk | grep -q Success; then
+  if adb install -r passat-dashboard.apk | tee /tmp/upd.txt | grep -q Success; then echo 'OK installata sopra app 20' > test/shots/aggiornamento.txt; else echo "FALLITO $(cat /tmp/upd.txt)" > test/shots/aggiornamento.txt; fi
+else echo 'FALLITO app 20 non installabile per la prova' > test/shots/aggiornamento.txt; fi
 adb install -r passat-dashboard.apk
 # finta webcam F-Vision: il file VSFILE cambia due volte al secondo
 adb shell mkdir -p /sdcard/Download/dvrtest

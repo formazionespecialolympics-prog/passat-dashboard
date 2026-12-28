@@ -1594,7 +1594,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.22.10';
+var PAGE_VER='4.23.0';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -3753,7 +3753,7 @@ function canDecode(type,hex){
   /* frecce (rapporto del 16/12 con frecce dx, sx e quattro frecce): tipo 0x7D sub 1, valori 80/c0/c4/c8/d0/d8.
      0x08 e 0x10 sono le due frecce (insieme = quattro frecce, d8). Il lato si può invertire dal tasto «Frecce» in Dati MCU. */
   if(type===0x7d&&b[0]===1&&b.length>=2){const d=b[1],sw=!!car.blSwap,L=sw?d&0x08:d&0x10,R=sw?d&0x10:d&0x08;
-    if(L)canLast.blL=now;if(R)canLast.blR=now;canLast.lit={on:!!(d&0xC0),at:now,src:'7d',v:d};mcuSet('CAN frecce',L&&R?'quattro frecce':L?'sinistra':R?'destra':'spente','can');mcuSet('CAN stato 0x7d/1 (bit)','0x'+d.toString(16),'can');try{blinkUpd()}catch(e){}return true}
+    if(L)canLast.blL=now;if(R)canLast.blR=now;canLast.lit={on:!!(d&0xC0),at:now,src:'7d',v:d};canLast.fog={on:!!(d&0x20),at:now,v:d};/* v4.23.0: fendinebbia = ipotesi bit 0x20 */mcuSet('CAN frecce',L&&R?'quattro frecce':L?'sinistra':R?'destra':'spente','can');mcuSet('CAN stato 0x7d/1 (bit)','0x'+d.toString(16),'can');try{blinkUpd()}catch(e){}return true}
   mcuSet('CAN tipo 0x'+(type>>>0).toString(16)+' dati',hex,'can');return true}
 function blinkState(){const n=Date.now(),l=n-(canLast.blL||0)<1200,r=n-(canLast.blR||0)<1200;return l&&r?'quattro':l?'sx':r?'dx':''}
 window.__blink=blinkState;window.__canDecode=(t,h)=>canDecode(t,h);setInterval(()=>{try{blinkUpd()}catch(e){}
@@ -4317,6 +4317,7 @@ $('sVoiceT').addEventListener('click',()=>{const nm=$('sName').value.trim();cons
 #canSt.ok{background:rgba(61,220,132,.16);color:#3ddc84}#canSt.ko{background:rgba(255,74,58,.18);color:#ff6a5a}#canSt[hidden]{display:none}body #bar #canSt.ok{background:#d9f5e4!important;color:#0f7a3c!important;box-shadow:inset 0 0 0 1.5px #3ddc84!important}body #bar #canSt.ko{background:#ffe1dd!important;color:#c4210f!important;box-shadow:inset 0 0 0 1.5px #ff3b24!important}body.night #bar #canSt.ok,body.tes.dk #bar #canSt.ok{background:rgba(61,220,132,.2)!important;color:#3ddc84!important}body.night #bar #canSt.ko,body.tes.dk #bar #canSt.ko{background:rgba(255,74,58,.22)!important;color:#ff6a5a!important}
 #lowB{position:absolute;left:0;top:0;z-index:2;width:36px;height:36px;border-radius:50%;border:3px solid #3ddc84;background:rgba(61,220,132,.12);box-shadow:0 0 10px rgba(61,220,132,.45)}#lowB[hidden]{display:none}
 #lowB svg{width:100%;height:100%}
+/* v4.23.0: spia fendinebbia (ipotesi: tipo 0x7D sub 1, bit 0x20 = anteriori) */#fogB{position:absolute;left:42px;top:0;z-index:2;width:36px;height:36px;border-radius:50%;border:3px solid #3ddc84;background:rgba(61,220,132,.12);box-shadow:0 0 10px rgba(61,220,132,.45)}#fogB[hidden]{display:none}#fogB svg{width:100%;height:100%}body.tes.t3 #fogB{left:0;top:44px}
 /* v4.10.4: nello stile TESLA il limite sta in alto a destra: la (P) va alla sua sinistra (19/12 sera si sovrapponevano) */body.tes.t3 #pbrake{right:58px;top:7px}
 body.lights #me .tg{opacity:.75}body.lights #me .lensR{opacity:.6}
 #canDlg{position:fixed;left:30px;right:30px;top:24px;bottom:24px;z-index:950;border-radius:18px;background:rgba(6,10,16,.97);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);color:#fff;font-family:"Inter Tight",Inter,sans-serif;padding:18px 22px;overflow:auto}
@@ -4325,7 +4326,7 @@ body.lights #me .tg{opacity:.75}body.lights #me .lensR{opacity:.6}
 .ttsHelp{margin-top:12px;padding:12px 16px;border-radius:14px;background:rgba(255,197,74,.10);box-shadow:inset 0 0 0 1px rgba(255,197,74,.45);color:#fff;font:500 16px Inter,sans-serif;text-align:left}.ttsHelp b{color:#ffc54a}.ttsHelp ol{margin:8px 0 0;padding-left:22px}.ttsHelp li{margin:5px 0;line-height:1.35}.ttsHelp .act{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}.ttsHelp .act button{flex:1;min-height:52px;font-size:18px}.ttsMsg{color:#ffc54a;margin-top:6px}body.sun #setDlg .ttsHelp,body.tes:not(.dk) #setDlg .ttsHelp{background:#fff6e0;color:#1b2129;box-shadow:inset 0 0 0 1px #e0a43a}body.sun #setDlg .ttsHelp b,body.tes:not(.dk) #setDlg .ttsHelp b{color:#8a4b00}body.sun #setDlg .ttsHelp i,body.tes:not(.dk) #setDlg .ttsHelp i{color:#1b2129}body.sun #setDlg .ttsMsg,body.tes:not(.dk) #setDlg .ttsMsg{color:#8a4b00}`;document.head.appendChild(css);
   const ver=$('ver');if(!ver)return;const st=document.createElement('span');st.id='canSt';st.textContent='CAN …';ver.parentNode.appendChild(st);
   const ring=$('pbrake')&&$('pbrake').parentNode;if(ring){const lb=document.createElement('div');lb.id='lowB';lb.hidden=true;lb.title='Luci accese';
-    lb.innerHTML='<svg viewBox="0 0 36 36"><path d="M16 10 Q8 10 8 18 Q8 26 16 26 Z" fill="#3ddc84"/><path d="M19 12 H28 M19 16 H28 M19 20 H28 M19 24 H28" stroke="#3ddc84" stroke-width="2.4" stroke-linecap="round" transform="rotate(8 23 18)"/></svg>';ring.appendChild(lb)}
+    lb.innerHTML='<svg viewBox="0 0 36 36"><path d="M16 10 Q8 10 8 18 Q8 26 16 26 Z" fill="#3ddc84"/><path d="M19 12 H28 M19 16 H28 M19 20 H28 M19 24 H28" stroke="#3ddc84" stroke-width="2.4" stroke-linecap="round" transform="rotate(8 23 18)"/></svg>';ring.appendChild(lb);const fb=document.createElement('div');fb.id='fogB';fb.hidden=true;fb.title='Fendinebbia accesi';fb.innerHTML='<svg viewBox="0 0 36 36"><path d="M16 10 Q8 10 8 18 Q8 26 16 26 Z" fill="#3ddc84"/><path d="M19 12 H28 M19 16 H28 M19 20 H28 M19 24 H28" stroke="#3ddc84" stroke-width="2.4" stroke-linecap="round"/><path d="M20 14 Q23 17 20 20 Q23 23 20 26" stroke="#fff" stroke-width="1.6" fill="none" transform="translate(-3 -2)"/></svg>';ring.appendChild(fb)}
   const dlg=document.createElement('div');dlg.id='canDlg';dlg.hidden=true;document.body.appendChild(dlg);
   let cnt501=0,last501=0,firstT=Date.now(),restarts=0,lastRestart=0;const raw7d=[];
   const origDecode=canDecode;
@@ -4350,6 +4351,7 @@ body.lights #me .tg{opacity:.75}body.lights #me .lensR{opacity:.6}
       row('Riavvii automatici',restarts)+
       row('Giri / km',ci?ci.rpm+' giri · '+ci.odo+' km · '+ci.fuelL+' l':'—',ci?'g':'r')+
       row('Freno a mano',cs?(cs.b&4?'TIRATO':'abbassato')+(canLast.hb7d?' (0x7d/06 = '+canLast.hb7d.v.toString(16)+')':cs.mem?' (ricordato)':''):'nessun dato: abbassalo e rialzalo',cs?'':'r')+row('Retromarcia',cs?(cs.b&1&&Date.now()-cs.at<30000?'INSERITA?':'no'):'—')/* v4.10.2: il box non manda quando la togli: vale solo 30 s, non verificata */+row('Codice stato (0x24)',cs?'0x'+('0'+(cs.raw!=null?cs.raw:cs.b).toString(16)).slice(-2)+' · '+Math.round((Date.now()-cs.at)/1000)+' s fa'+(cs.mem?' (ricordato dall\'ultima volta)':''):'nessuno')+
+      row('Fendinebbia (ipotesi)',canLast.fog?(canLast.fog.on?'ACCESI':'spenti')+' · 7d/01 = '+('0000000'+canLast.fog.v.toString(2)).slice(-8):'nessun dato: accendili e spegnili')+
       row('Luci',(()=>{const lt=canLast.lit;if(lt)return (lt.on?'ACCESE':'spente')+' · da 0x'+lt.src+' = 0x'+('0'+lt.v.toString(16)).slice(-2);return cs?(cs.b&2?'ACCESE':'spente')+' (ricordato)':'nessun dato: accendile e spegnile'})(),canLast.lit||cs?'':'r')+
       row('Frecce',bs?bs:(raw7d.length?'spente':'—'),raw7d.length?'':'r')+
       row('Codici frecce visti',raw7d.length?raw7d.join(' '):'nessuno')+row('Ultimi cambi (porta?)',chgLog.length?chgLog.slice(-14).reverse().map(e=>Math.round((Date.now()-e.t)/1000)+'s fa: '+e.k+' ['+esc(e.h)+']').join('<br>'):'nessuno')+row('Tipi di messaggio visti',Object.keys(typeCnt).sort().map(k=>k+' ×'+typeCnt[k]+(/^(41\/02|7d\/01)/.test(k)?'':' ['+esc(typeLast[k])+']')).join(' · ')||'nessuno')+
@@ -4361,7 +4363,7 @@ body.lights #me .tg{opacity:.75}body.lights #me .lensR{opacity:.6}
   setInterval(()=>{const S=state();st.className=S.c;st.textContent=S.t;st.title=S.why||'';
     /* luci di posizione e icona fari dal box CAN (tipo 0x24 bit 2) */
     /* v4.8.5: fari dall'ultimo messaggio che ne parla: tipo 0x7D sub 1 (0x80 posizione, 0x40 anabbaglianti: 80→00→80→c0 girando l'interruttore) oppure 0x24 bit 1 */
-    const lt=canLast.lit,on=lt?lt.on:!!(canLast.state&&canLast.state.b&2);document.body.classList.toggle('lights',on);const lb=$('lowB');if(lb)lb.hidden=!on;
+    const lt=canLast.lit,on=lt?lt.on:!!(canLast.state&&canLast.state.b&2);document.body.classList.toggle('lights',on);const lb=$('lowB');if(lb)lb.hidden=!on;{const fg=canLast.fog,fo=!!(fg&&fg.on&&on);const fe=$('fogB');if(fe)fe.hidden=!fo;mcuSet('CAN fendinebbia (ipotesi bit 0x20)',fo?1:0,'can')}
     /* ripartenza: se il box non manda niente da 25 s, riavvia l'ascolto (al massimo una volta al minuto) */
     if(!hasMcu()||!window.__setDeep)return;const quiet=!last501||Date.now()-last501>25000;
     if(quiet&&Date.now()-firstT>20000&&Date.now()-lastRestart>60000&&!/disattivata|non trovata/.test(String(window.__mcuDeepR||''))){

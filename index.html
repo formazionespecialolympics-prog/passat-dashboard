@@ -187,6 +187,10 @@ dialog p{color:var(--dim);font-size:15px;margin:0 0 14px}
 #pk button,dialog .act button{min-height:52px;border-radius:14px;border:1px solid var(--line);background:#0b0f15;color:var(--ink);font:500 17px Inter,sans-serif;text-align:start;padding:0 14px}
 #pk button small{color:var(--dim);font-size:13px;margin-left:8px}
 #custom{width:100%;min-height:48px;font:16px Inter,sans-serif;background:#0b0f15;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-top:10px}
+#adasDlg{max-width:640px}#adasList h3{margin:14px 0 6px;font:600 13px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+#adasList .fr{display:flex;align-items:center;gap:14px;min-height:62px;padding:8px 4px;border-bottom:1px solid var(--edge);cursor:pointer}#adasList .fr b{display:block;font-size:18px;font-weight:600}#adasList .fr small{display:block;color:var(--dim);font-size:14px;margin-top:2px}#adasList .fr .tx{flex:1}
+#adasList .sw{position:relative;flex:none;width:64px;height:36px;border-radius:999px;background:#39434d;border:1px solid var(--edge);transition:background .15s}#adasList .sw::after{content:'';position:absolute;top:3px;left:3px;width:28px;height:28px;border-radius:50%;background:#fff;transition:transform .15s}#adasList .fr[aria-checked=true] .sw{background:#1f9d55;border-color:#1f9d55}#adasList .fr[aria-checked=true] .sw::after{transform:translateX(28px)}
+.adasBtn{min-height:52px;text-align:left}
 dialog .act{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}dialog .act button{flex:1;text-align:center}
 @media(max-width:760px){#apps{grid-template-columns:repeat(3,minmax(0,1fr))}#hours{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-aspect-ratio:1/1){main{grid-template-columns:1fr;overflow:auto}body{overflow:auto}#gauge svg{max-height:60vh}}
@@ -1396,6 +1400,12 @@ body.tes.dk #obd{background:#181b1f!important}
   <input id="custom" placeholder="Oppure scrivi il nome del pacchetto, es. com.xxx.radio" autocomplete="off" spellcheck="false">
   <div class="act"><button id="okc" type="button">Usa questo nome</button><button id="webOpen" type="button" hidden>Apri il sito</button><button id="cancel" type="button">Annulla</button></div>
 </dialog>
+<dialog id="adasDlg">
+  <h2>Funzioni ADAS</h2>
+  <p>Accendi solo quello che vuoi provare. Spenta, una funzione non avvisa più (la telecamera continua a vedere e i dati restano nel rapporto).</p>
+  <div id="adasList"></div>
+  <div class="act"><button type="button" id="adasAllOn">Accendi tutte</button><button type="button" id="adasAllOff">Spegni tutte</button><button type="button" class="pri" id="adasClose">Fatto</button></div>
+</dialog>
 <dialog id="setDlg">
   <h2>La tua Passat B6</h2>
   <p>Valori di partenza per stimare consumi e autonomia. Cambiali quando vuoi.</p>
@@ -1423,7 +1433,7 @@ body.tes.dk #obd{background:#181b1f!important}
     <label class="chk"><input id="sVoice" type="checkbox"> Voce (saluto, avvisi importanti, voto del viaggio)</label>
     <div class="two" id="voiceBox" hidden><label>Voce<select id="sVoiceN"></select></label><div class="act" style="align-self:end"><button type="button" id="sVoiceT">Prova voce</button></div></div>
     <div id="ttsHelpSet" class="ttsHelp" hidden></div>
-    <fieldset class="adasFn" style="border:1px solid var(--edge);border-radius:12px;padding:6px 10px;margin:6px 0"><legend>Funzioni ADAS (accendi/spegni)</legend><div id="adasFn"></div></fieldset>
+    <button type="button" id="adasFnBtn" class="adasBtn"></button>
     <label class="chk"><input id="sHud" type="checkbox"> Vista head-up da sola di notte (in marcia)</label>
     <label class="chk"><input id="sLite" type="checkbox"> Modalità leggera (senza bagliori, se lo stereo rallenta)</label>
     <label>ADAS: riconoscimento di auto, camion, moto, pedoni, semafori<select id="sDet"><option value="ssd">Attuale (SSD MobileNet)</option><option value="eff">Nuovo: EfficientDet-Lite0</option></select></label>
@@ -1584,7 +1594,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.22.7';
+var PAGE_VER='4.22.8';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -1864,14 +1874,28 @@ $('levForm').addEventListener('submit',e=>{e.preventDefault();const x=num($('lvN
 $('sEng').innerHTML=ENGINES.map(([n,t,c])=>`<option value="${n}">${n} ${t} · circa ${n1(c)} l/100 km</option>`).join('');
 $('sEng').addEventListener('change',()=>{const e=ENGINES.find(x=>x[0]===$('sEng').value);if(e){$('sCons').value=nIt(e[2]);const d=e[3]||[+(e[2]*1.35).toFixed(1),+(e[2]*.8).toFixed(1),e[2]];$('sDU').value=nIt(d[0]);$('sDE').value=nIt(d[1]);$('sDM').value=nIt(d[2])}});
 /* v4.22.7: menu delle funzioni ADAS: ognuna si accende/spegne da Impostazioni auto, così si migliora un settore alla volta. Spenta = niente avviso (il riconoscimento resta e va nel registro). */
-const ADAS_FN=[['fcw','Veicolo davanti troppo vicino',/veicolo davanti vicino/i],['lbrake','Auto davanti che frena',/davanti frena/i],['cut','Veicolo che entra in corsia',/entra in corsia/i],['tl','Semafori rosso/verde (solo di giorno)',/^Semaforo/i],['stop','Stop in arrivo',/^Stop in arrivo/i],['yield','Dare la precedenza',/precedenza/i],['fat','Stanchezza (ondeggi nella corsia)',/^Stanchezza/i],['night','Veicolo davanti di notte (luci rosse)',null],['lim','Lettura cartelli di limite',null]];
+const ADAS_FN=[
+ ['fcw','Auto davanti troppo vicina',/veicolo davanti vicino/i,'Davanti a me','Avvisa se l\'auto davanti si avvicina troppo in fretta.'],
+ ['lbrake','Auto davanti che frena',/davanti frena/i,'Davanti a me','Avvisa a voce quando l\'auto davanti frena.'],
+ ['cut','Auto che entra nella mia corsia',/entra in corsia/i,'Davanti a me','Avvisa se un\'auto sta entrando nella tua corsia.'],
+ ['night','Auto davanti di notte',null,'Davanti a me','Di notte la riconosce dalle luci rosse posteriori.'],
+ ['tl','Semafori rosso e verde',/^Semaforo/i,'Cartelli e semafori','Rosso davanti e verde per ripartire (solo di giorno).'],
+ ['stop','Stop',/^Stop in arrivo/i,'Cartelli e semafori','Avvisa quando sta arrivando uno stop.'],
+ ['yield','Dare la precedenza',/precedenza/i,'Cartelli e semafori','Avvisa quando sta arrivando un dare la precedenza.'],
+ ['lim','Limiti di velocità',null,'Cartelli e semafori','Legge i limiti sui cartelli con la telecamera.'],
+ ['fat','Stanchezza',/^Stanchezza/i,'Guida','Avvisa se ondeggi nella corsia, per farti fare una pausa.']];
 function adasOn(k){return k==='tl'?car.tlwarn!==false:!(car.fn&&car.fn[k]===false)}window.__adasOn=adasOn;
+function adasFnSum(){const n=ADAS_FN.filter(f=>adasOn(f[0])).length,b=$('adasFnBtn');if(b)b.textContent='Funzioni ADAS: '+n+' di '+ADAS_FN.length+' accese  ›'}
+function adasSet(k,on){if(k==='tl')car.tlwarn=on;else{car.fn=car.fn||{};if(on)delete car.fn[k];else car.fn[k]=false}store('passat-car',car)}
+function adasRender(){let h='',g='';for(const f of ADAS_FN){if(f[3]!==g){g=f[3];h+='<h3>'+g+'</h3>'}h+='<div class="fr" role="switch" tabindex="0" data-k="'+f[0]+'" aria-checked="'+adasOn(f[0])+'"><div class="tx"><b>'+f[1]+'</b><small>'+f[4]+'</small></div><span class="sw"></span></div>'}$('adasList').innerHTML=h;adasFnSum()}
+document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('#adasList .fr');if(r){adasSet(r.dataset.k,!adasOn(r.dataset.k));adasRender();return}
+  if(e.target.id==='adasFnBtn'){adasRender();openD($('adasDlg'))}else if(e.target.id==='adasClose')$('adasDlg').close();else if(e.target.id==='adasAllOn'||e.target.id==='adasAllOff'){ADAS_FN.forEach(f=>adasSet(f[0],e.target.id==='adasAllOn'));adasRender()}});
+document.addEventListener('keydown',e=>{const r=e.target.closest&&e.target.closest('#adasList .fr');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();r.click()}});
 function openD(d){try{d.showModal()}catch(err){d.setAttribute('open','')}}
 document.querySelectorAll('dialog .close').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
-$('openSet').addEventListener('click',()=>{autoUI();$('sEng').value=car.eng;$('sCons').value=nIt(car.cons);$('sTank').value=car.tank;$('sPrice').value=String(car.price).replace('.',',');$('sLite').checked=!!car.lite;$('sSnd').checked=car.sound!==false;$('sVol').value=car.vol==null?.6:car.vol;$('sCol').value=car.col||'';$('sNight').value=car.night||'auto';$('sName').value=car.name||'';$('sVoice').checked=car.voice!==false;$('sGreet').checked=car.greet!==false;$('sHud').checked=!!car.hudNight;{const B=$('adasFn');B.innerHTML=ADAS_FN.map(f=>'<label class="chk"><input type="checkbox" data-k="'+f[0]+'"'+(adasOn(f[0])?' checked':'')+'> '+f[1]+'</label>').join('')}$('sDet').value=car.detEngine==='eff'?'eff':'ssd';detUI();voiceUI();{const d=declOf();$('sDU').value=nIt(d[0]);$('sDE').value=nIt(d[1]);$('sDM').value=nIt(d[2])}openD(setDlg)});
+$('openSet').addEventListener('click',()=>{autoUI();$('sEng').value=car.eng;$('sCons').value=nIt(car.cons);$('sTank').value=car.tank;$('sPrice').value=String(car.price).replace('.',',');$('sLite').checked=!!car.lite;$('sSnd').checked=car.sound!==false;$('sVol').value=car.vol==null?.6:car.vol;$('sCol').value=car.col||'';$('sNight').value=car.night||'auto';$('sName').value=car.name||'';$('sVoice').checked=car.voice!==false;$('sGreet').checked=car.greet!==false;$('sHud').checked=!!car.hudNight;adasFnSum();$('sDet').value=car.detEngine==='eff'?'eff':'ssd';detUI();voiceUI();{const d=declOf();$('sDU').value=nIt(d[0]);$('sDE').value=nIt(d[1]);$('sDM').value=nIt(d[2])}openD(setDlg)});
 $('setForm').addEventListener('submit',e=>{e.preventDefault();
   car=Object.assign(car,{name:$('sName').value.trim().slice(0,24),voice:$('sVoice').checked,greet:$('sGreet').checked,hudNight:$('sHud').checked},{eng:$('sEng').value,cons:num($('sCons').value)>0?num($('sCons').value):car.cons,tank:num($('sTank').value)>=5?Math.round(num($('sTank').value)):car.tank,price:num($('sPrice').value)>0?num($('sPrice').value):car.price,lite:$('sLite').checked,detEngine:$('sDet').value==='eff'?'eff':'ssd',sound:$('sSnd').checked,vol:+$('sVol').value,odo:car.odo,col:$('sCol').value,night:$('sNight').value});{const e=ENGINES.find(x=>x[0]===car.eng),d0=e&&e[3];[['dU','sDU',0],['dE','sDE',1],['dM','sDM',2]].forEach(([k,id,i])=>{const x=num($(id).value);if(x>1&&x<30&&!(d0&&Math.abs(d0[i]-x)<.05))car[k]=x})}applyLook();document.body.classList.toggle('lite',!!(car.lite||perfLite));
-  {const fn={};document.querySelectorAll('#adasFn input[data-k]').forEach(i=>{if(i.dataset.k==='tl')car.tlwarn=i.checked;else if(!i.checked)fn[i.dataset.k]=false});car.fn=fn}
   if(fuel.level!=null&&fuel.level>car.tank){fuel.level=car.tank;store('passat-fuel',fuel)}
   store('passat-car',car);try{if(window.PassatApp&&PassatApp.setAutoStart)PassatApp.setAutoStart($('sAuto').checked)}catch(e){}setDlg.close();showCar()});
 /* app 12: avvio automatico all'accensione dello stereo */

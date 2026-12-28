@@ -1597,7 +1597,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.23.2';
+var PAGE_VER='4.23.4';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -2501,24 +2501,28 @@ var adasVeh=false;
 /* v4.22.9: da fermo (semaforo, coda) si guarda l'auto davanti vicina nella mia corsia e si avvisa quando RIPARTE.
    Il vecchio «ripartito» dava falsi per il riquadro che saltava: ora il riquadro deve essere stabile 1,5 s (larghezza ±12%), poi la larghezza deve restare sotto l'85% per 4 analisi diverse (non 4 giri sulla stessa),
    senza salti di posizione, e io devo essere ancora fermo. Un'auto che attraversa (si sposta di lato) o un riquadro che salta ricominciano da capo. */
-var GO={hist:[],arm:null,cand:null,said:0,low:0,key:0};
-function goReset(){GO.hist=[];GO.arm=null;GO.cand=null;GO.low=0;GO.key=0}
+var GO={hist:[],arm:null,cand:null,said:0,low:0,key:0,disp:null};
+function goReset(){GO.hist=[];GO.arm=null;GO.cand=null;GO.low=0;GO.key=0;GO.disp=null}
 function goTick(now,iou){
   const key=Math.max(dFullT||0,dCropT||0);
-  const c=dets.filter(d=>d.class!=='person'&&!d.coast&&(distOf(d)||99)<=25&&(()=>{const L=laneAt(d.bbox[1]+d.bbox[3]);return L&&L.half>1&&Math.abs(d.bbox[0]+d.bbox[2]/2-L.pc)/L.half<.7})()).sort((a,b)=>(b.bbox[1]+b.bbox[3])-(a.bbox[1]+a.bbox[3]))[0]||null;
+  /* v4.23.4: falso «VIA» con un camper vicino a destra, in parte fuori dall'immagine (la larghezza del riquadro cambiava). Ora: l'auto deve essere ben centrata nella mia corsia (<.45), tutta dentro l'immagine, e per «riparte» non basta restringersi: il bordo basso deve salire */
+  const vw0=fw(),vh0=fh(),c=dets.filter(d=>d.class!=='person'&&!d.coast&&(distOf(d)||99)<=25&&d.bbox[0]>=vw0*.02&&d.bbox[0]+d.bbox[2]<=vw0*.98&&(()=>{const L=laneAt(d.bbox[1]+d.bbox[3]);return L&&L.half>1&&Math.abs(d.bbox[0]+d.bbox[2]/2-L.pc)/L.half<.45})()).sort((a,b)=>(b.bbox[1]+b.bbox[3])-(a.bbox[1]+a.bbox[3]))[0]||null;
   GO.cand=c;
+  /* v4.23.3: il riquadro mostrato da fermo non sparisce per una sola analisi mancata: resta 1,2 s dopo l'ultima volta che l'auto è stata vista (prima lampeggiava) */
+  if(c)GO.disp={d:c,t:now,n:GO.disp&&now-GO.disp.t<1500?GO.disp.n+1:1};
   if(!c){const l=GO.hist[GO.hist.length-1];if(l&&now-l.t>1500)goReset();return}
   if(key===GO.key)return;GO.key=key;/* una sola misura per analisi nuova */
   const[x,y,w,h]=c.bbox,cx=x+w/2,l=GO.hist[GO.hist.length-1];
   if(l&&(Math.abs(cx-l.cx)>w*.5||w>l.w*1.6||w<l.w*.5)){GO.hist=[];GO.arm=null;GO.low=0}
-  GO.hist.push({t:now,w,cx});GO.hist=GO.hist.filter(p=>now-p.t<8000);
+  GO.hist.push({t:now,w,cx,yb:y+h});GO.hist=GO.hist.filter(p=>now-p.t<8000);
   if(!GO.arm){const H=GO.hist.filter(p=>now-p.t<1500);
-    if(H.length>=4&&now-GO.hist[0].t>=1500){const ws=H.map(p=>p.w).sort((a,b)=>a-b),med=ws[ws.length>>1];if(H.every(p=>Math.abs(p.w-med)<=med*.12))GO.arm={w:med}}
+    if(H.length>=4&&now-GO.hist[0].t>=1500){const ws=H.map(p=>p.w).sort((a,b)=>a-b),med=ws[ws.length>>1];if(H.every(p=>Math.abs(p.w-med)<=med*.12))GO.arm={w:med,yb:H.map(p=>p.yb).sort((a,b)=>a-b)[H.length>>1]}}
     return}
   const R=GO.hist.slice(-3).map(p=>p.w).sort((a,b)=>a-b)[GO.hist.length>=3?1:0];
-  if(R<=GO.arm.w*.85)GO.low++;else{GO.low=0;if(R>GO.arm.w)GO.arm.w=R}
+  const Y=GO.hist.slice(-3).map(p=>p.yb).sort((a,b)=>a-b)[GO.hist.length>=3?1:0];
+  if(R<=GO.arm.w*.85&&Y<=GO.arm.yb-vh0*.02)GO.low++;else{GO.low=0;if(R>GO.arm.w){GO.arm.w=R;GO.arm.yb=Y}}
   if(GO.low>=4&&now-GO.said>8000&&speed<4){GO.said=now;GO.low=0;GO.arm=null;GO.hist=[];warn('Auto davanti in partenza')}}
-function shownDets(){if(demoOn)return dets;if(!adasVeh)return GO.arm&&GO.cand&&speed<4&&adasOn('go')?[GO.cand]:[];if(frontDet&&(fSeen>=2||Date.now()<warnUntil))return[frontDet];return tailDet&&onPath(tailDet)?[tailDet]:[]}
+function shownDets(){if(demoOn)return dets;if(!adasVeh){const D=GO.disp;return D&&D.n>=2&&Date.now()-D.t<1200&&speed<4&&adasOn('go')?[D.d]:[]}if(frontDet&&(fSeen>=2||Date.now()<warnUntil))return[frontDet];return tailDet&&onPath(tailDet)?[tailDet]:[]}
 window.__adas=()=>({w:lastWarn,front:frontDet&&frontDet.class+':'+frontDet.role,roles:dets.map(d=>d.class+':'+d.role+':'+(gapOf(d)||0).toFixed(2))});var fSeen=0,pedSeen=0,pedPrev=null;
 /* v4.11: avviso FRENA ragionato */
 var fcwSp=[],fcwRc=[],fcwBl={base:null,on:false,n:0},fcwLd=0,fcwEp={on:false,t0:0,off:0,lock:0},fcwBuf=document.createElement('canvas'),fcwBX=fcwBuf.getContext('2d',{willReadFrequently:true});

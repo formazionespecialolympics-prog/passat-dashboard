@@ -3719,7 +3719,7 @@ function mcuSet(k,v,src){mcuVals[k]={v,src,t:Date.now()}}
 /* box CAN dello stereo (protocollo Raise per VW, letto dalla MCU Topway con il codice 0x501): a1 = tipo, dati = byte del messaggio */
 let canLast={},canOdoSet=false;
 /* v4.8.4: il box manda freno a mano e fari solo quando cambiano: all'avvio si riparte dall'ultimo stato visto (al massimo di 12 ore fa) finché non arriva un messaggio nuovo */
-try{const o=JSON.parse(localStorage.getItem('passat-can24')||'null');if(o&&Date.now()-o.at<12*3600e3)canLast.state={b:o.b&~4,at:o.at,mem:true}/* v4.10.1: il freno a mano non si riprende dalla memoria: a stereo spento il box non vede quando lo abbassi */}catch(e){}
+try{const o=JSON.parse(localStorage.getItem('passat-can24')||'null');if(o&&Date.now()-o.at<12*3600e3)canLast.state={b:o.b&~6,at:o.at,mem:true}/* v4.22.2: neanche i fari (bit 1) si riprendono dalla memoria: a fari spenti restavano «accesi» finché non giravi l'interruttore */ /* v4.10.1: il freno a mano non si riprende dalla memoria: a stereo spento il box non vede quando lo abbassi */}catch(e){}
 function canDecode(type,hex){
   if(typeof hex!=='string')return false;try{window.__canSeen&&window.__canSeen(type,hex.trim())}catch(e){}const b=hex.trim().split(/\s+/).map(x=>parseInt(x,16));if(b.some(isNaN))return false;
   const u16=i=>(b[i]<<8)|b[i+1],now=Date.now();

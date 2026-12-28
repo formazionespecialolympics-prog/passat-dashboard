@@ -20,6 +20,9 @@ jobs:
           mkdir -p android/app/src/main/assets/www
           curl -sSLo /tmp/m.zip https://storage.googleapis.com/download.tensorflow.org/models/tflite/coco_ssd_mobilenet_v1_1.0_quant_2018_06_29.zip
           unzip -o -j /tmp/m.zip detect.tflite -d android/app/src/main/assets/
+          # seconda scelta nelle impostazioni ADAS: EfficientDet-Lite0 int8 (MediaPipe, licenza Apache 2.0)
+          curl -sSLo android/app/src/main/assets/efficientdet_lite0.tflite https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/int8/latest/efficientdet_lite0.tflite
+          test $(stat -c %s android/app/src/main/assets/efficientdet_lite0.tflite) -gt 4000000
           cp index.html android/app/src/main/assets/www/index.html
       - name: Compila APK
         working-directory: android

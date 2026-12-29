@@ -1608,7 +1608,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.24.4';
+var PAGE_VER='4.24.5';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -2538,19 +2538,11 @@ function goTick(now,iou){
   if(!GO.arm){const H=GO.hist.filter(p=>now-p.t<1500);
     if(H.length>=4&&now-GO.hist[0].t>=1500){const ws=H.map(p=>p.w).sort((a,b)=>a-b),med=ws[ws.length>>1];if(speed<2&&H.every(p=>Math.abs(p.w-med)<=med*.12&&Math.abs(p.yb-H[0].yb)<=vh0*.015))GO.arm={w:med,yb:H.map(p=>p.yb).sort((a,b)=>a-b)[H.length>>1]}}
     return}
-<<<<<<< HEAD
-  const R=GO.hist.slice(-3).map(p=>p.w).sort((a,b)=>a-b)[GO.hist.length>=3?1:0];
-  const Y=GO.hist.slice(-3).map(p=>p.yb).sort((a,b)=>a-b)[GO.hist.length>=3?1:0];
-  if(R<=GO.arm.w*.85&&Y<=GO.arm.yb-vh0*.02)GO.low++;else{GO.low=0;if(R>GO.arm.w){GO.arm.w=R;GO.arm.yb=Y}}
-  if(GO.low>=4&&now-GO.said>8000&&speed<4){GO.said=now;GO.low=0;GO.arm=null;GO.hist=[];warn('Auto davanti in partenza')}}
-function shownDets(){if(demoOn)return dets;if(adasOn('all'))return dets.filter(d=>d.class!=='person'&&!d.coast);if(!adasVeh){const D=GO.disp;return D&&D.n>=2&&Date.now()-D.t<1200&&speed<4&&adasOn('go')?[D.d]:[]}if(frontDet&&(fSeen>=2||Date.now()<warnUntil))return[frontDet];return tailDet&&onPath(tailDet)?[tailDet]:[]}
-=======
   /* v4.24.4: «VIA» falso da fermo. Servono tutte e 3 le ultime misure ben sotto (non la mediana), il bordo basso salito del 3% e almeno 1 s di partenza continua */
   const L3=GO.hist.slice(-3),R=Math.max(...L3.map(p=>p.w)),Y=Math.max(...L3.map(p=>p.yb));
   if(L3.length>=3&&R<=GO.arm.w*.82&&Y<=GO.arm.yb-vh0*.03){if(!GO.low)GO.lowT=now;GO.low++}else{GO.low=0;if(R>GO.arm.w){GO.arm.w=R;GO.arm.yb=Y}}
   if(GO.low>=4&&now-GO.lowT>=1000&&now-GO.said>8000&&speed<4){GO.said=now;GO.low=0;GO.arm=null;GO.hist=[];warn('Auto davanti in partenza')}}
-function shownDets(){if(demoOn)return dets;if(!adasVeh){const D=GO.disp;return D&&D.n>=2&&Date.now()-D.t<1200&&speed<4&&adasOn('go')?[D.d]:[]}if(frontDet&&(fSeen>=2||Date.now()<warnUntil))return[frontDet];return tailDet&&onPath(tailDet)?[tailDet]:[]}
->>>>>>> origin/main
+function shownDets(){if(demoOn)return dets;if(adasOn('all'))return dets.filter(d=>d.class!=='person'&&!d.coast);if(!adasVeh){const D=GO.disp;return D&&D.n>=2&&Date.now()-D.t<1200&&speed<4&&adasOn('go')?[D.d]:[]}if(frontDet&&(fSeen>=2||Date.now()<warnUntil))return[frontDet];return tailDet&&onPath(tailDet)?[tailDet]:[]}
 window.__adas=()=>({w:lastWarn,front:frontDet&&frontDet.class+':'+frontDet.role,roles:dets.map(d=>d.class+':'+d.role+':'+(gapOf(d)||0).toFixed(2))});var fSeen=0,pedSeen=0,pedPrev=null;
 /* v4.11: avviso FRENA ragionato */
 var fcwSp=[],fcwRc=[],fcwBl={base:null,on:false,n:0},fcwLd=0,fcwEp={on:false,t0:0,off:0,lock:0},fcwBuf=document.createElement('canvas'),fcwBX=fcwBuf.getContext('2d',{willReadFrequently:true});

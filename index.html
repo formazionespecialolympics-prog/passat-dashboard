@@ -1608,7 +1608,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.24.2';
+var PAGE_VER='4.24.3';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -1667,6 +1667,7 @@ function ringLim(){const el=$('rLim');if(limit==null){el.style.opacity=0;return}
 function clusterTick(){const ci=canLast&&canLast.info,okc=ci&&Date.now()-ci.at<10000;
   $('drpm').hidden=!okc;if(okc)$('drpm').textContent=' · '+ci.rpm+' giri';
   let lv=curLevel();
+  {const ol=$('openLev');if(ol){if(okc&&ci.fuelL>0)ol.style.setProperty('display','none','important');else ol.style.removeProperty('display')}}
   $('dfuel').textContent=lv==null?'—':Math.round(lv)+' l';{const fs=$('dfuelS');if(fs)fs.textContent=okc&&ci.fuelL>0?'carburante · auto':fuel.level!=null?'carburante · stima':'carburante'}$('dfuelI').style.width=lv==null?'0':Math.min(100,lv/car.tank*100)+'%';
   $('dfuelI').parentNode.classList.toggle('low',lv!=null&&lv<car.tank*.12)}
 setInterval(()=>{try{clusterTick()}catch(e){}},1000);
@@ -1871,14 +1872,14 @@ function showCar(){
   const rc=realCons();$('real').textContent=rc?n1(rc):'—';
   $('price').textContent=n1(car.price,3)+' €';
   try{updRange()}catch(e){}
-  $('fills').innerHTML=fuel.fills.length?'<b style="color:var(--ink)">Ultimi rifornimenti</b>'+fuel.fills.slice(-2).reverse().map(f=>`<div>${new Date(f.t).toLocaleDateString('it-IT')} · ${n1(f.l,2)} l${f.eur?' · '+n1(f.eur,2)+' €':''}${f.odo?' · '+f.odo+' km':''}${f.full?' · pieno':''}</div>`).join(''):(rangeKm()!=null?'<div>Nessun rifornimento registrato: registra un pieno per tarare i consumi.</div>':'<div>Nessun rifornimento registrato: registra un pieno per vedere l\'autonomia.</div>');
+  $('fills').innerHTML=fuel.fills.length?'<b style="color:var(--ink)">Ultimi rifornimenti</b>'+fuel.fills.slice(-2).reverse().map(f=>`<div>${new Date(f.t).toLocaleDateString('it-IT')} · ${n1(f.l,2)} l${f.eur?' · '+n1(f.eur,2)+' €':''}${f.odo?' · '+f.odo+' km':''}${f.full?' · pieno':''}</div>`).join(''):(((()=>{try{return rangeKm()}catch(e){return null}})())!=null?'<div>Nessun rifornimento registrato: registra un pieno per tarare i consumi.</div>':'<div>Nessun rifornimento registrato: registra un pieno per vedere l\'autonomia.</div>');
   showTrip();
 }
 const setDlg=$('setDlg'),fillDlg=$('fillDlg'),levDlg=$('levDlg');
 function num(v){v=String(v==null?'':v).trim().replace(/\s/g,'').replace(',','.');const x=parseFloat(v);return isFinite(x)?x:NaN}
 function nIt(x){return String(Math.round(x*10)/10).replace('.',',')}
 function openLev(){const t=car.tank;$('lvR').max=t;const v=fuel.level==null?Math.round(t/2):Math.round(Math.max(0,fuel.level));$('lvR').value=v;$('lvN').value=nIt(v);openD(levDlg)}
-$('openLev').addEventListener('click',openLev);$('fuel').addEventListener('click',openLev);$('fuel').style.cursor='pointer';
+$('openLev').addEventListener('click',openLev);$('fuel').addEventListener('click',()=>{if($('openLev').style.display!=='none')openLev()});$('fuel').style.cursor='pointer';
 $('lvR').addEventListener('input',()=>{$('lvN').value=$('lvR').value});
 $('lvN').addEventListener('input',()=>{const x=num($('lvN').value);if(x>=0)$('lvR').value=x});
 document.querySelectorAll('#lvQ button').forEach(b=>b.addEventListener('click',()=>{const v=Math.round(car.tank*+b.dataset.q);$('lvR').value=v;$('lvN').value=v}));

@@ -1608,7 +1608,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.24.5';
+var PAGE_VER='4.24.6';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -1899,13 +1899,15 @@ const ADAS_FN=[
  ['stop','Stop',/^Stop in arrivo/i,'Cartelli e semafori','Avvisa quando sta arrivando uno stop.'],
  ['yield','Dare la precedenza',/precedenza/i,'Cartelli e semafori','Avvisa quando sta arrivando un dare la precedenza.'],
  ['lim','Limiti di velocità',null,'Cartelli e semafori','Legge i limiti sui cartelli con la telecamera.'],
- ['fat','Stanchezza',/^Stanchezza/i,'Guida','Avvisa se ondeggi nella corsia, per farti fare una pausa.']];
-function adasOn(k){return k==='tl'?car.tlwarn!==false:!(car.fn&&car.fn[k]===false)}window.__adasOn=adasOn;
-function adasFnSum(){const n=ADAS_FN.filter(f=>adasOn(f[0])).length,b=$('adasFnBtn');if(b)b.textContent='Funzioni ADAS: '+n+' di '+ADAS_FN.length+' accese  ›'}
-function adasSet(k,on){if(k==='tl')car.tlwarn=on;else{car.fn=car.fn||{};if(on)delete car.fn[k];else car.fn[k]=false}store('passat-car',car)}
+ ['fat','Stanchezza',/^Stanchezza/i,'Guida','Avvisa se ondeggi nella corsia, per farti fare una pausa.'],
+ ['all','Mostra tutti i veicoli',null,'Per capire cosa vede la telecamera','Solo riquadri, nessun avviso: anche auto parcheggiate e di lato, anche da fermo. Spento di base.']];
+const ADAS_OFF={all:1};/* funzioni spente di base (si accendono a mano) */
+function adasOn(k){return k==='tl'?car.tlwarn!==false:ADAS_OFF[k]?!!(car.fn&&car.fn[k]===true):!(car.fn&&car.fn[k]===false)}window.__adasOn=adasOn;
+function adasFnSum(){const L=ADAS_FN.filter(f=>!ADAS_OFF[f[0]]),n=L.filter(f=>adasOn(f[0])).length,b=$('adasFnBtn');if(b)b.textContent='Funzioni ADAS: '+n+' di '+L.length+' accese'+(adasOn('all')?' · tutti i veicoli':'')+'  ›'}
+function adasSet(k,on){if(k==='tl')car.tlwarn=on;else{car.fn=car.fn||{};if(ADAS_OFF[k]){if(on)car.fn[k]=true;else delete car.fn[k]}else if(on)delete car.fn[k];else car.fn[k]=false}store('passat-car',car)}
 function adasRender(){let h='',g='';for(const f of ADAS_FN){if(f[3]!==g){g=f[3];h+='<h3>'+g+'</h3>'}h+='<div class="fr" role="switch" tabindex="0" data-k="'+f[0]+'" aria-checked="'+adasOn(f[0])+'"><div class="tx"><b>'+f[1]+'</b><small>'+f[4]+'</small></div><span class="sw"></span></div>'}$('adasList').innerHTML=h;adasFnSum()}
 document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('#adasList .fr');if(r){adasSet(r.dataset.k,!adasOn(r.dataset.k));adasRender();return}
-  if(e.target.id==='adasFnBtn'){adasRender();openD($('adasDlg'))}else if(e.target.id==='adasClose')$('adasDlg').close();else if(e.target.id==='adasAllOn'||e.target.id==='adasAllOff'){ADAS_FN.forEach(f=>adasSet(f[0],e.target.id==='adasAllOn'));adasRender()}});
+  if(e.target.id==='adasFnBtn'){adasRender();openD($('adasDlg'))}else if(e.target.id==='adasClose')$('adasDlg').close();else if(e.target.id==='adasAllOn'||e.target.id==='adasAllOff'){ADAS_FN.forEach(f=>{if(!ADAS_OFF[f[0]])adasSet(f[0],e.target.id==='adasAllOn')});adasRender()}});
 document.addEventListener('keydown',e=>{const r=e.target.closest&&e.target.closest('#adasList .fr');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();r.click()}});
 document.addEventListener('focusin',e=>{const d=e.target.closest&&e.target.closest('dialog');if(d&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)&&e.target.type!=='checkbox'&&e.target.type!=='range')d.classList.add('kb')});
 document.addEventListener('focusout',e=>{const d=e.target.closest&&e.target.closest('dialog');if(d&&!(e.relatedTarget&&d.contains(e.relatedTarget)&&/^(INPUT|TEXTAREA)$/.test(e.relatedTarget.tagName)))d.classList.remove('kb')});
@@ -2540,7 +2542,7 @@ function goTick(now,iou){
   const L3=GO.hist.slice(-3),R=Math.max(...L3.map(p=>p.w)),Y=Math.max(...L3.map(p=>p.yb));
   if(L3.length>=3&&R<=GO.arm.w*.82&&Y<=GO.arm.yb-vh0*.03){if(!GO.low)GO.lowT=now;GO.low++}else{GO.low=0;if(R>GO.arm.w){GO.arm.w=R;GO.arm.yb=Y}}
   if(GO.low>=4&&now-GO.lowT>=1000&&now-GO.said>8000&&speed<4){GO.said=now;GO.low=0;GO.arm=null;GO.hist=[];warn('Auto davanti in partenza')}}
-function shownDets(){if(demoOn)return dets;if(!adasVeh){const D=GO.disp;return D&&D.n>=2&&Date.now()-D.t<1200&&speed<4&&adasOn('go')?[D.d]:[]}if(frontDet&&(fSeen>=2||Date.now()<warnUntil))return[frontDet];return tailDet&&onPath(tailDet)?[tailDet]:[]}
+function shownDets(){if(demoOn)return dets;if(adasOn('all'))return dets.filter(d=>d.class!=='person'&&!d.coast);if(!adasVeh){const D=GO.disp;return D&&D.n>=2&&Date.now()-D.t<1200&&speed<4&&adasOn('go')?[D.d]:[]}if(frontDet&&(fSeen>=2||Date.now()<warnUntil))return[frontDet];return tailDet&&onPath(tailDet)?[tailDet]:[]}
 window.__adas=()=>({w:lastWarn,front:frontDet&&frontDet.class+':'+frontDet.role,roles:dets.map(d=>d.class+':'+d.role+':'+(gapOf(d)||0).toFixed(2))});var fSeen=0,pedSeen=0,pedPrev=null;
 /* v4.11: avviso FRENA ragionato */
 var fcwSp=[],fcwRc=[],fcwBl={base:null,on:false,n:0},fcwLd=0,fcwEp={on:false,t0:0,off:0,lock:0},fcwBuf=document.createElement('canvas'),fcwBX=fcwBuf.getContext('2d',{willReadFrequently:true});
@@ -2866,7 +2868,7 @@ function draw(){
   /* v4.9: i veicoli a lato (fermi o nella loro corsia) restano tenui e senza scritta: in evidenza solo quelli sulla traiettoria o che entrano in corsia */
   {const SD=shownDets(),placed=[],ord=SD.filter(isHot).sort((a,b)=>(b===frontDet)-(a===frontDet)||(b.bbox[1]+b.bbox[3])-(a.bbox[1]+a.bbox[3]));
   for(const d of SD){const[x,y,w,h]=d.bbox,isF=d===frontDet;
-    if(!isHot(d)){X.strokeStyle=d.role==='park'?'rgba(170,180,190,.35)':'rgba(170,180,190,.6)';X.lineWidth=1.5;if(d.role==='park')X.setLineDash([6,6]);X.strokeRect(ox+x*sc,oy+y*sc,w*sc,h*sc);X.setLineDash([]);continue}
+    if(!isHot(d)){X.strokeStyle=adasOn('all')?'rgba(190,200,210,.85)':d.role==='park'?'rgba(170,180,190,.35)':'rgba(170,180,190,.6)';X.lineWidth=1.5;if(d.role==='park')X.setLineDash([6,6]);X.strokeRect(ox+x*sc,oy+y*sc,w*sc,h*sc);X.setLineDash([]);continue}
     const col=d.class==='person'?'#ffb020':isF?(frontTTC!=null&&frontTTC<2.5?'#ff2b1c':d.role==='cut'?'#ff8a00':'#ffd60a'):d.role==='cut'?'#ff8a00':'#3ddc84';X.strokeStyle=col;X.lineWidth=isF||d.role==='cut'?4:3;X.strokeRect(ox+x*sc,oy+y*sc,w*sc,h*sc)}
   X.font='700 19px Inter,sans-serif';X.textBaseline='middle';
   for(const d of ord){const[x,y,w,h]=d.bbox,isF=d===frontDet;if(!isF&&(w*sc<34||placed.length>=4))continue;

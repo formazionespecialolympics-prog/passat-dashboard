@@ -2609,6 +2609,8 @@ async function detect(){
   if(nowD-recT>=1000){recT=nowD;const nn=nat&&nat.ok?nat:{};const dl=window.__dvrLag?__dvrLag():{};RECS.push({age:Math.round(detAgeMs),ms:nn.ms,lag:nn.lag,imgLag:dl.lag,eta:dl.eta,fps:dvrFps});if(RECS.length>600)RECS.shift();if(detStale)staleN++;recN++}
   /* v4.22.6: un debole diventa veicolo solo se un'analisi diversa (altro istante) o il riquadro già mostrato lo conferma */
   {const loC=all.filter(d=>d.lo);if(loC.length||lowSeen.length){all=all.filter(d=>!d.lo||lowSeen.some(p=>p.class===d.class&&Math.abs(p.pt-d.pt)>150&&iou(p.bbox,d.bbox)>.3)||prevDets.some(p=>p.class===d.class&&iou(p.bbox,d.bbox)>.3));lowSeen=loC.map(d=>({class:d.class,bbox:d.bbox,pt:d.pt,t:nowD})).concat(lowSeen.filter(p=>nowD-p.t<2500&&!loC.some(d=>Math.abs(p.pt-d.pt)<=150&&iou(p.bbox,d.bbox)>.8))).slice(0,16)}}
+  /* v4.24.5: riquadri gonfiati (foto 29/12: l'auto vicina da fermo diventava un riquadro largo come mezza immagine, con bordo basso sul fondo → distanza fissa ≈2,5 m, e quando poi tornava giusto si restringeva = «VIA»). Un veicolo non è più largo della corsia (×1,25) alla sua riga: si scarta */
+  {const vw1=fw();all=all.filter(d=>{if(d.class==='person'||XCL[d.class])return true;const[bx,by,bw,bh]=d.bbox,L=laneAt(by+bh);if(L&&L.half>1&&bw>L.half*2*1.25)return false;return bw<vw1*.8})}
   dets=dedupeDets(all,iou);
   // riquadri più fermi: si fondono con quelli di prima dello stesso oggetto
   dets=dets.map(d=>{const p=prevDets.find(x=>x.class===d.class&&iou(x.bbox,d.bbox)>.3);return p?{class:d.class,score:d.score,bbox:d.bbox.map((v,i)=>p.bbox[i]*.55+v*.45)}:d});

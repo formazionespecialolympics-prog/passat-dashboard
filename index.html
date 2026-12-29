@@ -941,7 +941,7 @@ body.v4.tes.t3 .drow,body.v4.tes.t3.tabOpen .drow{flex-direction:column;flex:1;m
 body.tes.t3 .drow>div{background:#f3f4f6!important;box-shadow:none!important}
 body.v4.tes.t3 .drng b,body.v4.tes.t3 .dfuel b{font-size:26px}
 body.tes.t3 #gpsmsg{display:none}
-body.tes.t3 #warm{position:absolute;left:14px;right:14px;bottom:4px}
+body.tes.t3 #warm{position:absolute;left:0;right:0;top:auto;bottom:0;height:46px;padding:3px 8px}body.tes.t3 #warm b{font-size:16px}body.tes.t3 #warm span{font-size:11px;margin-top:0}body.tes.t3 #warm .wb{margin-top:3px;height:4px}
 body.tes.t3 #hero,body.tes.t3 .side.open #hero{display:block!important;grid-column:1;grid-row:2;border-radius:0 0 18px 18px!important;background:#fff!important;box-shadow:none!important;min-height:0}
 body.tes.t3 #roadC{filter:grayscale(1) brightness(2.1) contrast(.45)}
 body.tes.t3 #hero .hud.tl{display:none}
@@ -1606,7 +1606,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.24.0';
+var PAGE_VER='4.24.1';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -1869,7 +1869,7 @@ function showCar(){
   const rc=realCons();$('real').textContent=rc?n1(rc):'—';
   $('price').textContent=n1(car.price,3)+' €';
   try{updRange()}catch(e){}
-  $('fills').innerHTML=fuel.fills.length?'<b style="color:var(--ink)">Ultimi rifornimenti</b>'+fuel.fills.slice(-2).reverse().map(f=>`<div>${new Date(f.t).toLocaleDateString('it-IT')} · ${n1(f.l,2)} l${f.eur?' · '+n1(f.eur,2)+' €':''}${f.odo?' · '+f.odo+' km':''}${f.full?' · pieno':''}</div>`).join(''):'<div>Nessun rifornimento registrato: registra un pieno per vedere l\'autonomia.</div>';
+  $('fills').innerHTML=fuel.fills.length?'<b style="color:var(--ink)">Ultimi rifornimenti</b>'+fuel.fills.slice(-2).reverse().map(f=>`<div>${new Date(f.t).toLocaleDateString('it-IT')} · ${n1(f.l,2)} l${f.eur?' · '+n1(f.eur,2)+' €':''}${f.odo?' · '+f.odo+' km':''}${f.full?' · pieno':''}</div>`).join(''):(rangeKm()!=null?'<div>Nessun rifornimento registrato: registra un pieno per tarare i consumi.</div>':'<div>Nessun rifornimento registrato: registra un pieno per vedere l\'autonomia.</div>');
   showTrip();
 }
 const setDlg=$('setDlg'),fillDlg=$('fillDlg'),levDlg=$('levDlg');

@@ -256,6 +256,8 @@ button:active,#apps a:active,.btns a:active,.pl a:active,.mi:active{transform:sc
 form.f input,form.f select,#custom{min-height:56px;font-size:18px}
 #pk button,dialog .act button{min-height:56px;font-size:18px}
 dialog{max-height:92vh;overflow:auto;margin-top:3vh}
+dialog.kb{margin-top:0;margin-bottom:auto;top:0;max-height:46vh;padding:10px 16px}dialog.kb h2{font-size:19px;margin:0 0 4px}dialog.kb>p,dialog.kb form>p,dialog.kb input[type=range]{display:none}dialog.kb form.f{gap:6px}dialog.kb .act{margin-top:6px}dialog.kb .act button,dialog.kb input:not([type=checkbox]){min-height:42px}
+
 #alert button{min-height:52px;min-width:72px}
 #camBar button,#camBar select{min-height:54px;font-size:16px;padding:0 16px}
 #apps .gear{top:0;right:0;padding:8px 12px;font-size:13px}
@@ -941,7 +943,7 @@ body.v4.tes.t3 .drow,body.v4.tes.t3.tabOpen .drow{flex-direction:column;flex:1;m
 body.tes.t3 .drow>div{background:#f3f4f6!important;box-shadow:none!important}
 body.v4.tes.t3 .drng b,body.v4.tes.t3 .dfuel b{font-size:26px}
 body.tes.t3 #gpsmsg{display:none}
-body.tes.t3 #warm{position:absolute;left:14px;right:14px;bottom:4px}
+body.tes.t3 #warm{position:absolute;left:0;right:0;top:auto;bottom:0;height:46px;padding:3px 8px}body.tes.t3 #warm b{font-size:16px}body.tes.t3 #warm span{font-size:11px;margin-top:0}body.tes.t3 #warm .wb{margin-top:3px;height:4px}
 body.tes.t3 #hero,body.tes.t3 .side.open #hero{display:block!important;grid-column:1;grid-row:2;border-radius:0 0 18px 18px!important;background:#fff!important;box-shadow:none!important;min-height:0}
 body.tes.t3 #roadC{filter:grayscale(1) brightness(2.1) contrast(.45)}
 body.tes.t3 #hero .hud.tl{display:none}
@@ -1606,7 +1608,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.24.1';
+var PAGE_VER='4.24.4';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -1665,6 +1667,7 @@ function ringLim(){const el=$('rLim');if(limit==null){el.style.opacity=0;return}
 function clusterTick(){const ci=canLast&&canLast.info,okc=ci&&Date.now()-ci.at<10000;
   $('drpm').hidden=!okc;if(okc)$('drpm').textContent=' · '+ci.rpm+' giri';
   let lv=curLevel();
+  {const ol=$('openLev');if(ol){if(okc&&ci.fuelL>0)ol.style.setProperty('display','none','important');else ol.style.removeProperty('display')}}
   $('dfuel').textContent=lv==null?'—':Math.round(lv)+' l';{const fs=$('dfuelS');if(fs)fs.textContent=okc&&ci.fuelL>0?'carburante · auto':fuel.level!=null?'carburante · stima':'carburante'}$('dfuelI').style.width=lv==null?'0':Math.min(100,lv/car.tank*100)+'%';
   $('dfuelI').parentNode.classList.toggle('low',lv!=null&&lv<car.tank*.12)}
 setInterval(()=>{try{clusterTick()}catch(e){}},1000);
@@ -1869,14 +1872,14 @@ function showCar(){
   const rc=realCons();$('real').textContent=rc?n1(rc):'—';
   $('price').textContent=n1(car.price,3)+' €';
   try{updRange()}catch(e){}
-  $('fills').innerHTML=fuel.fills.length?'<b style="color:var(--ink)">Ultimi rifornimenti</b>'+fuel.fills.slice(-2).reverse().map(f=>`<div>${new Date(f.t).toLocaleDateString('it-IT')} · ${n1(f.l,2)} l${f.eur?' · '+n1(f.eur,2)+' €':''}${f.odo?' · '+f.odo+' km':''}${f.full?' · pieno':''}</div>`).join(''):'<div>Nessun rifornimento registrato: registra un pieno per vedere l\'autonomia.</div>';
+  $('fills').innerHTML=fuel.fills.length?'<b style="color:var(--ink)">Ultimi rifornimenti</b>'+fuel.fills.slice(-2).reverse().map(f=>`<div>${new Date(f.t).toLocaleDateString('it-IT')} · ${n1(f.l,2)} l${f.eur?' · '+n1(f.eur,2)+' €':''}${f.odo?' · '+f.odo+' km':''}${f.full?' · pieno':''}</div>`).join(''):(((()=>{try{return rangeKm()}catch(e){return null}})())!=null?'<div>Nessun rifornimento registrato: registra un pieno per tarare i consumi.</div>':'<div>Nessun rifornimento registrato: registra un pieno per vedere l\'autonomia.</div>');
   showTrip();
 }
 const setDlg=$('setDlg'),fillDlg=$('fillDlg'),levDlg=$('levDlg');
 function num(v){v=String(v==null?'':v).trim().replace(/\s/g,'').replace(',','.');const x=parseFloat(v);return isFinite(x)?x:NaN}
 function nIt(x){return String(Math.round(x*10)/10).replace('.',',')}
 function openLev(){const t=car.tank;$('lvR').max=t;const v=fuel.level==null?Math.round(t/2):Math.round(Math.max(0,fuel.level));$('lvR').value=v;$('lvN').value=nIt(v);openD(levDlg)}
-$('openLev').addEventListener('click',openLev);$('fuel').addEventListener('click',openLev);$('fuel').style.cursor='pointer';
+$('openLev').addEventListener('click',openLev);$('fuel').addEventListener('click',()=>{if($('openLev').style.display!=='none')openLev()});$('fuel').style.cursor='pointer';
 $('lvR').addEventListener('input',()=>{$('lvN').value=$('lvR').value});
 $('lvN').addEventListener('input',()=>{const x=num($('lvN').value);if(x>=0)$('lvR').value=x});
 document.querySelectorAll('#lvQ button').forEach(b=>b.addEventListener('click',()=>{const v=Math.round(car.tank*+b.dataset.q);$('lvR').value=v;$('lvN').value=v}));
@@ -1906,6 +1909,8 @@ function adasRender(){let h='',g='';for(const f of ADAS_FN){if(f[3]!==g){g=f[3];
 document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('#adasList .fr');if(r){adasSet(r.dataset.k,!adasOn(r.dataset.k));adasRender();return}
   if(e.target.id==='adasFnBtn'){adasRender();openD($('adasDlg'))}else if(e.target.id==='adasClose')$('adasDlg').close();else if(e.target.id==='adasAllOn'||e.target.id==='adasAllOff'){ADAS_FN.forEach(f=>{if(!ADAS_OFF[f[0]])adasSet(f[0],e.target.id==='adasAllOn')});adasRender()}});
 document.addEventListener('keydown',e=>{const r=e.target.closest&&e.target.closest('#adasList .fr');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();r.click()}});
+document.addEventListener('focusin',e=>{const d=e.target.closest&&e.target.closest('dialog');if(d&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)&&e.target.type!=='checkbox'&&e.target.type!=='range')d.classList.add('kb')});
+document.addEventListener('focusout',e=>{const d=e.target.closest&&e.target.closest('dialog');if(d&&!(e.relatedTarget&&d.contains(e.relatedTarget)&&/^(INPUT|TEXTAREA)$/.test(e.relatedTarget.tagName)))d.classList.remove('kb')});
 function openD(d){try{d.showModal()}catch(err){d.setAttribute('open','')}}
 document.querySelectorAll('dialog .close').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
 $('openSet').addEventListener('click',()=>{autoUI();$('sEng').value=car.eng;$('sCons').value=nIt(car.cons);$('sTank').value=car.tank;$('sPrice').value=String(car.price).replace('.',',');$('sLite').checked=!!car.lite;$('sSnd').checked=car.sound!==false;$('sVol').value=car.vol==null?.6:car.vol;$('sCol').value=car.col||'';$('sNight').value=car.night||'auto';$('sName').value=car.name||'';$('sVoice').checked=car.voice!==false;$('sGreet').checked=car.greet!==false;$('sHud').checked=!!car.hudNight;adasFnSum();compUI();$('sDet').value=car.detEngine==='eff'?'eff':'ssd';detUI();voiceUI();{const d=declOf();$('sDU').value=nIt(d[0]);$('sDE').value=nIt(d[1]);$('sDM').value=nIt(d[2])}openD(setDlg)});

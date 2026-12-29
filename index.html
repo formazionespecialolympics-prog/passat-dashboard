@@ -2465,7 +2465,9 @@ const XCL={'traffic light':1,'stop sign':1};
 const VEH={car:'auto',truck:'camion',bus:'bus',motorcycle:'moto',bicycle:'bici',person:'pedone'};
 var detAgeMs=0,detStale=false,detStaleP=false,recT=0,RECS=[],staleN=0,recN=0;window.__recs=()=>RECS;let nat=null;window.__nat=()=>nat;let busy=false,detMs=150,frontDet=null,frontTTC=null,fHist=[],passN=0,dFull=[],dCrop=[],dFullT=0,dCropT=0;const CR=document.createElement('canvas'),CRX=CR.getContext('2d');
 /* distanza indicativa: altezza della telecamera 1,25 m, campo visivo orizzontale circa 100°, dalla riga del punto di fuga */
-function distOf(d){if(d.tail)return d.dist;const vw=fw(),vh=fh(),yb=d.bbox[1]+d.bbox[3],dy=yb-cal.vy*vh;if(dy<4)return null;const f=(vw/2)/Math.tan(50*Math.PI/180),m=1.25*f/dy;return m>80?null:Math.round(m)}
+function rawDist(yb){const vw=fw(),vh=fh(),dy=yb-cal.vy*vh;if(dy<4)return null;const f=(vw/2)/Math.tan(50*Math.PI/180),m=1.25*f/dy;return m>80?null:m}
+/* v4.24.4: distanza stabile. Il bordo basso del riquadro ballava di qualche pixel a ogni analisi e la distanza saltava 2-3-4 m (da fermo, vicino, 1 px = 1 m). Ora il bordo è lisciato per veicolo (da fermo quasi fisso) e il numero cambia solo se la differenza è chiara */
+function distOf(d){if(d.tail)return d.dist;if(d.dS!==undefined)return d.dS;const m=rawDist(d.bbox[1]+d.bbox[3]);return m==null?null:Math.round(m)}
 /* il veicolo davanti è quello dentro la nostra corsia (dalle linee trovate, o da un corridoio verso il punto di fuga) */
 /* v4.14.4: larghezza della corsia ricordata (quando si vedono entrambe le linee): se ne manca una si ricostruisce, e senza linee la corsia ha la larghezza vera, non un corridoio largo mezzo schermo (le auto dell'altra corsia contavano come «davanti») */
 var LWd=null;function laneEdges(){const n=Date.now();
@@ -2497,6 +2499,8 @@ function rolesTick(now,prev,iou){
   const used=new Set();
   for(const d of dets){const p=prev.find(x=>x.tid&&!used.has(x.tid)&&x.class===d.class&&same(x.bbox,d.bbox));if(p)used.add(p.tid);d.tid=p?p.tid:++trkN;
     let T=vTrk.get(d.tid);if(!T){T={h:[],role:null,cutT:0};vTrk.set(d.tid,T)}T.seen=now;
+    {const vh=fh(),yb=d.bbox[1]+d.bbox[3],still=speed<4;if(T.ybS==null||now-T.lastT>1500)T.ybS=yb;else{const df=yb-T.ybS;if(!(still&&Math.abs(df)<vh*.012))T.ybS+=df*(still?.12:.4)}T.lastT=now;
+      const m=rawDist(T.ybS);if(m==null)T.dS=null;else if(T.dS==null||Math.abs(m-T.dS)>Math.max(still?.8:.5,m*(still?.15:.08)))T.dS=Math.round(m*(m<10?2:1))/(m<10?2:1);d.dS=T.dS}
     T.h.push({t:now,g:gapOf(d),w:d.bbox[2],m:distOf(d)});T.h=T.h.filter(x=>now-x.t<2000);
     let role;const H=T.h.filter(x=>x.g!=null),m=distOf(d);
     if(d.class==='person')role=onPath(d,1.6)?'path':'side';
@@ -2532,13 +2536,21 @@ function goTick(now,iou){
   if(l&&(Math.abs(cx-l.cx)>w*.5||w>l.w*1.6||w<l.w*.5)){GO.hist=[];GO.arm=null;GO.low=0}
   GO.hist.push({t:now,w,cx,yb:y+h});GO.hist=GO.hist.filter(p=>now-p.t<8000);
   if(!GO.arm){const H=GO.hist.filter(p=>now-p.t<1500);
-    if(H.length>=4&&now-GO.hist[0].t>=1500){const ws=H.map(p=>p.w).sort((a,b)=>a-b),med=ws[ws.length>>1];if(H.every(p=>Math.abs(p.w-med)<=med*.12))GO.arm={w:med,yb:H.map(p=>p.yb).sort((a,b)=>a-b)[H.length>>1]}}
+    if(H.length>=4&&now-GO.hist[0].t>=1500){const ws=H.map(p=>p.w).sort((a,b)=>a-b),med=ws[ws.length>>1];if(speed<2&&H.every(p=>Math.abs(p.w-med)<=med*.12&&Math.abs(p.yb-H[0].yb)<=vh0*.015))GO.arm={w:med,yb:H.map(p=>p.yb).sort((a,b)=>a-b)[H.length>>1]}}
     return}
+<<<<<<< HEAD
   const R=GO.hist.slice(-3).map(p=>p.w).sort((a,b)=>a-b)[GO.hist.length>=3?1:0];
   const Y=GO.hist.slice(-3).map(p=>p.yb).sort((a,b)=>a-b)[GO.hist.length>=3?1:0];
   if(R<=GO.arm.w*.85&&Y<=GO.arm.yb-vh0*.02)GO.low++;else{GO.low=0;if(R>GO.arm.w){GO.arm.w=R;GO.arm.yb=Y}}
   if(GO.low>=4&&now-GO.said>8000&&speed<4){GO.said=now;GO.low=0;GO.arm=null;GO.hist=[];warn('Auto davanti in partenza')}}
 function shownDets(){if(demoOn)return dets;if(adasOn('all'))return dets.filter(d=>d.class!=='person'&&!d.coast);if(!adasVeh){const D=GO.disp;return D&&D.n>=2&&Date.now()-D.t<1200&&speed<4&&adasOn('go')?[D.d]:[]}if(frontDet&&(fSeen>=2||Date.now()<warnUntil))return[frontDet];return tailDet&&onPath(tailDet)?[tailDet]:[]}
+=======
+  /* v4.24.4: «VIA» falso da fermo. Servono tutte e 3 le ultime misure ben sotto (non la mediana), il bordo basso salito del 3% e almeno 1 s di partenza continua */
+  const L3=GO.hist.slice(-3),R=Math.max(...L3.map(p=>p.w)),Y=Math.max(...L3.map(p=>p.yb));
+  if(L3.length>=3&&R<=GO.arm.w*.82&&Y<=GO.arm.yb-vh0*.03){if(!GO.low)GO.lowT=now;GO.low++}else{GO.low=0;if(R>GO.arm.w){GO.arm.w=R;GO.arm.yb=Y}}
+  if(GO.low>=4&&now-GO.lowT>=1000&&now-GO.said>8000&&speed<4){GO.said=now;GO.low=0;GO.arm=null;GO.hist=[];warn('Auto davanti in partenza')}}
+function shownDets(){if(demoOn)return dets;if(!adasVeh){const D=GO.disp;return D&&D.n>=2&&Date.now()-D.t<1200&&speed<4&&adasOn('go')?[D.d]:[]}if(frontDet&&(fSeen>=2||Date.now()<warnUntil))return[frontDet];return tailDet&&onPath(tailDet)?[tailDet]:[]}
+>>>>>>> origin/main
 window.__adas=()=>({w:lastWarn,front:frontDet&&frontDet.class+':'+frontDet.role,roles:dets.map(d=>d.class+':'+d.role+':'+(gapOf(d)||0).toFixed(2))});var fSeen=0,pedSeen=0,pedPrev=null;
 /* v4.11: avviso FRENA ragionato */
 var fcwSp=[],fcwRc=[],fcwBl={base:null,on:false,n:0},fcwLd=0,fcwEp={on:false,t0:0,off:0,lock:0},fcwBuf=document.createElement('canvas'),fcwBX=fcwBuf.getContext('2d',{willReadFrequently:true});
@@ -2612,7 +2624,7 @@ async function detect(){
   /* v4.12.3: se per un'analisi (o due) il rilevatore non vede più il veicolo davanti, il riquadro resta dov'era per un po' invece di sparire: prima un solo buco azzerava la storia e il riquadro tornava dopo 2-3 analisi */
   {const tn=Date.now(),hold=Math.max(900,Math.min(2000,detMs*5)),seenT=new Set(dets.map(d=>d.tid));
     for(const p of prevDets){if(!p.tid||seenT.has(p.tid)||p.class==='person'||!(p.role==='path'||p.role==='cut'))continue;
-      const lost=p.lost||tn;if(tn-lost>hold)continue;dets.push(Object.assign({},p,{lost,coast:1,score:p.score*.97}))}}
+      const lost=p.lost||tn;if(tn-lost>hold)continue;if(dets.some(d=>d.class!=='person'&&!d.coast&&(iou(d.bbox,p.bbox)>.3||dupIn(d.bbox,p.bbox))))continue;/* v4.24.4: niente riquadro «fantasma» sovrapposto a uno vero (due scritte ≈2 e ≈3 m sulla stessa auto) */dets.push(Object.assign({},p,{lost,coast:1,score:p.score*.97}))}}
   prevDets=dets;
   detMs=detMs*.7+(performance.now()-t0)*.3;detT=Date.now()+(model==='app'?90:every);busy=false;
   const vw=fw(),vh=fh(),now=Date.now();
@@ -2831,6 +2843,7 @@ setInterval(()=>{
 },100);
 /* v4.8: un solo riquadro per veicolo. Le due passate (immagine intera e centro ingrandito) vedevano lo stesso camion due volte,
    uno tagliato dal bordo del ritaglio: se un riquadro sta quasi tutto dentro un altro (stesso tipo: veicolo o pedone) si tiene il più grande. */
+function dupIn(A,B){const ix=Math.max(0,Math.min(A[0]+A[2],B[0]+B[2])-Math.max(A[0],B[0])),iy=Math.max(0,Math.min(A[1]+A[3],B[1]+B[3])-Math.max(A[1],B[1]));return ix*iy/Math.max(1,Math.min(A[2]*A[3],B[2]*B[3]))>.6}
 function dedupeDets(all,iou){const ar=b=>b[2]*b[3],kind=c=>c==='person'?'p':'v';
   const cont=(A,B)=>{const ix=Math.max(0,Math.min(A[0]+A[2],B[0]+B[2])-Math.max(A[0],B[0])),iy=Math.max(0,Math.min(A[1]+A[3],B[1]+B[3])-Math.max(A[1],B[1]));return ix*iy/Math.max(1,Math.min(ar(A),ar(B)))};
   iou=iou||((A,B)=>{const ix=Math.max(0,Math.min(A[0]+A[2],B[0]+B[2])-Math.max(A[0],B[0])),iy=Math.max(0,Math.min(A[1]+A[3],B[1]+B[3])-Math.max(A[1],B[1])),i=ix*iy;return i/(ar(A)+ar(B)-i)});

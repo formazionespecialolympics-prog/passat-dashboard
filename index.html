@@ -1608,7 +1608,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.24.7';
+var PAGE_VER='4.24.9';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -2507,11 +2507,12 @@ function rolesTick(now,prev,iou){
     else{role='side';
       if(H.length>=3){const b=H[H.length-1],a=H.find(x=>b.t-x.t<=1100)||H[0],dt=(b.t-a.t)/1000;
         // entra in corsia: il bordo interno si avvicina al centro della mia corsia di almeno 0,35 mezze corsie al secondo
-        if(dt>=.4&&a.g-b.g>.3&&(a.g-b.g)/dt>.35&&b.g<1.05&&(m==null||m<Math.max(15,speed/3.6*2.5))&&(lanes&&lanes.l&&lanes.r||Math.abs(turnRate)<5))T.cutT=now+1500;
+        if(speed>=15&&dt>=.4&&a.g-b.g>.3&&(a.g-b.g)/dt>.35&&b.g<1.05&&(m==null||m<Math.max(15,speed/3.6*2.5))&&(lanes&&lanes.l&&lanes.r||Math.abs(turnRate)<5))T.cutT=now+1500;
         // fermo a lato: si avvicina circa alla mia velocità (dalla crescita della larghezza)
         const W=T.h.filter(x=>x.w>0);if(speed>12&&W.length>=3&&m!=null){const w0=W[0],w1=W[W.length-1],dw=(w1.t-w0.t)/1000;
           if(dw>=.4){const k=Math.log(w1.w/w0.w)/dw,M=W.filter(x=>x.m!=null),dm=M.length>=2&&M[M.length-1].t>M[0].t?(M[0].m-M[M.length-1].m)/((M[M.length-1].t-M[0].t)/1000):0,close=Math.max(k*m,dm);
             if(close>speed/3.6*.45)T.park=true;else if(close<speed/3.6*.15&&W.length>=5)T.park=false}}}
+      if(speed<15)T.cutT=0;/* v4.24.6: da fermo/piano (auto parcheggiate) niente «entra in corsia»: il riquadro che ballava sembrava una macchina che si sposta */
       if(now<T.cutT)role='cut';else if(onPath(d,1.2))role='path';else if(T.park)role='park'}
     T.role=role;d.role=role}
   for(const [k,T] of vTrk)if(now-T.seen>2500)vTrk.delete(k)}
@@ -2610,7 +2611,10 @@ async function detect(){
   /* v4.22.6: un debole diventa veicolo solo se un'analisi diversa (altro istante) o il riquadro già mostrato lo conferma */
   {const loC=all.filter(d=>d.lo);if(loC.length||lowSeen.length){all=all.filter(d=>!d.lo||lowSeen.some(p=>p.class===d.class&&Math.abs(p.pt-d.pt)>150&&iou(p.bbox,d.bbox)>.3)||prevDets.some(p=>p.class===d.class&&iou(p.bbox,d.bbox)>.3));lowSeen=loC.map(d=>({class:d.class,bbox:d.bbox,pt:d.pt,t:nowD})).concat(lowSeen.filter(p=>nowD-p.t<2500&&!loC.some(d=>Math.abs(p.pt-d.pt)<=150&&iou(p.bbox,d.bbox)>.8))).slice(0,16)}}
   /* v4.24.5: riquadri gonfiati (foto 29/12: l'auto vicina da fermo diventava un riquadro largo come mezza immagine, con bordo basso sul fondo → distanza fissa ≈2,5 m, e quando poi tornava giusto si restringeva = «VIA»). Un veicolo non è più largo della corsia (×1,25) alla sua riga: si scarta */
-  {const vw1=fw();all=all.filter(d=>{if(d.class==='person'||XCL[d.class])return true;const[bx,by,bw,bh]=d.bbox,L=laneAt(by+bh);if(L&&L.half>1&&bw>L.half*2*1.25)return false;return bw<vw1*.8})}
+  {const vw1=fw();all=all.filter(d=>{if(d.class==='person'||XCL[d.class])return true;const[bx,by,bw,bh]=d.bbox,L=laneAt(by+bh);if(L&&L.half>1&&bw>L.half*2*1.25)return false;
+    /* v4.24.8: pedoni scambiati per auto («auto ≈4 m» su una persona): un'auto/camion/bus visto da dietro è largo almeno ~0,6 volte la sua altezza; più stretto = persona. Se poi un pedone sovrapposto sta quasi sullo stesso riquadro, vince il pedone */
+    if(/^(car|truck|bus)$/.test(d.class)){if(bw<bh*.6)return false;if(all.some(q=>q.class==='person'&&q.score>=d.score-.1&&iou(q.bbox,d.bbox)>.55))return false}
+    return bw<vw1*.8})}
   dets=dedupeDets(all,iou);
   // riquadri più fermi: si fondono con quelli di prima dello stesso oggetto
   dets=dets.map(d=>{const p=prevDets.find(x=>x.class===d.class&&iou(x.bbox,d.bbox)>.3);return p?{class:d.class,score:d.score,bbox:d.bbox.map((v,i)=>p.bbox[i]*.55+v*.45)}:d});

@@ -24,6 +24,8 @@ jobs:
           curl -sSLo android/app/src/main/assets/efficientdet_lite0.tflite https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/int8/latest/efficientdet_lite0.tflite
           test $(stat -c %s android/app/src/main/assets/efficientdet_lite0.tflite) -gt 4000000
           cp index.html android/app/src/main/assets/www/index.html
+      - name: Voce neurale di Nova (libreria e voce italiana offline)
+        run: bash android/fetch-voice.sh
       - name: Compila APK
         working-directory: android
         run: gradle --no-daemon assembleDebug

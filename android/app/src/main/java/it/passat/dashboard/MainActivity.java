@@ -77,6 +77,7 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         try { VoiceOut.init(this); } catch (Exception e) { }
+        try { NeuralVoice.init(this); } catch (Throwable e) { }
         web = new WebView(this);
         setContentView(web);
         hideBars();
@@ -475,10 +476,15 @@ public class MainActivity extends Activity {
             } catch (Throwable e) { return "{}"; }
         }
         @JavascriptInterface public boolean speak(String t, float vol) { return VoiceOut.speak(MainActivity.this, t, vol); }
+        @JavascriptInterface public boolean speak2(String t, float vol, boolean urgent) { return VoiceOut.speak(MainActivity.this, t, vol, urgent); }
+        @JavascriptInterface public String neuralState() { NeuralVoice.init(MainActivity.this); return NeuralVoice.stateJson(); }
+        @JavascriptInterface public void setNeural(boolean on) { getSharedPreferences("app", 0).edit().putBoolean("neural", on).apply(); NeuralVoice.enabled = on; if (!on) NeuralVoice.cancel(); }
         @JavascriptInterface public String voiceState() { VoiceOut.init(MainActivity.this); return VoiceOut.stateJson(); }
         @JavascriptInterface public String voices() { return VoiceOut.voices(MainActivity.this); }
         @JavascriptInterface public void setVoice(String n) { VoiceOut.setVoice(MainActivity.this, n); }
         @JavascriptInterface public void setTone(float p, float r) { VoiceOut.setTone(MainActivity.this, p, r); }
+        @JavascriptInterface public String voicesInfo() { return VoiceOut.voicesInfo(MainActivity.this); }
+        @JavascriptInterface public boolean openTtsSettings() { try { Intent it = new Intent("com.android.settings.TTS_SETTINGS"); it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(it); return true; } catch (Exception e) { try { Intent it = new Intent(android.speech.tts.TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA); it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(it); return true; } catch (Exception e2) { return false; } } }
         @JavascriptInterface public void newsFetch() { News.fetch(); }
         @JavascriptInterface public String newsGet() { return News.get(); }
         @JavascriptInterface public String detPoll(float vx, float vy) { return det.poll(vx, vy); }

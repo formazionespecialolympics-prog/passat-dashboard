@@ -1441,6 +1441,8 @@ body.tes.dk #obd{background:#181b1f!important}
     <label class="chk"><input id="sVoice" type="checkbox"> Voce (saluto, avvisi importanti, voto del viaggio)</label>
     <div class="two" id="voiceBox" hidden><label>Voce<select id="sVoiceN"></select></label><div class="act" style="align-self:end"><button type="button" id="sVoiceT">Prova voce</button></div></div>
     <div id="ttsHelpSet" class="ttsHelp" hidden></div>
+    <label class="chk" id="neuRow" hidden><input id="sNeu" type="checkbox"> Voce naturale di Nova (inclusa nell'app, senza internet)</label>
+    <div id="voiceInfo" style="color:var(--dim);font-size:14px;margin:2px 0 6px"></div><div class="act" id="voiceBtns" style="gap:8px"><button type="button" id="sVoiceNext">Prova la voce dopo</button><button type="button" id="sVoiceSet">Voci Google (Impostazioni Android)</button></div>
     <div class="two" id="toneBox" hidden><label>Tono della voce<select id="sTone"><option value="nat">Naturale</option><option value="calda">Calda e lenta</option><option value="sens">Sensuale (più bassa e lenta)</option></select></label><div class="act" style="align-self:end"><button type="button" id="sToneT">Ascolta il tono</button></div></div>
     <div id="compBox"><h3 style="margin:10px 0 2px;font-size:16px">Compagno di viaggio</h3><label>Come si chiama la voce<input id="sAi" type="text" maxlength="16" placeholder="Nova" autocomplete="off" enterkeyhint="done"></label><small style="color:var(--dim)">Gli allarmi importanti (acqua troppo calda, freno a mano, porte, pedoni, frenata) restano sempre accesi.</small>
     <label class="chk"><input id="cStrade" type="checkbox"> Strade e curiosità (ti racconta dove passi)</label>
@@ -1614,7 +1616,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.27.2';
+var PAGE_VER='4.28.0';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -4183,7 +4185,7 @@ var sayLog=[];window.__say=()=>sayLog;
 function say(t){if(!t)return false;sayLog.push(t);if(sayLog.length>20)sayLog.shift();if(car.voice===false||car.sound===false)return false;
   /* v3.9: all'accensione la sintesi vocale dello stereo può metterci parecchi secondi a partire: se non è ancora pronta riprova per 20 s invece di tacere */
   const vol=car.vol==null?.8:Math.max(.5,car.vol),t0=Date.now();
-  const go=()=>{let ok=false;try{if(window.PassatApp&&PassatApp.speak)ok=PassatApp.speak(t,vol)}catch(e){}
+  const go=()=>{let ok=false;try{if(window.PassatApp&&PassatApp.speak)ok=(PassatApp.speak2?PassatApp.speak2(t,vol,!!window.__sayUrgent):PassatApp.speak(t,vol))}catch(e){}
     if(!ok&&window.PassatApp&&PassatApp.voiceState&&Date.now()-t0<20000){let st='';try{st=JSON.parse(PassatApp.voiceState()).stato||''}catch(e){}
       if(/avvio|spenta/.test(st)){setTimeout(go,1000);return}}
     if(!ok)try{window.__errLog&&window.__errLog('voce non partita: '+(window.PassatApp&&PassatApp.voiceState?PassatApp.voiceState():'app senza voce'))}catch(e){}
@@ -4350,9 +4352,17 @@ function ttsWire(box){box.querySelectorAll('[data-tts]').forEach(b=>b.addEventLi
   try{ok=PassatApp.openApp(w==='store'?'com.android.vending':'com.android.settings')}catch(x){}
   window.__ttsMsg=ok?'':(w==='store'?'Su questo stereo il Play Store non c\'è: si può installare l\'app scaricando il file APK (chiedimelo).':'Non riesco ad aprire le Impostazioni: aprile dal menu dello stereo.');const m=box.querySelector('.ttsMsg');if(m)m.textContent=window.__ttsMsg}))}
 function voiceUI(){const box=$('voiceBox');if(!hasVoice()){box.hidden=true;return}box.hidden=false;{const h=$('ttsHelpSet');if(h){const miss=ttsMissing();h.hidden=!miss;if(miss){h.innerHTML=ttsHelpHTML();ttsWire(h)}}}let L=[],st={};try{L=JSON.parse(PassatApp.voices())}catch(e){}try{st=JSON.parse(PassatApp.voiceState())}catch(e){}
-  const sel=$('sVoiceN');sel.innerHTML=L.length?L.map(n=>`<option value="${n}">${n}</option>`).join(''):'<option value="">'+(st.stato||'nessuna voce italiana')+'</option>';if(st.voce)sel.value=st.voce}
+  let I=[];try{I=JSON.parse(PassatApp.voicesInfo())}catch(e){}
+  const QN=q=>q>=500?'ottima':q>=400?'alta':q>=300?'buona':'base';
+  const sel=$('sVoiceN');sel.innerHTML=L.length?'<option value="">Automatica (la migliore)</option>'+(I.length?I:L.map(n=>({n:n}))).map(v=>`<option value="${v.n}">${v.n}${v.q?' · '+QN(v.q):''}${v.net?' · online':''}</option>`).join(''):'<option value="">'+(st.stato||'nessuna voce italiana')+'</option>';sel.value=st.auto===false&&st.voce?st.voce:'';
+  {let ns=null;try{ns=PassatApp.neuralState&&JSON.parse(PassatApp.neuralState())}catch(e){}const nr=$('neuRow');nr.hidden=!ns;if(ns){$('sNeu').checked=ns.attiva!==false;window.__neuInfo='Voce naturale: '+(ns.stato==='pronta'?'pronta'+(ns.frasi?' · ultima frase '+Math.round(ns.sintesi_ms/100)/10+' s, inizio dopo '+Math.round(ns.primo_ms/100)/10+' s':''):ns.stato==='preparazione'?'in preparazione (la prima volta ci mette circa un minuto)':ns.stato)+'. '}else window.__neuInfo=''}
+  {const h=$('voiceInfo');if(h)h.textContent=(window.__neuInfo||'')+(st.motore?'Motore vocale: '+st.motore+(st.voce?' · in uso: '+st.voce:'')+(st.motore==='di serie'?'. Per una voce più naturale installa «Sintesi vocale Google».':''):'')}}
 $('sVoiceN').addEventListener('change',()=>{try{PassatApp.setVoice($('sVoiceN').value)}catch(e){}});
-$('sVoiceT').addEventListener('click',()=>{const nm=$('sName').value.trim();const ok=hasVoice()&&PassatApp.speak('Ciao'+(nm?' '+nm:'')+', sono la voce della tua Passat. Buon viaggio.',car.vol==null?.8:Math.max(.5,car.vol));
+$('sNeu').addEventListener('change',()=>{try{PassatApp.setNeural($('sNeu').checked)}catch(e){}});
+$('sVoiceNext').addEventListener('click',()=>{const sel=$('sVoiceN'),o=[].slice.call(sel.options).filter(x=>x.value);if(!o.length)return;let i=o.findIndex(x=>x.value===sel.value);i=(i+1)%o.length;sel.value=o[i].value;try{PassatApp.setVoice(sel.value)}catch(e){}
+  setTimeout(()=>{try{(PassatApp.speak2?PassatApp.speak2:PassatApp.speak)('Ciao, sono Nova. Ti piace come suono?',car.vol==null?.8:Math.max(.5,car.vol),false)}catch(e){}},400)});
+$('sVoiceSet').addEventListener('click',()=>{let ok=false;try{ok=PassatApp.openTtsSettings&&PassatApp.openTtsSettings()}catch(e){}if(!ok)try{ok=PassatApp.openApp('com.android.settings')}catch(e){}$('voiceInfo').textContent=ok?'Vai in «Output di sintesi vocale», scegli Google e scarica i dati dell\'italiano.':'Non riesco ad aprire le Impostazioni: aprile dal menu dello stereo.'});
+$('sVoiceT').addEventListener('click',()=>{const nm=$('sName').value.trim();const ok=hasVoice()&&(PassatApp.speak2?PassatApp.speak2:PassatApp.speak)('Ciao'+(nm?' '+nm:'')+', sono Nova, la voce della tua Passat. Buon viaggio.',car.vol==null?.8:Math.max(.5,car.vol),false);
   if(!ok){let st={};try{st=JSON.parse(PassatApp.voiceState())}catch(e){}$('sVoiceT').textContent=st.stato||'voce non disponibile';setTimeout(()=>$('sVoiceT').textContent='Prova voce',3000)}});
 
 /* ===== v3.9: stato del box CAN sempre visibile + ripartenza automatica dell'ascolto + luci di posizione ===== */
@@ -4538,7 +4548,7 @@ rgShow();setInterval(rgShow,30000);
   const durata=t=>900+t.length*72;
   function run(){clearTimeout(qT);if(!q.length)return;const w=busyTo-Date.now();if(w>0){qT=setTimeout(run,w+150);return}
     const it=q.shift();if(Date.now()-it.at>it.ttl){run();return}speakNow(it.t,it.p,it.again,it.key);if(q.length)qT=setTimeout(run,durata(it.t)+250)}
-  function speakNow(t,p,again,key){if(p>=3&&window.__faceHideNow)__faceHideNow(durata(t)+500);if(say(t)){busyTo=Date.now()+durata(t);busyPri=p;cur={key:key,again:again,p:p,t0:Date.now(),dur:durata(t)};if(p>=2)lastHigh=Date.now()}}
+  function speakNow(t,p,again,key){if(p>=3&&window.__faceHideNow)__faceHideNow(durata(t)+500);window.__sayUrgent=p>=3;const okS=say(t);window.__sayUrgent=false;if(okS){busyTo=Date.now()+durata(t);busyPri=p;cur={key:key,again:again,p:p,t0:Date.now(),dur:durata(t)};if(p>=2)lastHigh=Date.now()}}
   /* talk(chiave, frase, priorità 1-3, pausa minima tra due volte la stessa chiave) */
   function talk(key,t,p,cool,again){if(!t)return false;if(key&&GATE[key]&&car.c&&car.c[GATE[key]]===false)return false;const now=Date.now();if(key&&said[key]&&now-said[key]<cool)return false;if(key)said[key]=now;
     if(now<busyTo&&p<=busyPri){for(let i=q.length-1;i>=0;i--)if(q[i].key===key)q.splice(i,1);q.push({key,t,p,again,at:now,ttl:p>=3?6000:45000});q.sort((a,b)=>b.p-a.p);run();return true}
@@ -4594,8 +4604,10 @@ rgShow();setInterval(rgShow,30000);
 })();
 (function(){/* v4.24.0 Compagno di viaggio, passo 1: tono caldo, curiosità sulle strade, commenti sullo stile di guida, tasto muto */
 var $=function(i){return document.getElementById(i)};
-var TONI={nat:[.95,.98],calda:[.88,.86],sens:[.8,.78]};
-function tono(){return TONI[car.tone]?car.tone:'calda'}
+/* v4.28: il tono «Naturale» non tocca la voce (1,0 / 1,0): abbassare e rallentare la fa suonare robotica. Chi aveva salvato un altro tono torna a Naturale una volta. */
+var TONI={nat:[1,1],calda:[.95,.93],sens:[.9,.88]};
+if(car.toneV!==2){car.tone='nat';car.toneV=2;store('passat-car',car)}
+function tono(){return TONI[car.tone]?car.tone:'nat'}
 function cOn(k){return !(car.c&&car.c[k]===false)}
 function applyTone(){try{if(window.PassatApp&&typeof PassatApp.setTone==='function'){var t=TONI[tono()];PassatApp.setTone(t[0],t[1])}}catch(e){}}
 window.compUI=function(){var m={cStrade:'strade',cStile:'stile',cMeteo:'meteo',cAutov:'autov',cCtrl:'ctrl',cPause:'pause',cMotore:'motore',cNews:'news',cFace:'face'};

@@ -163,6 +163,14 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
     ok('v3.7: saluto all\'avvio mostrato al primo avvio', !!(await js("return window.__greetShown||''")), await js("return window.__greetShown||'(nessuno)'"));
     { const vs = await js("try{return PassatApp.voiceState()+' | voci: '+PassatApp.voices()+' | parla: '+PassatApp.speak('Prova voce',0.5)}catch(e){return 'errore '+e}");
       ok('v3.7: voce (sintesi vocale Android) collegata alla pagina', /stato/.test(vs) && !/errore /.test(vs), vs); }
+    { // app 30: voce neurale di Nova (nell'APK, offline)
+      let ns = {}; for (let i = 0; i < 60; i++) { ns = JSON.parse(await js("return PassatApp.neuralState()")); if (ns.stato === 'pronta' || /errore/.test(ns.stato)) break; await sleep(3000); }
+      ok('app 30: voce neurale pronta', ns.stato === 'pronta', JSON.stringify(ns));
+      if (ns.stato === 'pronta') {
+        await js("return PassatApp.speak2('Ciao, sono Nova, la tua compagna di viaggio.',0.3,false)"); await sleep(10000);
+        ns = JSON.parse(await js("return PassatApp.neuralState()"));
+        ok('app 30: la voce neurale genera la frase', ns.frasi >= 1 && ns.audio_ms > 1000, JSON.stringify(ns));
+      } }
     await js("window.__hud(true);return 1"); await sleep(1200); shot('13a-vista-head-up');
     ok('v3.7: vista head-up si apre e si chiude', await js("return window.__hud()") && (await js("document.getElementById('hud').click();return window.__hud()")) === false, '');
     await js("window.__showScore({t:Date.now(),km:12.3,min:21,cons:5.8,s:{acc:88,brk:91,rpm:64,cons:80},tot:81,tip:'Cambia marcia prima.'});return 1"); await sleep(800); shot('13b-stile-di-guida');

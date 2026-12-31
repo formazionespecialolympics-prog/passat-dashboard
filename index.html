@@ -214,7 +214,7 @@ section{background:var(--card);border:1px solid var(--edge);border-radius:20px;b
 #temp{font-size:26px;line-height:1}
 #wxd{font-size:14px;margin:0;color:var(--dim)}
 #ice{font-size:13px;margin-left:6px}
-#fs,#night,#snd,#comp{position:static;opacity:1;background:rgba(255,255,255,.06);border:1px solid var(--edge);border-radius:12px;padding:0 12px;min-height:40px;font:500 14px Inter,sans-serif;color:var(--ink)}
+#fs,#night,#snd,#comp,#newsBtn{position:static;opacity:1;background:rgba(255,255,255,.06);border:1px solid var(--edge);border-radius:12px;padding:0 12px;min-height:40px;font:500 14px Inter,sans-serif;color:var(--ink)}
 .side{grid-template-rows:minmax(0,1fr) minmax(0,1.08fr);gap:10px}
 #gauge{background:none;border:0;box-shadow:none}
 #gauge svg{max-height:100%}
@@ -249,7 +249,7 @@ input,select,textarea{user-select:text;-webkit-user-select:text}
 button,a,select,.mi,.pl,#scene{cursor:pointer;transition:transform .08s,background-color .12s,border-color .12s}
 button:active,#apps a:active,.btns a:active,.pl a:active,.mi:active{transform:scale(.97);background-color:rgba(79,178,255,.16)!important;border-color:var(--blue)!important}
 #tabbar button{min-height:54px}
-#fs,#night,#snd,#comp{min-height:48px;padding:0 14px}
+#fs,#night,#snd,#comp,#newsBtn{min-height:48px;padding:0 14px}
 #comp.off,#snd.off{color:var(--dim);text-decoration:line-through}
 .btns button,.btns a{min-height:56px}
 .mi button,.pl button{min-height:52px;min-width:72px}
@@ -328,8 +328,8 @@ body.braking #me .tb{fill:#ff3b24}body.braking #me .lens{fill:#ff3b24}body.braki
 #me .ind{transition:fill .1s}body.blk-sx #me #tlL .ind,body.blk-q #me .ind{fill:url(#amb);animation:blk .9s steps(1) infinite}
 body.blk-dx #me #tlR .ind{fill:url(#amb);animation:blk .9s steps(1) infinite}
 body.blk-sx #me .igL,body.blk-q #me .igL,body.blk-dx #me .igR,body.blk-q #me .igR{animation:blkg .9s steps(1) infinite}@keyframes blkg{0%{opacity:.9}50%{opacity:0}}
-@media(max-width:1100px){#date{display:none}#fs,#night,#snd,#comp{padding:0 10px;font-size:13px}}
-@media(max-width:900px){#wxd,#ice{display:none}#fs,#night,#snd,#comp{padding:0 8px;font-size:12px;min-width:0;white-space:nowrap}#fs{font-size:0;width:44px}#fs::before{content:'⛶';font-size:20px}#apps .gear{padding:4px 8px;font-size:11px;top:2px;right:2px}#apps a{padding-right:10px}}
+@media(max-width:1100px){#date{display:none}#fs,#night,#snd,#comp,#newsBtn{padding:0 10px;font-size:13px}}
+@media(max-width:900px){#wxd,#ice{display:none}#fs,#night,#snd,#comp,#newsBtn{padding:0 8px;font-size:12px;min-width:0;white-space:nowrap}#fs{font-size:0;width:44px}#fs::before{content:'⛶';font-size:20px}#apps .gear{padding:4px 8px;font-size:11px;top:2px;right:2px}#apps a{padding-right:10px}}
 #viewBtn{min-height:48px;border-radius:999px;border:1px solid var(--blue);background:rgba(5,8,12,.8);color:var(--ink);font:600 14px Inter,sans-serif;padding:0 16px;margin-top:-6px}
 #hero .hud.tr{align-items:flex-start}
 #hero.ar #scene{display:none}
@@ -1167,6 +1167,7 @@ body.tes.dk #obd{background:#181b1f!important}
     <div id="wxnow"><span id="wIcoS" class="wico s"></span><span class="big" id="temp">--°</span><span><span id="wxd">Meteo…</span><span id="ice">Possibile ghiaccio</span></span><span id="hdrOut" hidden></span></div>
     <button id="snd" type="button">Suoni: sì</button>
     <button id="comp" type="button">Voce: sì</button>
+    <button id="newsBtn" type="button">Notizie</button>
     <button id="night" type="button">Tema: auto</button>
     <button id="fs" type="button" hidden>Schermo intero</button>
   </div>
@@ -1447,7 +1448,10 @@ body.tes.dk #obd{background:#181b1f!important}
     <label class="chk"><input id="cMeteo" type="checkbox"> Meteo sulla strada davanti</label>
     <label class="chk"><input id="cAutov" type="checkbox"> Autovelox, ZTL e limiti</label>
     <label class="chk"><input id="cCtrl" type="checkbox"> Controlli auto (scadenze e diagnosi)</label>
-    <label class="chk"><input id="cPause" type="checkbox"> Pause consigliate</label></div>
+    <label class="chk"><input id="cPause" type="checkbox"> Pause consigliate</label>
+    <label class="chk"><input id="cMotore" type="checkbox"> Dati del motore a voce (acqua, batteria, consumo, giri)</label>
+    <label class="chk"><input id="cNews" type="checkbox"> Titoli dei giornali (ANSA) ogni tanto</label>
+    <div class="two"><label>Quanto parla<select id="sLoq"><option value="poca">Poco</option><option value="media">Normale</option><option value="tanta">Tanto</option></select></label><div class="act" style="align-self:end"><button type="button" id="newsNow">Leggi le notizie ora</button></div></div></div>
     <button type="button" id="adasFnBtn" class="adasBtn"></button>
     <label class="chk"><input id="sHud" type="checkbox"> Vista head-up da sola di notte (in marcia)</label>
     <label class="chk"><input id="sLite" type="checkbox"> Modalità leggera (senza bagliori, se lo stereo rallenta)</label>
@@ -1609,7 +1613,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.25.0';
+var PAGE_VER='4.26.0';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -4520,22 +4524,24 @@ rgShow();setInterval(rgShow,30000);
    Una sola regia per la voce: frasi parlate come le direbbe una persona, niente ripetizioni a raffica,
    un avviso importante interrompe uno meno importante, uno meno importante aspetta che l'altro finisca. */
 (function(){
-  const said={},q=[];let busyTo=0,busyPri=0,qT=0;
+  const said={},q=[];let busyTo=0,busyPri=0,qT=0,cur=null,lastHigh=0;
   /* v4.24: gli interruttori del Compagno di viaggio spengono solo queste voci; gli allarmi non sono qui */
   const GATE={cam:'autov',ztl:'autov',lim:'autov',limd:'autov',pause:'pause',scad:'ctrl'};
-  window.__voceBusy=()=>Date.now()<busyTo||q.length>0;
+  window.__voceBusy=()=>Date.now()<busyTo||q.length>0;window.__voceHigh=()=>lastHigh;
   const pick=a=>a[Math.floor(Math.random()*a.length)];
   const nm=()=>{const n=(car.name||'').trim();return n?n.split(/\s+/)[0]:''};
   const num=n=>String(Math.round(n));
   const metri=m=>m>=950?'un chilometro':m>=180?num(Math.round(m/100)*100)+' metri':'pochi metri';
   const durata=t=>900+t.length*72;
   function run(){clearTimeout(qT);if(!q.length)return;const w=busyTo-Date.now();if(w>0){qT=setTimeout(run,w+150);return}
-    const it=q.shift();if(Date.now()-it.at>it.ttl){run();return}speakNow(it.t,it.p);if(q.length)qT=setTimeout(run,durata(it.t)+250)}
-  function speakNow(t,p){if(say(t)){busyTo=Date.now()+durata(t);busyPri=p}}
+    const it=q.shift();if(Date.now()-it.at>it.ttl){run();return}speakNow(it.t,it.p,it.again,it.key);if(q.length)qT=setTimeout(run,durata(it.t)+250)}
+  function speakNow(t,p,again,key){if(say(t)){busyTo=Date.now()+durata(t);busyPri=p;cur={key:key,again:again,p:p,t0:Date.now(),dur:durata(t)};if(p>=2)lastHigh=Date.now()}}
   /* talk(chiave, frase, priorità 1-3, pausa minima tra due volte la stessa chiave) */
-  function talk(key,t,p,cool){if(!t)return false;if(key&&GATE[key]&&car.c&&car.c[GATE[key]]===false)return false;const now=Date.now();if(key&&said[key]&&now-said[key]<cool)return false;if(key)said[key]=now;
-    if(now<busyTo&&p<=busyPri){for(let i=q.length-1;i>=0;i--)if(q[i].key===key)q.splice(i,1);q.push({key,t,p,at:now,ttl:p>=3?6000:45000});q.sort((a,b)=>b.p-a.p);run();return true}
-    speakNow(t,p);return true}
+  function talk(key,t,p,cool,again){if(!t)return false;if(key&&GATE[key]&&car.c&&car.c[GATE[key]]===false)return false;const now=Date.now();if(key&&said[key]&&now-said[key]<cool)return false;if(key)said[key]=now;
+    if(now<busyTo&&p<=busyPri){for(let i=q.length-1;i>=0;i--)if(q[i].key===key)q.splice(i,1);q.push({key,t,p,again,at:now,ttl:p>=3?6000:45000});q.sort((a,b)=>b.p-a.p);run();return true}
+    /* v4.26: un avviso importante taglia la frase del compagno: se era a metà, la riprende dopo con «Dicevo...» */
+    if(now<busyTo&&p>busyPri&&cur&&cur.again&&now-cur.t0<cur.dur*.8){q.push({key:cur.key,t:cur.again,p:cur.p,at:now,ttl:300000});q.sort((a,b)=>b.p-a.p)}
+    speakNow(t,p,again,key);if(q.length)qT=setTimeout(run,durata(t)+250);return true}
   window.__talk=talk;window.__talkReset=()=>{for(const k in said)delete said[k];q.length=0;busyTo=0};
   const vOn=()=>car.voice!==false&&car.sound!==false;
   const PORTE={'ant. sx':'la portiera del guidatore','ant. dx':'la portiera del passeggero','post. sx':'la portiera dietro a sinistra','post. dx':'la portiera dietro a destra','baule':'il bagagliaio','cofano':'il cofano'};
@@ -4589,11 +4595,12 @@ var TONI={nat:[.95,.98],calda:[.88,.86],sens:[.8,.78]};
 function tono(){return TONI[car.tone]?car.tone:'calda'}
 function cOn(k){return !(car.c&&car.c[k]===false)}
 function applyTone(){try{if(window.PassatApp&&typeof PassatApp.setTone==='function'){var t=TONI[tono()];PassatApp.setTone(t[0],t[1])}}catch(e){}}
-window.compUI=function(){var m={cStrade:'strade',cStile:'stile',cMeteo:'meteo',cAutov:'autov',cCtrl:'ctrl',cPause:'pause'};
-  for(var id in m)$(id).checked=cOn(m[id]);
+window.compUI=function(){var m={cStrade:'strade',cStile:'stile',cMeteo:'meteo',cAutov:'autov',cCtrl:'ctrl',cPause:'pause',cMotore:'motore',cNews:'news'};
+  for(var id in m)$(id).checked=cOn(m[id]);$('sLoq').value=car.loq||'media';
   var has=typeof window.hasVoice==='function'&&hasVoice();$('toneBox').hidden=!has;$('sTone').value=tono();
   $('sTone').title=(window.PassatApp&&typeof PassatApp.setTone==='function')?'':'Per cambiare il tono serve l\'app 27 o più nuova: finché non la installi cambia solo il modo di parlare, non la voce.'};
-(function(){var m={cStrade:'strade',cStile:'stile',cMeteo:'meteo',cAutov:'autov',cCtrl:'ctrl',cPause:'pause'};
+(function(){var m={cStrade:'strade',cStile:'stile',cMeteo:'meteo',cAutov:'autov',cCtrl:'ctrl',cPause:'pause',cMotore:'motore',cNews:'news'};
+  $('sLoq').addEventListener('change',function(){car.loq=this.value;store('passat-car',car)});
   Object.keys(m).forEach(function(id){$(id).addEventListener('change',function(){car.c=car.c||{};if(this.checked)delete car.c[m[id]];else car.c[m[id]]=false;store('passat-car',car)})});
   $('sTone').addEventListener('change',function(){car.tone=this.value;store('passat-car',car);applyTone();sample()});
   $('sToneT').addEventListener('click',sample)})();
@@ -4604,14 +4611,16 @@ function btn(){var b=$('comp');b.textContent='Voce: '+(car.comp===false?'no':'s�
 $('comp').addEventListener('click',function(){car.comp=car.comp===false;store('passat-car',car);btn();if(car.comp!==false)say((nome()||'Ciao')+', eccomi.')});
 btn();setTimeout(applyTone,3000);
 /* ---- curiosità da Wikipedia: solo se la pagina c'è ed è sicura; altrimenti silenzio ---- */
+function lm(){return car.loq==='poca'?2:car.loq==='tanta'?.5:1}
+var lastFill=0,fillI=0,fillBusy=false,lastMet={};
 var told=load('passat-comp-told',[]),lastAny=0,lastFact=0,lastStyle=load('passat-comp-style',0),snap=null,pend=null;
-var memo={},COOL_ANY=90e3,COOL_FACT=4*60e3,COOL_STYLE=17*60e3,STAB=20000,STY=8*60;
+var wikiDesc={},memo={},COOL_ANY=60e3,COOL_FACT=3*60e3,COOL_STYLE=12*60e3,FILL=150e3,STAB=20000,STY=8*60;
 function frasi(t){t=t.replace(/\s*\([^)]*\)/g,'').replace(/\s+/g,' ').trim();var out=[],cur='';
   t.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý«"])/).forEach(function(x){if(cur&&/(^|\s)(\S{1,2}|ecc|sig|dott|prof|ing)\.$/.test(cur)){cur+=' '+x}else{if(cur)out.push(cur);cur=x}});if(cur)out.push(cur);return out}
 function taglia(extract){var f=frasi(extract);if(!f.length)return '';var r=f[0];if(f[1]&&(r+' '+f[1]).length<=250)r+=' '+f[1];return r.length>280?'':r}
 function wikiFact(title,place){if(!title)return Promise.resolve(null);if(memo[title]!==undefined)return Promise.resolve(memo[title]);
   return fetch('https://it.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title.replace(/ /g,'_'))+'?redirect=true').then(function(r){return r.ok?r.json():null}).then(function(j){
-    var res=null;if(j&&j.type==='standard'&&j.extract&&j.extract.length>=90&&!/può riferirsi a|può indicare/i.test(j.extract)){
+    wikiDesc[title]=(j&&j.description)||'';var res=null;if(j&&j.type==='standard'&&j.extract&&j.extract.length>=90&&!/può riferirsi a|può indicare/i.test(j.extract)){
       if(!place||/comune|frazione|città|paese|località|capoluogo|borgo|strada|via |autostrada|ponte|passo|valico|galleria/i.test((j.description||'')+' '+j.extract.slice(0,200))){var t=taglia(j.extract);if(t)res={title:j.title,text:t}}}
     memo[title]=res;return res}).catch(function(){return null})}
 function dirt(k){if(told.indexOf(k)>=0)return false;told.push(k);if(told.length>300)told.shift();store('passat-comp-told',told);return true}
@@ -4619,14 +4628,14 @@ var INTRO_T=['{n}stai entrando a {x}. Ti racconto una cosa, se ti va.','Siamo a 
 var INTRO_R=['{n}ora sei su {x}. Ti dico una curiosità.','Su {x}{m}... lo sapevi?'];
 function fill(t,x){var n=nome();return t.replace('{x}',x).replace('{n}',n?n+', ':'').replace('{m}',n?', '+n:'')}
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
-function free(){var now=Date.now();return car.comp!==false&&speed>15&&!window.demoOn&&now-lastAny>COOL_ANY&&!(window.__voceBusy&&__voceBusy())&&!(limit&&speed>limit+5)&&!(window.__greetShown&&!$('greet').hidden)}
+function free(){var now=Date.now();return car.comp!==false&&speed>15&&!window.demoOn&&now-lastAny>COOL_ANY*lm()&&now-(window.__voceHigh?__voceHigh():0)>20000&&!(window.__voceBusy&&__voceBusy())&&!(limit&&speed>limit+5)&&!(window.__greetShown&&!$('greet').hidden)}
 /* cambio comune / cambio strada: devono restare uguali 20 s prima di raccontare (niente rimbalzi agli incroci) */
 var curTown='',curRoad='',stable={k:'',t:0};
 function sample2(){var tw=($('town').textContent||'').split(',')[0].trim(),rd=window.__roadTags||null,rn=rd&&rd.wikipedia&&/^it:/.test(rd.wikipedia)?rd.wikipedia.slice(3):'';
   return{town:tw&&tw!=='—'&&tw!=='--'?tw:'',road:rn,roadLabel:(document.getElementById('road')||{}).textContent||''}}
 setInterval(function(){try{
   var now=Date.now(),s=sample2();
-  if(cOn('strade')&&free()&&now-lastFact>COOL_FACT&&!pend){
+  if(cOn('strade')&&free()&&now-lastFact>COOL_FACT*lm()&&!pend){
     var k=s.road?'r:'+s.road:(s.town?'t:'+s.town:'');
     var cand=s.road&&told.indexOf('r:'+s.road)<0?{k:'r:'+s.road,title:s.road,x:s.roadLabel.replace(/\s*·\s*/,' ').trim()||s.road,intro:INTRO_R,place:true}:(s.town&&told.indexOf('t:'+s.town)<0?{k:'t:'+s.town,title:s.town,x:s.town,intro:INTRO_T,place:true}:null);
     if(cand){if(stable.k!==cand.k){stable={k:cand.k,t:now}}
@@ -4635,19 +4644,66 @@ setInterval(function(){try{
         if(!free()||!cOn('strade'))return;
         if(!dirt(cand.k)){return}
         lastAny=lastFact=Date.now();var n=nome();
-        __talk('curio',fill(pick(cand.intro),cand.x)+' '+f.text,1,0);window.__compLast={k:cand.k,text:f.text}})}}
+        __talk('curio',fill(pick(cand.intro),cand.x)+' '+f.text,1,0,'Dicevo... '+f.text);window.__compLast={k:cand.k,text:f.text}})}}
     else stable={k:'',t:0}}
   /* stile di guida: raro, più complimenti che rimproveri */
   if(cOn('stile')&&free()){var t=window.__tripStat&&__tripStat();
     if(t&&t.sec>STY){if(!snap||snap.sec>t.sec){snap={acc:t.acc,brk:t.brk,sec:t.sec}}
-      if(now-lastStyle>COOL_STYLE&&t.sec-snap.sec>STY){var bad=(t.acc-snap.acc)+(t.brk-snap.brk),n=nome(),m=n?n+', ':'';
+      if(now-lastStyle>COOL_STYLE*lm()&&t.sec-snap.sec>STY){var bad=(t.acc-snap.acc)+(t.brk-snap.brk),n=nome(),m=n?n+', ':'';
         var txt=bad>=4?pick([m+'qualche accelerata un po\' decisa... lo so, ti piace. Ma i consumi salgono. Con calma, per me.','Piano'+(n?', '+n:'')+'... più dolce sul pedale. Il motore e il portafoglio ti ringraziano.'])
           :bad<=1?pick([m+'stai guidando che è un piacere... morbido, preciso. Continua così.','Mi piace come guidi'+(n?', '+n:'')+'. Dolce, senza strappi. I consumi ti ringraziano.','Bravo'+(n?' '+n:'')+'... così, piano e deciso. Si sta proprio bene con te.']):null;
         snap={acc:t.acc,brk:t.brk,sec:t.sec};
-        if(txt){lastAny=lastStyle=now;store('passat-comp-style',now);__talk('stile',txt,1,0)}}}
+        if(txt){lastAny=lastStyle=now;store('passat-comp-style',now);__talk('stile',txt,1,0,txt)}}}
     else if(!t)snap=null}
+  /* v4.26: tra una cosa e l'altra, a rotazione: dati del motore, un luogo qui vicino, un titolo di giornale */
+  if(!fillBusy&&free()&&now-lastFill>FILL*lm()){var ord=['motore','vicino','news'].filter(function(k){return cOn(k==='vicino'?'strade':k)});
+    if(ord.length){var k=ord[fillI++%ord.length];lastFill=now;
+      if(k==='motore'){if(fMotore())lastAny=now}
+      else{fillBusy=true;(k==='vicino'?fVicino():fNews()).then(function(ok){fillBusy=false;if(ok)lastAny=Date.now()},function(){fillBusy=false})}}}
 }catch(e){}},2000);
-window.__comp={cfg:function(a,f,st,stab,sty){COOL_ANY=a;COOL_FACT=f;COOL_STYLE=st;STAB=stab;STY=sty},car:function(o){return o?Object.assign(car,o):car},told:function(){return told},reset:function(){told.length=0;lastAny=lastFact=lastStyle=0;snap=null;memo={};pend=null;stable={k:'',t:0}},tono:tono,frasi:frasi,taglia:taglia};
+/* ---- dati del motore (solo se l'adattatore OBD sta rispondendo) ---- */
+function fMotore(){var o=null;try{o=obdFresh()?obdV:null}catch(e){}if(!o||o.rpm==null)return false;var n=nome(),now=Date.now(),L=[];
+  function c(k,t){if(now-(lastMet[k]||0)>20*60e3)L.push([k,t])}
+  if(o.cool!=null&&o.cool<100)c('cool',o.cool<65?"L'acqua è a "+o.cool+" gradi, il motore si sta ancora scaldando. Andiamoci piano.":"L'acqua è a "+o.cool+" gradi"+(o.cool<=96?', il motore sta benissimo.':', un po\' alta ma nella norma.'));
+  if(o.volt!=null)c('volt','La batteria sta a '+n1(o.volt,1)+' volt'+(o.volt>=13.2?', si carica che è un piacere.':o.volt>=12.2?', tutto regolare.':', un po\' bassa, tienila d\'occhio.'));
+  if(o.rpm>0)c('rpm','Il motore gira a '+o.rpm+' giri'+(o.rpm<2000?', un\'andatura rilassata, mi piace.':o.rpm>3000?', un po\' su di giri: se vuoi puoi cambiare marcia.':', tutto nella norma.'));
+  try{if(obdTrip&&obdTrip.km>3&&obdTrip.l>0)c('cons','Finora '+Math.round(obdTrip.km)+' chilometri, con un consumo medio di '+n1(obdTrip.l/obdTrip.km*100,1)+' litri ogni cento.')}catch(e){}
+  if(o.boost!=null&&o.boost>.5)c('boost','Senti il turbo? Sta spingendo a '+n1(o.boost,1)+' bar.');
+  if(!L.length)return false;var x=L[Math.floor(Math.random()*L.length)];lastMet[x[0]]=now;
+  var t=pick([n?n+', ':'',''])+x[1];__talk('motore',t,1,0,x[1]);return true}
+/* ---- luoghi qui vicino (Wikipedia, ricerca per posizione) ---- */
+var LAND=/castello|chiesa|basilica|cattedrale|santuario|abbazia|monastero|palazzo|torre|rocca|ponte|fiume|lago|monte|colle|parco|riserva|museo|teatro|fontana|villa|borgo|cascata|gola|grotta|anfiteatro|acquedotto|porta|mura|fortezza|faro|passo/i;
+function fVicino(){var p=window.__lastPos&&__lastPos();if(!p)return Promise.resolve(false);
+  return fetch('https://it.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord='+p.lat.toFixed(5)+'%7C'+p.lon.toFixed(5)+'&gsradius=2000&gslimit=10&format=json&origin=*').then(function(r){return r.json()}).then(function(j){
+    var a=((j.query||{}).geosearch||[]).filter(function(g){return told.indexOf('p:'+g.title)<0}).slice(0,4);
+    return a.reduce(function(pr,g){return pr.then(function(done){if(done)return done;return wikiFact(g.title,false).then(function(f){
+      told.push('p:'+g.title);store('passat-comp-told',told);if(!f)return false;
+      var d=wikiDesc[g.title]||'';if(!LAND.test(d+' '+f.text.slice(0,120)))return false;if(!free()||!cOn('strade'))return false;
+      var m=Math.max(50,Math.round(g.dist/50)*50),n=nome();
+      __talk('vicino',(n?n+', ':'')+"qui vicino, a circa "+m+" metri, c'è "+g.title+". "+f.text,1,0,'Dicevo... '+f.text);return true})})},Promise.resolve(false))}).catch(function(){return false})}
+/* ---- notizie: titoli ANSA (lo scarica l'app, la pagina da sola non può) ---- */
+var newsList=[],newsAt=0;
+function newsLoad(){if(newsList.length&&Date.now()-newsAt<15*60e3)return Promise.resolve(newsList);
+  return new Promise(function(res){var A=window.PassatApp;
+    function parse(xml){try{var d=new DOMParser().parseFromString(xml,'text/xml'),it=[].slice.call(d.querySelectorAll('item'));
+      var out=it.map(function(i){var t=i.querySelector('title');return{k:(i.querySelector('guid')||t||{}).textContent||'',t:((t||{}).textContent||'').replace(/\s+/g,' ').trim()}}).filter(function(x){return x.t.length>=25&&x.t.length<=170});
+      if(out.length){newsList=out;newsAt=Date.now()}res(out)}catch(e){res([])}}
+    if(A&&typeof A.newsFetch==='function'){try{A.newsFetch()}catch(e){res([]);return}var n=0,iv=setInterval(function(){var r=null;try{r=JSON.parse(A.newsGet())}catch(e){}
+      if(r&&r.xml&&Date.now()-r.at<60e3){clearInterval(iv);parse(r.xml)}else if(++n>12){clearInterval(iv);res(newsList)}},1000)}
+    else res(newsList)})}
+var BAD=/mort[oie]|morti|strage|omicid|uccis|stupr|cadaver|suicid|ferit|incidente mortale|sangue|attentat/i;
+function fNews(){return newsLoad().then(function(L){var x=L.filter(function(i){return told.indexOf('n:'+i.k)<0&&!BAD.test(i.t)})[0];if(!x||!free()||!cOn('news'))return false;
+  told.push('n:'+x.k);store('passat-comp-told',told);var n=nome(),t=x.t.replace(/[.!?]+$/,'');
+  __talk('news',pick(['Dai giornali, ','Una notizia dall\'ANSA: ',(n?n+', ':'')+'dai giornali di oggi: '])+t+'.',1,0,'Dicevo... '+t+'.');return true})}
+$('newsBtn').addEventListener('click',function(){if(window.__voceBusy&&__voceBusy())return;var n=nome();
+  newsLoad().then(function(L){var a=L.filter(function(i){return told.indexOf('n:'+i.k)<0}).slice(0,3);
+    if(!a.length)a=L.slice(0,3);
+    if(!a.length){say('Adesso non riesco a prendere le notizie, forse manca la connessione.');return}
+    a.forEach(function(i){if(told.indexOf('n:'+i.k)<0)told.push('n:'+i.k)});store('passat-comp-told',told);lastAny=Date.now();
+    say('Ecco i titoli del momento'+(n?', '+n:'')+'. Dall\'ANSA. '+a.map(function(i){return i.t.replace(/[.!?]+$/,'')}).join('. ... ')+'.')})});
+$('newsNow').addEventListener('click',function(){$('newsBtn').click()});
+window.__lastPos=function(){return lastPosP};
+window.__comp={cfg:function(a,f,st,stab,sty,fill){COOL_ANY=a;COOL_FACT=f;COOL_STYLE=st;STAB=stab;STY=sty;if(fill)FILL=fill},car:function(o){return o?Object.assign(car,o):car},told:function(){return told},reset:function(){told.length=0;lastAny=lastFact=lastStyle=0;snap=null;memo={};pend=null;stable={k:'',t:0}},tono:tono,frasi:frasi,taglia:taglia};
 })();
 }
 </script>

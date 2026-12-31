@@ -27,6 +27,9 @@ class NeuralVoice {
     static volatile int gen = 0; static volatile boolean enabled = true;
     static OfflineTts tts; static AudioTrack track; static int trackRate = 0;
     static final String VER = "1";
+    interface Ev { void on(boolean start, long endInMs); }
+    static volatile Ev ev;
+    static void fire(boolean start, long ms) { try { Ev e = ev; if (e != null) e.on(start, ms); } catch (Throwable x) { } }
     static final ExecutorService ex = Executors.newSingleThreadExecutor();
 
     static synchronized void init(final Context ctx) {
@@ -65,7 +68,7 @@ class NeuralVoice {
     static void deleteRec(File f) { if (f.isDirectory()) { File[] a = f.listFiles(); if (a != null) for (File x : a) deleteRec(x); } f.delete(); }
 
     static void cancel() {
-        gen++;
+        gen++; fire(false, 0);
         try { AudioTrack t = track; if (t != null) { t.pause(); t.flush(); } } catch (Throwable e) { }
     }
 
@@ -94,13 +97,17 @@ class NeuralVoice {
         tts.generateWithCallback(text, 0, Math.max(0.6f, Math.min(1.4f, speed)), new Function1<float[], Integer>() {
             public Integer invoke(float[] s) {
                 if (my != gen) return 0;
-                if (first[0] == 0) first[0] = System.currentTimeMillis() - t0;
+                if (first[0] == 0) { first[0] = System.currentTimeMillis() - t0; fire(true, 0); }
                 samples[0] += s.length; t.write(s, 0, s.length, AudioTrack.WRITE_BLOCKING);
                 return my != gen ? 0 : 1;
             }
         });
         synthMs = System.currentTimeMillis() - t0; firstMs = first[0]; audioMs = samples[0] * 1000L / rate; count++;
-        if (my == gen) { try { t.stop(); } catch (Throwable e) { } }
+        if (my == gen) {
+            long left = 0; try { left = Math.max(0, (samples[0] - (t.getPlaybackHeadPosition() & 0xFFFFFFFFL)) * 1000L / rate); } catch (Throwable e) { }
+            fire(false, left + 150);
+            try { t.stop(); } catch (Throwable e) { }
+        }
         if (am != null) am.abandonAudioFocus(VoiceOut.fl);
     }
 

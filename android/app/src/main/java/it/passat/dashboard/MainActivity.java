@@ -78,6 +78,9 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         try { VoiceOut.init(this); } catch (Exception e) { }
         try { NeuralVoice.init(this); } catch (Throwable e) { }
+        NeuralVoice.ev = new NeuralVoice.Ev() { public void on(final boolean start, final long ms) {
+            runOnUiThread(new Runnable() { public void run() { try { if (web != null) web.evaluateJavascript("window.__novaAudio&&window.__novaAudio(" + (start ? 1 : 0) + "," + ms + ")", null); } catch (Throwable e) { } } });
+        } };
         web = new WebView(this);
         setContentView(web);
         hideBars();

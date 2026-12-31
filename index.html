@@ -1450,7 +1450,7 @@ body.tes.dk #obd{background:#181b1f!important}
     <label class="chk"><input id="cCtrl" type="checkbox"> Controlli auto (scadenze e diagnosi)</label>
     <label class="chk"><input id="cPause" type="checkbox"> Pause consigliate</label>
     <label class="chk"><input id="cMotore" type="checkbox"> Dati del motore a voce (acqua, batteria, consumo, giri)</label>
-    <label class="chk"><input id="cNews" type="checkbox"> Titoli dei giornali (ANSA) ogni tanto</label>
+    <label class="chk"><input id="cNews" type="checkbox"> Notizie dei giornali (ANSA) ogni tanto</label>
     <div class="two"><label>Quanto parla<select id="sLoq"><option value="poca">Poco</option><option value="media">Normale</option><option value="tanta">Tanto</option></select></label><div class="act" style="align-self:end"><button type="button" id="newsNow">Leggi le notizie ora</button></div></div></div>
     <button type="button" id="adasFnBtn" class="adasBtn"></button>
     <label class="chk"><input id="sHud" type="checkbox"> Vista head-up da sola di notte (in marcia)</label>
@@ -1613,7 +1613,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.26.1';
+var PAGE_VER='4.26.2';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -4686,21 +4686,26 @@ var newsList=[],newsAt=0;
 function newsLoad(){if(newsList.length&&Date.now()-newsAt<15*60e3)return Promise.resolve(newsList);
   return new Promise(function(res){var A=window.PassatApp;
     function parse(xml){try{var d=new DOMParser().parseFromString(xml,'text/xml'),it=[].slice.call(d.querySelectorAll('item'));
-      var out=it.map(function(i){var t=i.querySelector('title');return{k:(i.querySelector('guid')||t||{}).textContent||'',t:((t||{}).textContent||'').replace(/\s+/g,' ').trim()}}).filter(function(x){return x.t.length>=25&&x.t.length<=170});
+      var out=it.map(function(i){var t=i.querySelector('title');var dd=i.querySelector('description'),tx=((t||{}).textContent||'').replace(/\s+/g,' ').trim();return{k:(i.querySelector('guid')||t||{}).textContent||'',t:tx,d:sommario(dd?dd.textContent:'',tx)}}).filter(function(x){return x.t.length>=25&&x.t.length<=170});
       if(out.length){newsList=out;newsAt=Date.now()}res(out)}catch(e){res([])}}
     if(A&&typeof A.newsFetch==='function'){try{A.newsFetch()}catch(e){res([]);return}var n=0,iv=setInterval(function(){var r=null;try{r=JSON.parse(A.newsGet())}catch(e){}
       if(r&&r.xml&&Date.now()-r.at<60e3){clearInterval(iv);parse(r.xml)}else if(++n>12){clearInterval(iv);res(newsList)}},1000)}
     else res(newsList)})}
+/* sommario del feed: tolto l'HTML, tagliato a fine frase (max ~320 caratteri); vuoto se ripete il titolo */
+function sommario(h,tit){var e=document.createElement('div');e.innerHTML=String(h||'').replace(/<[^>]*>/g,' ');var t=(e.textContent||'').replace(/\s+/g,' ').trim();
+  if(t.length<30||t.slice(0,40).toLowerCase()===tit.slice(0,40).toLowerCase())return '';
+  if(t.length>320){var c=t.slice(0,320),i=Math.max(c.lastIndexOf('. '),c.lastIndexOf('! '),c.lastIndexOf('? '));t=i>80?c.slice(0,i+1):c.replace(/\s+\S*$/,'')+'...'}return t}
+function leggi(x){var t=x.t.replace(/[.!?]+$/,'');return t+'. '+(x.d?x.d:'')}
 var BAD=/mort[oie]|morti|strage|omicid|uccis|stupr|cadaver|suicid|ferit|incidente mortale|sangue|attentat/i;
-function fNews(){return newsLoad().then(function(L){var x=L.filter(function(i){return told.indexOf('n:'+i.k)<0&&!BAD.test(i.t)})[0];if(!x||!free()||!cOn('news'))return false;
+function fNews(){return newsLoad().then(function(L){var x=L.filter(function(i){return told.indexOf('n:'+i.k)<0&&!BAD.test(i.t+' '+i.d)})[0];if(!x||!free()||!cOn('news'))return false;
   told.push('n:'+x.k);store('passat-comp-told',told);var n=nome(),t=x.t.replace(/[.!?]+$/,'');
-  __talk('news',pick(['Dai giornali, ','Una notizia dall\'ANSA: ',(n?n+', ':'')+'dai giornali di oggi: '])+t+'.',1,0,'Dicevo... '+t+'.');return true})}
+  __talk('news',pick(['Dai giornali, ','Una notizia dall\'ANSA: ',(n?n+', ':'')+'dai giornali di oggi: '])+leggi(x),1,0,'Dicevo... '+leggi(x));return true})}
 $('newsBtn').addEventListener('click',function(){if(window.__voceBusy&&__voceBusy())return;var n=nome();
   newsLoad().then(function(L){var a=L.filter(function(i){return told.indexOf('n:'+i.k)<0}).slice(0,3);
     if(!a.length)a=L.slice(0,3);
     if(!a.length){say('Adesso non riesco a prendere le notizie, forse manca la connessione.');return}
     a.forEach(function(i){if(told.indexOf('n:'+i.k)<0)told.push('n:'+i.k)});store('passat-comp-told',told);lastAny=Date.now();
-    say('Ecco i titoli del momento'+(n?', '+n:'')+'. Dall\'ANSA. '+a.map(function(i){return i.t.replace(/[.!?]+$/,'')}).join('. ... ')+'.')})});
+    say('Ecco le notizie del momento'+(n?', '+n:'')+'. Dall\'ANSA. '+a.map(leggi).join(' ... '))})});
 $('newsNow').addEventListener('click',function(){$('newsBtn').click()});
 window.__lastPos=function(){return lastPosP};
 window.__comp={cfg:function(a,f,st,stab,sty,fill){COOL_ANY=a;COOL_FACT=f;COOL_STYLE=st;STAB=stab;STY=sty;if(fill)FILL=fill},car:function(o){return o?Object.assign(car,o):car},told:function(){return told},reset:function(){told.length=0;lastAny=lastFact=lastStyle=0;snap=null;memo={};pend=null;stable={k:'',t:0}},tono:tono,frasi:frasi,taglia:taglia};

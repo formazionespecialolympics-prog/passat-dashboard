@@ -4645,7 +4645,9 @@ var NOVA='<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><r
   'body.lite #nova .nvEyes,body.lite #nova .nvSway,body.lite #nova .nvHead,body.lite #nova .nvBrow,body.lite #nova .nvHand{animation:none}';document.head.appendChild(css);
   var h=document.getElementById('hero');if(h){var d=document.createElement('div');d.id='nova';d.setAttribute('aria-hidden','true');d.innerHTML=NOVA;h.appendChild(d)}})();
 function faceOn(ms){var e=$('nova');if(!e||!cOn('face'))return;e.classList.add('on');clearTimeout(novaT);novaT=setTimeout(function(){e.classList.remove('on')},ms)}
-var _say=say;say=function(t){var r=_say.apply(this,arguments);try{if(r&&t&&Date.now()>(window.__faceHide||0))faceOn(900+String(t).length*72)}catch(e){}return r};
+function neuAttiva(){try{if(window.__sayUrgent||!window.PassatApp||!PassatApp.neuralState)return false;var j=JSON.parse(PassatApp.neuralState());return !!(j.attiva&&j.stato==='pronta')}catch(e){return false}}
+var _say=say;say=function(t){var r=_say.apply(this,arguments);try{if(r&&t&&Date.now()>(window.__faceHide||0)){if(!neuAttiva())faceOn(900+String(t).length*72)}}catch(e){}return r};
+window.__novaAudio=function(st,ms){var e=$('nova');if(!e||!cOn('face'))return;if(st){if(Date.now()>(window.__faceHide||0)){e.classList.add('on');clearTimeout(novaT);novaT=setTimeout(function(){e.classList.remove('on')},45000)}}else{clearTimeout(novaT);novaT=setTimeout(function(){e.classList.remove('on')},ms||0)}};
 window.__faceHideNow=function(ms){window.__faceHide=Date.now()+ms;var e=$('nova');if(e)e.classList.remove('on')};
 function nome(){var n=(car.name||'').trim();return n?n.split(/\s+/)[0]:''}
 /* tasto muto: spegne solo il compagno (curiosità e commenti), non gli allarmi */

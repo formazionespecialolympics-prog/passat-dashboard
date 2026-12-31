@@ -1442,7 +1442,7 @@ body.tes.dk #obd{background:#181b1f!important}
     <div class="two" id="voiceBox" hidden><label>Voce<select id="sVoiceN"></select></label><div class="act" style="align-self:end"><button type="button" id="sVoiceT">Prova voce</button></div></div>
     <div id="ttsHelpSet" class="ttsHelp" hidden></div>
     <div class="two" id="toneBox" hidden><label>Tono della voce<select id="sTone"><option value="nat">Naturale</option><option value="calda">Calda e lenta</option><option value="sens">Sensuale (più bassa e lenta)</option></select></label><div class="act" style="align-self:end"><button type="button" id="sToneT">Ascolta il tono</button></div></div>
-    <div id="compBox"><h3 style="margin:10px 0 2px;font-size:16px">Compagno di viaggio</h3><small style="color:var(--dim)">Gli allarmi importanti (acqua troppo calda, freno a mano, porte, pedoni, frenata) restano sempre accesi.</small>
+    <div id="compBox"><h3 style="margin:10px 0 2px;font-size:16px">Compagno di viaggio</h3><label>Come si chiama la voce<input id="sAi" type="text" maxlength="16" placeholder="Nova" autocomplete="off" enterkeyhint="done"></label><small style="color:var(--dim)">Gli allarmi importanti (acqua troppo calda, freno a mano, porte, pedoni, frenata) restano sempre accesi.</small>
     <label class="chk"><input id="cStrade" type="checkbox"> Strade e curiosità (ti racconta dove passi)</label>
     <label class="chk"><input id="cStile" type="checkbox"> Commenti sul tuo stile di guida</label>
     <label class="chk"><input id="cMeteo" type="checkbox"> Meteo sulla strada davanti</label>
@@ -1450,6 +1450,7 @@ body.tes.dk #obd{background:#181b1f!important}
     <label class="chk"><input id="cCtrl" type="checkbox"> Controlli auto (scadenze e diagnosi)</label>
     <label class="chk"><input id="cPause" type="checkbox"> Pause consigliate</label>
     <label class="chk"><input id="cMotore" type="checkbox"> Dati del motore a voce (acqua, batteria, consumo, giri)</label>
+    <label class="chk"><input id="cFace" type="checkbox"> Volto di Nova mentre parla (piccolo, nella scena ADAS)</label>
     <label class="chk"><input id="cNews" type="checkbox"> Notizie dei giornali (ANSA) ogni tanto</label>
     <div class="two"><label>Quanto parla<select id="sLoq"><option value="poca">Poco</option><option value="media">Normale</option><option value="tanta">Tanto</option></select></label><div class="act" style="align-self:end"><button type="button" id="newsNow">Leggi le notizie ora</button></div></div></div>
     <button type="button" id="adasFnBtn" class="adasBtn"></button>
@@ -1613,7 +1614,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.26.3';
+var PAGE_VER='4.27.0';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -4537,7 +4538,7 @@ rgShow();setInterval(rgShow,30000);
   const durata=t=>900+t.length*72;
   function run(){clearTimeout(qT);if(!q.length)return;const w=busyTo-Date.now();if(w>0){qT=setTimeout(run,w+150);return}
     const it=q.shift();if(Date.now()-it.at>it.ttl){run();return}speakNow(it.t,it.p,it.again,it.key);if(q.length)qT=setTimeout(run,durata(it.t)+250)}
-  function speakNow(t,p,again,key){if(say(t)){busyTo=Date.now()+durata(t);busyPri=p;cur={key:key,again:again,p:p,t0:Date.now(),dur:durata(t)};if(p>=2)lastHigh=Date.now()}}
+  function speakNow(t,p,again,key){if(p>=3&&window.__faceHideNow)__faceHideNow(durata(t)+500);if(say(t)){busyTo=Date.now()+durata(t);busyPri=p;cur={key:key,again:again,p:p,t0:Date.now(),dur:durata(t)};if(p>=2)lastHigh=Date.now()}}
   /* talk(chiave, frase, priorità 1-3, pausa minima tra due volte la stessa chiave) */
   function talk(key,t,p,cool,again){if(!t)return false;if(key&&GATE[key]&&car.c&&car.c[GATE[key]]===false)return false;const now=Date.now();if(key&&said[key]&&now-said[key]<cool)return false;if(key)said[key]=now;
     if(now<busyTo&&p<=busyPri){for(let i=q.length-1;i>=0;i--)if(q[i].key===key)q.splice(i,1);q.push({key,t,p,again,at:now,ttl:p>=3?6000:45000});q.sort((a,b)=>b.p-a.p);run();return true}
@@ -4597,20 +4598,38 @@ var TONI={nat:[.95,.98],calda:[.88,.86],sens:[.8,.78]};
 function tono(){return TONI[car.tone]?car.tone:'calda'}
 function cOn(k){return !(car.c&&car.c[k]===false)}
 function applyTone(){try{if(window.PassatApp&&typeof PassatApp.setTone==='function'){var t=TONI[tono()];PassatApp.setTone(t[0],t[1])}}catch(e){}}
-window.compUI=function(){var m={cStrade:'strade',cStile:'stile',cMeteo:'meteo',cAutov:'autov',cCtrl:'ctrl',cPause:'pause',cMotore:'motore',cNews:'news'};
-  for(var id in m)$(id).checked=cOn(m[id]);$('sLoq').value=car.loq||'media';
+window.compUI=function(){var m={cStrade:'strade',cStile:'stile',cMeteo:'meteo',cAutov:'autov',cCtrl:'ctrl',cPause:'pause',cMotore:'motore',cNews:'news',cFace:'face'};
+  for(var id in m)$(id).checked=cOn(m[id]);$('sLoq').value=car.loq||'media';$('sAi').value=car.aiName||'';
   var has=typeof window.hasVoice==='function'&&hasVoice();$('toneBox').hidden=!has;$('sTone').value=tono();
   $('sTone').title=(window.PassatApp&&typeof PassatApp.setTone==='function')?'':'Per cambiare il tono serve l\'app 27 o più nuova: finché non la installi cambia solo il modo di parlare, non la voce.'};
-(function(){var m={cStrade:'strade',cStile:'stile',cMeteo:'meteo',cAutov:'autov',cCtrl:'ctrl',cPause:'pause',cMotore:'motore',cNews:'news'};
+(function(){var m={cStrade:'strade',cStile:'stile',cMeteo:'meteo',cAutov:'autov',cCtrl:'ctrl',cPause:'pause',cMotore:'motore',cNews:'news',cFace:'face'};
+  $('sAi').addEventListener('change',function(){car.aiName=this.value.trim().slice(0,16);store('passat-car',car)});
   $('sLoq').addEventListener('change',function(){car.loq=this.value;store('passat-car',car)});
   Object.keys(m).forEach(function(id){$(id).addEventListener('change',function(){car.c=car.c||{};if(this.checked)delete car.c[m[id]];else car.c[m[id]]=false;store('passat-car',car)})});
   $('sTone').addEventListener('change',function(){car.tone=this.value;store('passat-car',car);applyTone();sample()});
   $('sToneT').addEventListener('click',sample)})();
-function sample(){var n=nome();say((n?n+', ':'')+'sono qui con te. Ora la strada è tutta nostra... piano, senza fretta.')}
+function sample(){var n=nome();say((n?n+', ':'')+'sono '+ai()+', e sono qui con te. Ora la strada è tutta nostra... piano, senza fretta.')}
+function ai(){return (car.aiName||'Nova').trim()||'Nova'}
+/* la prima volta del giorno il compagno si presenta col suo nome */
+function tk(key,t,p,c,again){var d=new Date().toDateString();if(load('passat-comp-intro','')!==d){store('passat-comp-intro',d);var nm=nome();if(nm&&t.indexOf(nm+', ')===0)t=t.slice(nm.length+2);t=t.charAt(0).toLowerCase()===t.charAt(0)?t:t;t='Ciao'+(nm?' '+nm:'')+', sono '+ai()+', la tua compagna di viaggio. '+t.charAt(0).toUpperCase()+t.slice(1)}return __talk(key,t,p,c,again)}
+/* ---- volto di Nova: piccolo, nell'angolo della scena ADAS, solo mentre parla; sparisce con gli avvisi di pericolo ---- */
+var NOVA='<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="nvBg" cx=".5" cy=".35" r=".8"><stop offset="0" stop-color="#4a3f86"/><stop offset="1" stop-color="#0d0f26"/></radialGradient><linearGradient id="nvHair" x1="0" y1="0" x2=".2" y2="1"><stop offset="0" stop-color="#e0583f"/><stop offset=".45" stop-color="#a62a3c"/><stop offset="1" stop-color="#511428"/></linearGradient><linearGradient id="nvHi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb48a"/><stop offset="1" stop-color="#ffb48a" stop-opacity="0"/></linearGradient><linearGradient id="nvSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9dc"/><stop offset="1" stop-color="#f7cdb6"/></linearGradient><linearGradient id="nvIris" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1f8f"/><stop offset=".55" stop-color="#3f7be0"/><stop offset="1" stop-color="#8fe0ff"/></linearGradient><linearGradient id="nvLip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0507a"/><stop offset="1" stop-color="#b52a56"/></linearGradient><clipPath id="nvClip"><circle cx="50" cy="50" r="47"/></clipPath><clipPath id="nvEyeC"><ellipse cx="38.5" cy="43" rx="6.6" ry="8"/></clipPath></defs><g clip-path="url(#nvClip)"><rect width="100" height="100" fill="url(#nvBg)"/><circle cx="20" cy="22" r="8" fill="#9ab8ff" opacity=".12"/><circle cx="84" cy="30" r="5" fill="#ffb0d0" opacity=".14"/><path d="M80 12l1.2 3 3 1.2-3 1.2-1.2 3-1.2-3-3-1.2 3-1.2z" fill="#fff" opacity=".7"/><g class="nvHead"><g class="nvSway"><path d="M25 38C10 44 4 64 8 82 10 92 8 98 6 104H94C92 98 90 92 92 82 96 64 90 44 75 38 74 20 64 8 50 8S26 20 25 38Z" fill="url(#nvHair)"/><path d="M14 62C10 76 14 90 10 102M86 62C90 76 86 90 90 102M22 52C18 66 22 80 18 96M78 52C82 66 78 80 82 96" stroke="url(#nvHi)" stroke-width="1.8" fill="none"/></g><path d="M12 104C14 90 26 82 41 78L50 92L59 78C74 82 86 90 88 104Z" fill="#3a5fb0"/><path d="M41 78L50 94L59 78L55 76L50 85L45 76Z" fill="#fff3e6"/><path d="M41 78L50 94L59 78" stroke="#223a7a" stroke-width=".8" fill="none"/><path d="M14 104C16 92 24 85 33 82" stroke="#8fb0f0" stroke-width=".8" fill="none"/><path d="M44 60h12v17c-3 4-9 4-12 0z" fill="#f2c0a6"/><path d="M44 71c3 3 9 3 12 0v3c-3 3-9 3-12 0z" fill="#d89a82" opacity=".5"/><path d="M29 41C29 26 38 18 50 18S71 26 71 41C71 55 62 69 50 72S29 55 29 41Z" fill="url(#nvSkin)"/><ellipse cx="34" cy="54" rx="4.2" ry="2.6" fill="#ff7f9c" opacity=".38"/><ellipse cx="66" cy="54" rx="4.2" ry="2.6" fill="#ff7f9c" opacity=".38"/><g class="nvEyes"><g transform="translate(3 3.4) scale(.92)"><ellipse cx="38.5" cy="43" rx="6.6" ry="8" fill="#fff"/><g clip-path="url(#nvEyeC)"><ellipse cx="38.8" cy="44" rx="5.4" ry="7.2" fill="url(#nvIris)"/><ellipse cx="38.8" cy="44.2" rx="2.6" ry="3.6" fill="#120a2e"/></g><ellipse cx="36.4" cy="40.2" rx="2" ry="2.8" fill="#fff"/><circle cx="41.4" cy="47.6" r="1.1" fill="#fff" opacity=".9"/><circle cx="35.6" cy="47" r=".6" fill="#fff" opacity=".8"/><path d="M31.4 41.5Q38 33.8 46 40.6" stroke="#1d0d24" stroke-width="2.1" fill="none" stroke-linecap="round"/><path d="M31.6 41.6L29.4 39.8M33 38.8L31.4 36.4M35.4 37.2L34.6 34.6" stroke="#1d0d24" stroke-width="1" stroke-linecap="round"/><path d="M32.5 46.8Q38.5 52 45 46.6" stroke="#7a4050" stroke-width=".5" fill="none"/></g><g transform="translate(100 0) scale(-1 1) translate(3 3.4) scale(.92)"><ellipse cx="38.5" cy="43" rx="6.6" ry="8" fill="#fff"/><g clip-path="url(#nvEyeC)"><ellipse cx="38.8" cy="44" rx="5.4" ry="7.2" fill="url(#nvIris)"/><ellipse cx="38.8" cy="44.2" rx="2.6" ry="3.6" fill="#120a2e"/></g><ellipse cx="36.4" cy="40.2" rx="2" ry="2.8" fill="#fff"/><circle cx="41.4" cy="47.6" r="1.1" fill="#fff" opacity=".9"/><circle cx="35.6" cy="47" r=".6" fill="#fff" opacity=".8"/><path d="M31.4 41.5Q38 33.8 46 40.6" stroke="#1d0d24" stroke-width="2.1" fill="none" stroke-linecap="round"/><path d="M31.6 41.6L29.4 39.8M33 38.8L31.4 36.4M35.4 37.2L34.6 34.6" stroke="#1d0d24" stroke-width="1" stroke-linecap="round"/><path d="M32.5 46.8Q38.5 52 45 46.6" stroke="#7a4050" stroke-width=".5" fill="none"/></g></g><g class="nvBrow"><path d="M30.5 32.6Q38 27.2 46.4 31.2M69.5 32.6Q62 27.2 53.6 31.2" stroke="#6a1e2c" stroke-width="1.2" fill="none" stroke-linecap="round"/></g><path d="M50 52.4l-1.1 2.2Q50 55.2 51.1 54.6" stroke="#dea48e" stroke-width=".8" fill="none" stroke-linecap="round"/><g class="nvMc"><path d="M43.4 61.6Q46.8 59.4 50 60.5Q53.2 59.4 56.6 61.6Q50 63.4 43.4 61.6Z" fill="#d1406a"/><path d="M43.6 62Q50 63.2 56.4 62Q53.6 67 50 67Q46.4 67 43.6 62Z" fill="url(#nvLip)"/><ellipse cx="50" cy="64.6" rx="2.6" ry=".7" fill="#ffc0d2" opacity=".75"/></g><g class="nvMo" style="opacity:0"><path d="M43.8 61.8Q50 60 56.2 61.8Q54.8 68.4 50 68.4Q45.2 68.4 43.8 61.8Z" fill="#561230"/><path d="M45.4 62.2Q50 61 54.6 62.2Q50 63.6 45.4 62.2Z" fill="#fff"/><ellipse cx="50" cy="66.2" rx="2.4" ry="1.3" fill="#e0587c"/><path d="M43.4 61.6Q46.8 59.2 50 60.4Q53.2 59.2 56.6 61.6" stroke="#d1406a" stroke-width="1.2" fill="none"/></g><path d="M25 54C14 36 22 12 50 10S86 34 75 54C76 40 70 28 60 22C55 27 46 26 40 24C33 28 29 40 25 54Z" fill="url(#nvHair)"/><path d="M50 10C36 12 28 22 27 34M60 22C52 24 44 22 40 24" stroke="url(#nvHi)" stroke-width="1.8" fill="none"/><path d="M60 22C68 26 73 36 73 46" stroke="#511428" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M29 44C24 58 26 72 20 86" stroke="#a62a3c" stroke-width="4.2" fill="none" stroke-linecap="round"/><path d="M71 44C76 58 74 72 80 86" stroke="#a62a3c" stroke-width="4.2" fill="none" stroke-linecap="round"/><path d="M27 46C23 58 25 70 20 84M73 46C77 58 75 70 80 84" stroke="#ff9a78" stroke-width="1" fill="none" opacity=".8"/><circle cx="28.4" cy="56" r="1.5" fill="#fff3e6"/><circle cx="71.6" cy="56" r="1.5" fill="#fff3e6"/></g></g><circle cx="50" cy="50" r="47" fill="none" stroke="#ffd36e" stroke-opacity=".85" stroke-width="2"/></svg>',novaT=0;
+(function(){var css=document.createElement('style');css.textContent='#nova{position:absolute;right:10px;bottom:10px;width:74px;height:74px;z-index:6;opacity:0;transform:translateY(8px) scale(.92);transition:opacity .35s,transform .35s;pointer-events:none;filter:drop-shadow(0 2px 8px rgba(0,0,0,.55))}#nova.on{opacity:.93;transform:none}#nova svg{width:100%;height:100%;display:block}'+
+  '.nvEyes{transform-origin:50px 44px;animation:nvBl 4.6s infinite}@keyframes nvBl{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}'+
+  '.nvSway{transform-origin:50px 10px;animation:nvSw 5s ease-in-out infinite alternate}@keyframes nvSw{from{transform:rotate(-.8deg)}to{transform:rotate(.8deg)}}'+
+  '#nova.on .nvEyes{animation-duration:3s}#nova.on .nvHead{transform-origin:50px 80px;animation:nvNod 1.2s ease-in-out infinite alternate}@keyframes nvNod{0%{transform:rotate(-1.8deg) translateY(0)}50%{transform:rotate(.4deg) translateY(-1px)}100%{transform:rotate(1.8deg) translateY(.4px)}}'+
+  '#nova.on .nvSway{animation:nvSw2 1.7s ease-in-out infinite alternate}@keyframes nvSw2{from{transform:rotate(2deg)}to{transform:rotate(-2deg)}}'+
+  '#nova.on .nvBrow{animation:nvBr 1.9s ease-in-out infinite}@keyframes nvBr{0%,60%,100%{transform:translateY(0)}75%{transform:translateY(-1.4px)}}'+
+  '#nova.on .nvMc{opacity:0}#nova.on .nvMo{transform-box:fill-box;transform-origin:50% 30%;animation:nvTk .6s linear infinite}@keyframes nvTk{0%{opacity:1;transform:scaleY(.2)}18%{opacity:1;transform:scaleY(1)}36%{opacity:1;transform:scaleY(.35)}55%{opacity:1;transform:scaleY(.85)}75%{opacity:1;transform:scaleY(.25)}100%{opacity:1;transform:scaleY(.7)}}'+
+  'body.lite #nova .nvEyes,body.lite #nova .nvSway,body.lite #nova .nvHead,body.lite #nova .nvBrow{animation:none}';document.head.appendChild(css);
+  var h=document.getElementById('hero');if(h){var d=document.createElement('div');d.id='nova';d.setAttribute('aria-hidden','true');d.innerHTML=NOVA;h.appendChild(d)}})();
+function faceOn(ms){var e=$('nova');if(!e||!cOn('face'))return;e.classList.add('on');clearTimeout(novaT);novaT=setTimeout(function(){e.classList.remove('on')},ms)}
+var _say=say;say=function(t){var r=_say.apply(this,arguments);try{if(r&&t&&Date.now()>(window.__faceHide||0))faceOn(900+String(t).length*72)}catch(e){}return r};
+window.__faceHideNow=function(ms){window.__faceHide=Date.now()+ms;var e=$('nova');if(e)e.classList.remove('on')};
 function nome(){var n=(car.name||'').trim();return n?n.split(/\s+/)[0]:''}
 /* tasto muto: spegne solo il compagno (curiosità e commenti), non gli allarmi */
 function btn(){var b=$('comp');b.textContent='Voce: '+(car.comp===false?'no':'sì');b.classList.toggle('off',car.comp===false)}
-$('comp').addEventListener('click',function(){car.comp=car.comp===false;store('passat-car',car);btn();if(car.comp!==false)say((nome()||'Ciao')+', eccomi.')});
+$('comp').addEventListener('click',function(){car.comp=car.comp===false;store('passat-car',car);btn();if(car.comp!==false)say((nome()||'Ciao')+', eccomi: sono '+ai()+'.')});
 btn();setTimeout(applyTone,3000);
 /* ---- curiosità da Wikipedia: solo se la pagina c'è ed è sicura; altrimenti silenzio ---- */
 function lm(){return car.loq==='poca'?2:car.loq==='tanta'?.5:1}
@@ -4626,8 +4645,8 @@ function wikiFact(title,place){if(!title)return Promise.resolve(null);if(memo[ti
       if(!place||/comune|frazione|città|paese|località|capoluogo|borgo|strada|via |autostrada|ponte|passo|valico|galleria/i.test((j.description||'')+' '+j.extract.slice(0,200))){var t=taglia(j.extract);if(t)res={title:j.title,text:t}}}
     memo[title]=res;return res}).catch(function(){return null})}
 function dirt(k){if(told.indexOf(k)>=0)return false;told.push(k);if(told.length>300)told.shift();store('passat-comp-told',told);return true}
-var INTRO_T=['{n}stai entrando a {x}. Ti racconto una cosa, se ti va.','Siamo a {x}{m}. Senti questa...','{n}di {x} ti racconto una cosa. Ascolta.'];
-var INTRO_R=['{n}ora sei su {x}. Ti dico una curiosità.','Su {x}{m}... lo sapevi?'];
+var INTRO_T=['{n}ehi, siamo a {x}. Senti questa...','Eccoci a {x}{m}. Ti racconto una cosa?','{n}passiamo da {x}. Senti un po\'...'];
+var INTRO_R=['{n}ora siamo su {x}. Ti dico una cosa...','Su {x}{m}... senti questa.'];
 function fill(t,x){var n=nome();return t.replace('{x}',x).replace('{n}',n?n+', ':'').replace('{m}',n?', '+n:'')}
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
 function free(){var now=Date.now();return car.comp!==false&&speed>15&&!window.demoOn&&now-lastAny>COOL_ANY*lm()&&now-(window.__voceHigh?__voceHigh():0)>20000&&!(window.__voceBusy&&__voceBusy())&&!(limit&&speed>limit+5)&&!(window.__greetShown&&!$('greet').hidden)}
@@ -4646,33 +4665,47 @@ setInterval(function(){try{
         if(!free()||!cOn('strade'))return;
         if(!dirt(cand.k)){return}
         lastAny=lastFact=Date.now();var n=nome();
-        __talk('curio',fill(pick(cand.intro),cand.x)+' '+f.text,1,0,'Dicevo... '+f.text);window.__compLast={k:cand.k,text:f.text}})}}
+        tk('curio',fill(pick(cand.intro),cand.x)+' '+f.text,1,0,'Dicevo... '+f.text);window.__compLast={k:cand.k,text:f.text}})}}
     else stable={k:'',t:0}}
   /* stile di guida: raro, più complimenti che rimproveri */
   if(cOn('stile')&&free()){var t=window.__tripStat&&__tripStat();
     if(t&&t.sec>STY){if(!snap||snap.sec>t.sec){snap={acc:t.acc,brk:t.brk,sec:t.sec}}
       if(now-lastStyle>COOL_STYLE*lm()&&t.sec-snap.sec>STY){var bad=(t.acc-snap.acc)+(t.brk-snap.brk),n=nome(),m=n?n+', ':'';
-        var txt=bad>=4?pick([m+'qualche accelerata un po\' decisa... lo so, ti piace. Ma i consumi salgono. Con calma, per me.','Piano'+(n?', '+n:'')+'... più dolce sul pedale. Il motore e il portafoglio ti ringraziano.'])
-          :bad<=1?pick([m+'stai guidando che è un piacere... morbido, preciso. Continua così.','Mi piace come guidi'+(n?', '+n:'')+'. Dolce, senza strappi. I consumi ti ringraziano.','Bravo'+(n?' '+n:'')+'... così, piano e deciso. Si sta proprio bene con te.']):null;
+        var txt=bad>=4?pick([m+'ehi, qualche accelerata un po\' vivace... lo so, ti piace. Ma i consumi salgono: andiamo un filo più piano?','Dai'+(n?', '+n:'')+', un po\' più di dolcezza sul pedale: il motore e il portafoglio ti ringraziano.',m+'ti sento un po\' nervoso col pedale... respira, c\'è tempo.'])
+          :bad<=1?pick([m+'stai guidando benissimo, sai? Morbido e preciso.','Mi piace come guidi'+(n?', '+n:'')+', senza strappi. Complimenti, davvero.','Bravo'+(n?' '+n:'')+', così! Si sta proprio bene con te.',m+'che guida pulita. I consumi ti ringraziano.']):null;
         snap={acc:t.acc,brk:t.brk,sec:t.sec};
-        if(txt){lastAny=lastStyle=now;store('passat-comp-style',now);__talk('stile',txt,1,0,txt)}}}
+        if(txt){lastAny=lastStyle=now;store('passat-comp-style',now);tk('stile',txt,1,0,txt)}}}
     else if(!t)snap=null}
   /* v4.26: tra una cosa e l'altra, a rotazione: dati del motore, un luogo qui vicino, un titolo di giornale */
-  if(!fillBusy&&free()&&now-lastFill>FILL*lm()){var ord=['motore','vicino','news'].filter(function(k){return cOn(k==='vicino'?'strade':k)});
+  if(!fillBusy&&free()&&now-lastFill>FILL*lm()){var ord=['motore','vicino','cura','news'].filter(function(k){return cOn(k==='vicino'?'strade':k==='cura'?'stile':k)});
     if(ord.length){var k=ord[fillI++%ord.length];lastFill=now;
       if(k==='motore'){if(fMotore())lastAny=now}
+      else if(k==='cura'){if(fCura())lastAny=now}
       else{fillBusy=true;(k==='vicino'?fVicino():fNews()).then(function(ok){fillBusy=false;if(ok)lastAny=Date.now()},function(){fillBusy=false})}}}
 }catch(e){}},2000);
 /* ---- dati del motore (solo se l'adattatore OBD sta rispondendo) ---- */
 function fMotore(){var o=null;try{o=obdFresh()?obdV:null}catch(e){}if(!o||o.rpm==null)return false;var n=nome(),now=Date.now(),L=[];
   function c(k,t){if(now-(lastMet[k]||0)>20*60e3)L.push([k,t])}
-  if(o.cool!=null&&o.cool<100)c('cool',o.cool<65?"L'acqua è a "+o.cool+" gradi, il motore si sta ancora scaldando. Andiamoci piano.":"L'acqua è a "+o.cool+" gradi"+(o.cool<=96?', il motore sta benissimo.':', un po\' alta ma nella norma.'));
-  if(o.volt!=null)c('volt','La batteria sta a '+n1(o.volt,1)+' volt'+(o.volt>=13.2?', si carica che è un piacere.':o.volt>=12.2?', tutto regolare.':', un po\' bassa, tienila d\'occhio.'));
-  if(o.rpm>0)c('rpm','Il motore gira a '+o.rpm+' giri'+(o.rpm<2000?', un\'andatura rilassata, mi piace.':o.rpm>3000?', un po\' su di giri: se vuoi puoi cambiare marcia.':', tutto nella norma.'));
-  try{if(obdTrip&&obdTrip.km>3&&obdTrip.l>0)c('cons','Finora '+Math.round(obdTrip.km)+' chilometri, con un consumo medio di '+n1(obdTrip.l/obdTrip.km*100,1)+' litri ogni cento.')}catch(e){}
-  if(o.boost!=null&&o.boost>.5)c('boost','Senti il turbo? Sta spingendo a '+n1(o.boost,1)+' bar.');
+  if(o.cool!=null&&o.cool<100)c('cool',o.cool<65?"L'acqua è ancora a "+o.cool+" gradi, il motore si sta scaldando: andiamoci piano, eh.":"L'acqua sta a "+o.cool+" gradi"+(o.cool<=96?', il motore sta una favola.':', un po\' alta ma tranquillo.'));
+  if(o.volt!=null)c('volt','La batteria è a '+n1(o.volt,1)+' volt'+(o.volt>=13.2?' e si carica che è una bellezza.':o.volt>=12.2?', tutto a posto.':', un po\' bassa: teniamola d\'occhio.'));
+  if(o.rpm>0)c('rpm','Siamo a '+o.rpm+' giri'+(o.rpm<2000?', andatura rilassata, mi piace.':o.rpm>3000?', un po\' su di giri: se vuoi puoi cambiare marcia.':', tutto a posto.'));
+  try{if(obdTrip&&obdTrip.km>3&&obdTrip.l>0)c('cons','Finora '+Math.round(obdTrip.km)+' chilometri, e stiamo consumando in media '+n1(obdTrip.l/obdTrip.km*100,1)+' litri ogni cento.')}catch(e){}
+  if(o.boost!=null&&o.boost>.5)c('boost','Lo senti il turbo? Sta spingendo a '+n1(o.boost,1)+' bar.');
   if(!L.length)return false;var x=L[Math.floor(Math.random()*L.length)];lastMet[x[0]]=now;
-  var t=pick([n?n+', ':'',''])+x[1];__talk('motore',t,1,0,x[1]);return true}
+  var pre=pick([n?n+', ':'','Guarda, ','']),t=pre+(pre?x[1].charAt(0).toLowerCase()+x[1].slice(1):x[1]);tk('motore',t,1,0,x[1]);return true}
+/* ---- complimenti e consigli (ogni tanto): i complimenti solo se la guida è davvero pulita ---- */
+var lastCare=0,careI=0;
+function fCura(){var now=Date.now();if(now-lastCare<12*60e3*lm())return false;var n=nome(),m=n?n+', ':'',L=[],t=window.__tripStat&&__tripStat(),o=null,ice=null;
+  try{o=obdFresh()?obdV:null}catch(e){}try{ice=iceTemp()}catch(e){}
+  var bad=t&&t.km>2?(t.acc+t.brk)/t.km:0,h=new Date().getHours();
+  if(bad<.6){L.push(m+'lo sai che guidi proprio bene? Lo dico sul serio.');L.push('Mi piace fare strada con te'+(n?', '+n:'')+'.');L.push(m+'sei un guidatore tranquillo, e si sente. Bravo.');}
+  if(ice!=null&&ice<=4)L.push('Col freddo che c\'è, occhio ai tratti in ombra e ai ponti: il ghiaccio arriva prima lì.');
+  if(ice!=null&&ice<10)L.push('Un consiglio da amica: con questo freddo la pressione delle gomme cala. Se hai un attimo, dai un\'occhiata.');
+  if(o&&o.cool!=null&&o.cool<60)L.push('Il motore è ancora freddo: finché l\'acqua non arriva a ottanta, meglio non tirarlo troppo.');
+  if(h>=23||h<5)L.push(m+'è tardi: se senti gli occhi pesanti, fermati e fai due passi. Non costa niente.');
+  if(speed>100)L.push('Tieni un po\' di distanza dall\'auto davanti: due secondi almeno, di più se la strada è bagnata.');
+  L.push('Se puoi, tieni una velocità costante: i consumi ti ringraziano.');
+  if(!L.length)return false;var x=pick(L);lastCare=now;tk('cura',x,1,0,'Dicevo... '+x);return true}
 /* ---- luoghi qui vicino (Wikipedia, ricerca per posizione) ---- */
 var LAND=/castello|chiesa|basilica|cattedrale|santuario|abbazia|monastero|palazzo|torre|rocca|ponte|fiume|lago|monte|colle|parco|riserva|museo|teatro|fontana|villa|borgo|cascata|gola|grotta|anfiteatro|acquedotto|porta|mura|fortezza|faro|passo/i;
 function fVicino(){var p=window.__lastPos&&__lastPos();if(!p)return Promise.resolve(false);
@@ -4682,7 +4715,7 @@ function fVicino(){var p=window.__lastPos&&__lastPos();if(!p)return Promise.reso
       told.push('p:'+g.title);store('passat-comp-told',told);if(!f)return false;
       var d=wikiDesc[g.title]||'';if(!LAND.test(d+' '+f.text.slice(0,120)))return false;if(!free()||!cOn('strade'))return false;
       var m=Math.max(50,Math.round(g.dist/50)*50),n=nome();
-      __talk('vicino',(n?n+', ':'')+"qui vicino, a circa "+m+" metri, c'è "+g.title+". "+f.text,1,0,'Dicevo... '+f.text);return true})})},Promise.resolve(false))}).catch(function(){return false})}
+      tk('vicino',(n?n+', ':'')+"guarda, qui vicino c'è "+g.title+", a circa "+m+" metri. "+f.text,1,0,'Dicevo... '+f.text);return true})})},Promise.resolve(false))}).catch(function(){return false})}
 /* ---- notizie: titoli ANSA (lo scarica l'app, la pagina da sola non può) ---- */
 var newsList=[],newsAt=0;
 function newsLoad(){if(newsList.length&&Date.now()-newsAt<15*60e3)return Promise.resolve(newsList);
@@ -4701,7 +4734,7 @@ function leggi(x){var t=x.t.replace(/[.!?]+$/,'');return t+'. '+(x.d?x.d:'')}
 var BAD=/mort[oie]|morti|strage|omicid|uccis|stupr|cadaver|suicid|ferit|incidente mortale|sangue|attentat/i;
 function fNews(){return newsLoad().then(function(L){var x=L.filter(function(i){return told.indexOf('n:'+i.k)<0&&!BAD.test(i.t+' '+i.d)})[0];if(!x||!free()||!cOn('news'))return false;
   told.push('n:'+x.k);store('passat-comp-told',told);var n=nome(),t=x.t.replace(/[.!?]+$/,'');
-  __talk('news',pick(['Dai giornali, ','Una notizia dall\'ANSA: ',(n?n+', ':'')+'dai giornali di oggi: '])+leggi(x),1,0,'Dicevo... '+leggi(x));return true})}
+  tk('news',pick(['Senti un po\': ','Ti leggo una cosa dall\'ANSA: ',(n?n+', ':'')+'ho visto una notizia: '])+leggi(x),1,0,'Dicevo... '+leggi(x));return true})}
 $('newsBtn').addEventListener('click',function(){if(window.__voceBusy&&__voceBusy())return;var n=nome();
   newsLoad().then(function(L){var a=L.filter(function(i){return told.indexOf('n:'+i.k)<0}).slice(0,3);
     if(!a.length)a=L.slice(0,3);

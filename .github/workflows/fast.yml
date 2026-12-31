@@ -1,0 +1,17 @@
+name: Prova veloce (browser)
+on:
+  pull_request:
+    paths: ['index.html', 'sw.js', 'test/fast.js', '.github/workflows/fast.yml']
+  workflow_dispatch:
+jobs:
+  fast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Installa Playwright e Chromium
+        run: npm install --prefix /tmp/pw playwright && /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
+      - name: Prova veloce
+        run: NODE_PATH=/tmp/pw/node_modules node test/fast.js

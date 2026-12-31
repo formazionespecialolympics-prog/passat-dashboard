@@ -1,7 +1,7 @@
 // Copia locale della dashboard: si apre anche senza rete; quando c'è rete prende sempre la versione nuova.
 // v4.22.10: «no-cache» = si chiede sempre al sito se la pagina è cambiata. Prima GitHub Pages la faceva tenere in memoria 10 minuti: dopo una pubblicazione lo stereo mostrava ancora la versione vecchia.
 // v3.3: anche TensorFlow.js e il modello dei veicoli restano salvati sullo stereo dopo il primo uso (funzionano senza internet).
-const C='passat-v4-27-1',M='passat-modelli-1',FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const C='passat-v4-27-2',M='passat-modelli-1',FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const MOD=/^https:\/\/(cdn\.jsdelivr\.net\/npm\/@tensorflow|storage\.googleapis\.com\/tfjs-models|tfhub\.dev|www\.kaggle\.com\/models)/;
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==C&&n!==M).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));

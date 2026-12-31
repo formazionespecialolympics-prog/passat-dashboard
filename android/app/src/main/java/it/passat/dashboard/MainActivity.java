@@ -90,7 +90,7 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setTextZoom(100);
-        WebView.setWebContentsDebuggingEnabled(true); // serve per le prove automatiche sull'emulatore // lo stereo ingrandisce i caratteri: la pagina ha già le sue misure
+        WebView.setWebContentsDebuggingEnabled(BuildConfig.FAKE); // solo nella build di prova (-PfakeTw), spento nell'APK normale // serve per le prove automatiche sull'emulatore // lo stereo ingrandisce i caratteri: la pagina ha già le sue misure
         DvrCam.fake = BuildConfig.FAKE;
         dvr = new DvrCam(this);
         Obd.fake = BuildConfig.FAKE;
@@ -486,10 +486,6 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean canOverlay() { return Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(MainActivity.this); }
         @JavascriptInterface public void askOverlay() { try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception x) { } } }
         @JavascriptInterface public String lastAuto() { return getSharedPreferences("app", 0).getString("lastAuto", ""); }
-        @JavascriptInterface public boolean online() { return MainActivity.this.online(); }
-        @JavascriptInterface public boolean offlineCopy() { return offlineShown; }
-        @JavascriptInterface public boolean fullscreen(final boolean on) { barsHidden = on; runOnUiThread(new Runnable() { public void run() { hideBars(); } }); return on; }
-        @JavascriptInterface public boolean isFullscreen() { return barsHidden; }
         @JavascriptInterface public void tone(String spec, float vol) { Tone.play(MainActivity.this, spec, vol); }
         @JavascriptInterface public String toneState() { return Tone.played + "|" + Tone.last; }
         @JavascriptInterface public String obdDevices() { return obd.devices(); }

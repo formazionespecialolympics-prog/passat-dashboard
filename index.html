@@ -1616,7 +1616,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.28.1';
+var PAGE_VER='4.28.2';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -2256,7 +2256,7 @@ async function startReal(id,pick){
   return true;
 }
 function delayTxt(){const n=window.__nat&&__nat(),dl=window.__dvrLag?__dvrLag():{},di=dvrInfo()||{},R=RECS.slice(-60);const med=k=>{const a=R.map(x=>x[k]).filter(v=>v!=null).sort((p,q)=>p-q);return a.length?a[a.length>>1]:'?'};
-  return ['webcam→app: lettura file '+(di.ms_lettura!=null?di.ms_lettura:'?')+' ms · una immagine nuova ogni '+(di.ms_tra_immagini_nuove!=null?di.ms_tra_immagini_nuove:'?')+' ms · file modificato '+(di.eta_file_ms!=null?di.eta_file_ms:'?')+' ms fa',
+  return ['webcam→app: lettura file '+(di.ms_lettura!=null?di.ms_lettura:'?')+' ms · una immagine nuova ogni '+(di.ms_tra_immagini_nuove!=null?di.ms_tra_immagini_nuove:'?')+' ms'+(di.eta_file_ms!=null&&di.eta_file_ms<60000?' · file modificato '+di.eta_file_ms+' ms fa':'')/* v4.28.2: la webcam riscrive il file sul posto e la sua data resta vecchia (giorni): numero senza senso, non si mostra */,
    'app→pagina: età all\'invio '+(dl.eta!=null?dl.eta:'?')+' ms · con decodifica '+(dl.lag!=null?dl.lag:'?')+' ms · immagini/s pagina '+dvrFps,
    'riconoscimento: '+(n&&n.ok?n.ms+' ms per analisi · immagine→risultato '+(n.lag!=null?n.lag:'?')+' ms':'non nativo'),
    'linee della strada: '+Math.round(window.__laneMs||0)+' ms per analisi, una ogni '+Math.round(Math.min(260,Math.max(car.lite||perfLite?120:90,(window.__laneMs||0)*4)))+' ms · scena '+(perfLite?'leggera':'piena'),
@@ -2880,7 +2880,7 @@ function draw(){
     if(lanes.l&&lanes.r){X.fillStyle=bad?'rgba(255,43,28,.22)':'rgba(61,220,132,.16)';X.beginPath();X.moveTo(PX(xa(lanes.l,top)),PY(top));X.lineTo(PX(xa(lanes.r,top)),PY(top));X.lineTo(PX(xa(lanes.r,bot)),PY(bot));X.lineTo(PX(xa(lanes.l,bot)),PY(bot));X.closePath();X.fill()}
     /* v4.10: ogni linea col suo stato: blu ok, gialla ruota vicina, rossa lampeggiante + freccia se la stai superando, tratteggiata se vista male */
     const pls=((performance.now()/200|0)&1)?1:.12;/* v4.18.0: lampeggio netto */
-    const line=(f,sd,side)=>{if(!f)return;const c=sd==='cross'?'#ff2b1c':sd==='near'?'#ffd60a':blue;X.strokeStyle=c;X.globalAlpha=sd==='na'?.5:sd==='cross'?pls:1;X.lineWidth=sd==='cross'?10:sd==='near'?8:6;X.lineCap='round';
+    const line=(f,sd,side)=>{if(!f)return;if(sd==='na'&&speed<15)return;/* v4.28.2: fermo o a passo d'uomo le linee viste male (tratteggiate) sono solo bordi a caso: non si disegnano */const c=sd==='cross'?'#ff2b1c':sd==='near'?'#ffd60a':blue;X.strokeStyle=c;X.globalAlpha=sd==='na'?.5:sd==='cross'?pls:1;X.lineWidth=sd==='cross'?10:sd==='near'?8:6;X.lineCap='round';
       if(sd==='na')X.setLineDash([14,14]);X.beginPath();X.moveTo(PX(xa(f,top)),PY(top));X.lineTo(PX(xa(f,bot)),PY(bot));X.stroke();X.setLineDash([]);X.globalAlpha=1;
       if(sd==='cross'){const yy=top+(bot-top)*.7,x=PX(xa(f,yy)),dir=side<0?1:-1;X.fillStyle=`rgba(255,43,28,${pls})`;X.beginPath();X.moveTo(x+dir*44,PY(yy)-20);X.lineTo(x+dir*16,PY(yy));X.lineTo(x+dir*44,PY(yy)+20);X.fill()}};
     line(lanes.l,laneSt.l,-1);line(lanes.r,laneSt.r,1);

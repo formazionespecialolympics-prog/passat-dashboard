@@ -1616,7 +1616,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.28.0';
+var PAGE_VER='4.28.1';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -2475,6 +2475,11 @@ var detAgeMs=0,detStale=false,detStaleP=false,recT=0,RECS=[],staleN=0,recN=0;win
 /* distanza indicativa: altezza della telecamera 1,25 m, campo visivo orizzontale circa 100°, dalla riga del punto di fuga */
 function rawDist(yb){const vw=fw(),vh=fh(),dy=yb-cal.vy*vh;if(dy<4)return null;const f=(vw/2)/Math.tan(50*Math.PI/180),m=1.25*f/dy;return m>80?null:m}
 /* v4.24.4: distanza stabile. Il bordo basso del riquadro ballava di qualche pixel a ogni analisi e la distanza saltava 2-3-4 m (da fermo, vicino, 1 px = 1 m). Ora il bordo è lisciato per veicolo (da fermo quasi fisso) e il numero cambia solo se la differenza è chiara */
+var glBuf=document.createElement('canvas'),glX=glBuf.getContext('2d',{willReadFrequently:true});
+/* quota di pixel saturi (luminosità > 235) nel riquadro, campionata su una griglia piccola */
+function satShare(bb){try{const[x,y,w,h]=bb;if(w<6||h<6)return null;const tw=24,th=Math.max(6,Math.min(36,Math.round(tw*h/w)));glBuf.width=tw;glBuf.height=th;glX.drawImage(frame(),x,y,w,h,0,0,tw,th);const px=glX.getImageData(0,0,tw,th).data;let n=0;for(let i=0;i<px.length;i+=4)if(.299*px[i]+.587*px[i+1]+.114*px[i+2]>235)n++;return n/(tw*th)}catch(e){return null}}
+function nightGlare(d){if(d.class==='person'||XCL[d.class])return false;const sh=satShare(d.bbox);if(sh==null)return false;const asp=d.bbox[2]/d.bbox[3];
+  if(sh>=.18)return true;/* chiazza illuminata */if(asp<.5&&sh>=.005)return true;/* lampione: alto, stretto, con un punto luce */return false}
 function distOf(d){if(d.tail)return d.dist;if(d.dS!==undefined)return d.dS;const m=rawDist(d.bbox[1]+d.bbox[3]);return m==null?null:Math.round(m)}
 /* il veicolo davanti è quello dentro la nostra corsia (dalle linee trovate, o da un corridoio verso il punto di fuga) */
 /* v4.14.4: larghezza della corsia ricordata (quando si vedono entrambe le linee): se ne manca una si ricostruisce, e senza linee la corsia ha la larghezza vera, non un corridoio largo mezzo schermo (le auto dell'altra corsia contavano come «davanti») */
@@ -2624,6 +2629,8 @@ async function detect(){
   {const vw1=fw();all=all.filter(d=>{if(d.class==='person'||XCL[d.class])return true;const[bx,by,bw,bh]=d.bbox,L=laneAt(by+bh);if(L&&L.half>1&&bw>L.half*2*1.25)return false;
     /* v4.24.8: pedoni scambiati per auto («auto ≈4 m» su una persona): un'auto/camion/bus visto da dietro è largo almeno ~0,6 volte la sua altezza; più stretto = persona. Se poi un pedone sovrapposto sta quasi sullo stesso riquadro, vince il pedone */
     if(/^(car|truck|bus)$/.test(d.class)){if(bw<bh*.6)return false;if(all.some(q=>q.class==='person'&&q.score>=d.score-.1&&iou(q.bbox,d.bbox)>.55))return false}
+    /* v4.28.1: di notte la chiazza di luce dei fari sull'erba/asfalto vicino diventava «auto ≈2 m» e i lampioni venivano riquadrati: una chiazza luminosa (molti pixel saturi, nessuna carrozzeria scura) o un riquadro alto e stretto con un punto luce non sono veicoli */
+    if(laneMem.night&&nightGlare(d)){rec('scartato (luce notturna)',d.class);return false}
     return bw<vw1*.8})}
   dets=dedupeDets(all,iou);
   // riquadri più fermi: si fondono con quelli di prima dello stesso oggetto

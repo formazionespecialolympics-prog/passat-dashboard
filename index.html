@@ -1450,6 +1450,7 @@ body.tes.dk #obd{background:#181b1f!important}
     <label class="chk"><input id="cCtrl" type="checkbox"> Controlli auto (scadenze e diagnosi)</label>
     <label class="chk"><input id="cPause" type="checkbox"> Pause consigliate</label>
     <label class="chk"><input id="cMotore" type="checkbox"> Dati del motore a voce (acqua, batteria, consumo, giri)</label>
+    <label class="chk"><input id="cFace" type="checkbox"> Volto di Nova mentre parla (piccolo, nella scena ADAS)</label>
     <label class="chk"><input id="cNews" type="checkbox"> Notizie dei giornali (ANSA) ogni tanto</label>
     <div class="two"><label>Quanto parla<select id="sLoq"><option value="poca">Poco</option><option value="media">Normale</option><option value="tanta">Tanto</option></select></label><div class="act" style="align-self:end"><button type="button" id="newsNow">Leggi le notizie ora</button></div></div></div>
     <button type="button" id="adasFnBtn" class="adasBtn"></button>
@@ -4537,7 +4538,7 @@ rgShow();setInterval(rgShow,30000);
   const durata=t=>900+t.length*72;
   function run(){clearTimeout(qT);if(!q.length)return;const w=busyTo-Date.now();if(w>0){qT=setTimeout(run,w+150);return}
     const it=q.shift();if(Date.now()-it.at>it.ttl){run();return}speakNow(it.t,it.p,it.again,it.key);if(q.length)qT=setTimeout(run,durata(it.t)+250)}
-  function speakNow(t,p,again,key){if(say(t)){busyTo=Date.now()+durata(t);busyPri=p;cur={key:key,again:again,p:p,t0:Date.now(),dur:durata(t)};if(p>=2)lastHigh=Date.now()}}
+  function speakNow(t,p,again,key){if(p>=3&&window.__faceHideNow)__faceHideNow(durata(t)+500);if(say(t)){busyTo=Date.now()+durata(t);busyPri=p;cur={key:key,again:again,p:p,t0:Date.now(),dur:durata(t)};if(p>=2)lastHigh=Date.now()}}
   /* talk(chiave, frase, priorità 1-3, pausa minima tra due volte la stessa chiave) */
   function talk(key,t,p,cool,again){if(!t)return false;if(key&&GATE[key]&&car.c&&car.c[GATE[key]]===false)return false;const now=Date.now();if(key&&said[key]&&now-said[key]<cool)return false;if(key)said[key]=now;
     if(now<busyTo&&p<=busyPri){for(let i=q.length-1;i>=0;i--)if(q[i].key===key)q.splice(i,1);q.push({key,t,p,again,at:now,ttl:p>=3?6000:45000});q.sort((a,b)=>b.p-a.p);run();return true}
@@ -4597,11 +4598,11 @@ var TONI={nat:[.95,.98],calda:[.88,.86],sens:[.8,.78]};
 function tono(){return TONI[car.tone]?car.tone:'calda'}
 function cOn(k){return !(car.c&&car.c[k]===false)}
 function applyTone(){try{if(window.PassatApp&&typeof PassatApp.setTone==='function'){var t=TONI[tono()];PassatApp.setTone(t[0],t[1])}}catch(e){}}
-window.compUI=function(){var m={cStrade:'strade',cStile:'stile',cMeteo:'meteo',cAutov:'autov',cCtrl:'ctrl',cPause:'pause',cMotore:'motore',cNews:'news'};
+window.compUI=function(){var m={cStrade:'strade',cStile:'stile',cMeteo:'meteo',cAutov:'autov',cCtrl:'ctrl',cPause:'pause',cMotore:'motore',cNews:'news',cFace:'face'};
   for(var id in m)$(id).checked=cOn(m[id]);$('sLoq').value=car.loq||'media';$('sAi').value=car.aiName||'';
   var has=typeof window.hasVoice==='function'&&hasVoice();$('toneBox').hidden=!has;$('sTone').value=tono();
   $('sTone').title=(window.PassatApp&&typeof PassatApp.setTone==='function')?'':'Per cambiare il tono serve l\'app 27 o più nuova: finché non la installi cambia solo il modo di parlare, non la voce.'};
-(function(){var m={cStrade:'strade',cStile:'stile',cMeteo:'meteo',cAutov:'autov',cCtrl:'ctrl',cPause:'pause',cMotore:'motore',cNews:'news'};
+(function(){var m={cStrade:'strade',cStile:'stile',cMeteo:'meteo',cAutov:'autov',cCtrl:'ctrl',cPause:'pause',cMotore:'motore',cNews:'news',cFace:'face'};
   $('sAi').addEventListener('change',function(){car.aiName=this.value.trim().slice(0,16);store('passat-car',car)});
   $('sLoq').addEventListener('change',function(){car.loq=this.value;store('passat-car',car)});
   Object.keys(m).forEach(function(id){$(id).addEventListener('change',function(){car.c=car.c||{};if(this.checked)delete car.c[m[id]];else car.c[m[id]]=false;store('passat-car',car)})});
@@ -4611,6 +4612,17 @@ function sample(){var n=nome();say((n?n+', ':'')+'sono '+ai()+', e sono qui con 
 function ai(){return (car.aiName||'Nova').trim()||'Nova'}
 /* la prima volta del giorno il compagno si presenta col suo nome */
 function tk(key,t,p,c,again){var d=new Date().toDateString();if(load('passat-comp-intro','')!==d){store('passat-comp-intro',d);var nm=nome();if(nm&&t.indexOf(nm+', ')===0)t=t.slice(nm.length+2);t=t.charAt(0).toLowerCase()===t.charAt(0)?t:t;t='Ciao'+(nm?' '+nm:'')+', sono '+ai()+', la tua compagna di viaggio. '+t.charAt(0).toUpperCase()+t.slice(1)}return __talk(key,t,p,c,again)}
+/* ---- volto di Nova: piccolo, nell'angolo della scena ADAS, solo mentre parla; sparisce con gli avvisi di pericolo ---- */
+var NOVA='<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="nvBg" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#2b3f66"/><stop offset="1" stop-color="#0c1424"/></radialGradient><linearGradient id="nvHair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b3fa8"/><stop offset="1" stop-color="#2a1d63"/></linearGradient><radialGradient id="nvIris" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#9ff0ff"/><stop offset=".55" stop-color="#3aa6e8"/><stop offset="1" stop-color="#1b4f9c"/></radialGradient><clipPath id="nvClip"><circle cx="50" cy="50" r="47"/></clipPath></defs><g clip-path="url(#nvClip)"><rect width="100" height="100" fill="url(#nvBg)"/><g class="nvSway"><path d="M18 46c-2-26 14-38 32-38s34 12 32 38c-1 14 2 40 6 56H12c4-16 7-42 6-56z" fill="url(#nvHair)"/></g><path d="M22 100c2-14 12-20 28-20s26 6 28 20z" fill="#e9f2ff"/><path d="M40 82l10 10 10-10-4-4H44z" fill="#4fb2ff"/><rect x="43" y="66" width="14" height="16" rx="6" fill="#f6cdb8"/><path d="M27 44c0-16 10-25 23-25s23 9 23 25c0 15-9 28-23 28S27 59 27 44z" fill="#ffe3d3"/><ellipse cx="35" cy="55" rx="5" ry="2.8" fill="#ff9fb0" opacity=".45"/><ellipse cx="65" cy="55" rx="5" ry="2.8" fill="#ff9fb0" opacity=".45"/><g class="nvEyes"><g transform="translate(37 45)"><ellipse rx="6.6" ry="7.4" fill="#fff"/><ellipse cy=".6" rx="5" ry="6.3" fill="url(#nvIris)"/><ellipse cy="1" rx="2.3" ry="3.2" fill="#0b2c5e"/><circle cx="-1.8" cy="-2.2" r="1.7" fill="#fff"/><circle cx="2" cy="3" r=".9" fill="#fff" opacity=".8"/></g><g transform="translate(63 45)"><ellipse rx="6.6" ry="7.4" fill="#fff"/><ellipse cy=".6" rx="5" ry="6.3" fill="url(#nvIris)"/><ellipse cy="1" rx="2.3" ry="3.2" fill="#0b2c5e"/><circle cx="-1.8" cy="-2.2" r="1.7" fill="#fff"/><circle cx="2" cy="3" r=".9" fill="#fff" opacity=".8"/></g><path d="M29 40c3-4 9-5 15-2M71 40c-3-4-9-5-15-2" stroke="#2a1d63" stroke-width="2.4" fill="none" stroke-linecap="round"/></g><path d="M31 34c3-2 8-3 12-2M69 34c-3-2-8-3-12-2" stroke="#3b2a80" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M49.5 55l1 2.2" stroke="#e8a998" stroke-width="1.1" stroke-linecap="round"/><path class="nvMc" d="M44 62c3 2.6 9 2.6 12 0" stroke="#c45a6a" stroke-width="1.6" fill="none" stroke-linecap="round"/><ellipse class="nvMo" style="opacity:0" cx="50" cy="63" rx="4.2" ry="3" fill="#8a2f45"/><path d="M26 46c-1-18 9-28 24-28 10 0 17 4 20 12-9 0-17-3-24-9-1 9-8 17-20 25z" fill="url(#nvHair)"/><path d="M74 46c1-18-5-26-12-28 4 6 6 13 6 20 0 4 2 6 6 8z" fill="url(#nvHair)"/><path d="M45 19c-4 8-12 14-19 20M53 19c-3 7-9 12-14 15" stroke="#7d62d1" stroke-width=".9" fill="none" opacity=".7"/><circle cx="29" cy="62" r="2.2" fill="#4fb2ff"/><circle cx="71" cy="62" r="2.2" fill="#4fb2ff"/></g><circle cx="50" cy="50" r="47" fill="none" stroke="#4fb2ff" stroke-opacity=".8" stroke-width="2.4"/></svg>',novaT=0;
+(function(){var css=document.createElement('style');css.textContent='#nova{position:absolute;right:10px;bottom:10px;width:74px;height:74px;z-index:6;opacity:0;transform:translateY(8px) scale(.92);transition:opacity .35s,transform .35s;pointer-events:none;filter:drop-shadow(0 2px 8px rgba(0,0,0,.55))}#nova.on{opacity:.93;transform:none}#nova svg{width:100%;height:100%;display:block}'+
+  '.nvEyes{transform-origin:50px 45px;animation:nvBl 4.6s infinite}@keyframes nvBl{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}'+
+  '.nvSway{transform-origin:50px 8px;animation:nvSw 5s ease-in-out infinite alternate}@keyframes nvSw{from{transform:rotate(-.8deg)}to{transform:rotate(.8deg)}}'+
+  '#nova.on .nvMc{opacity:0}#nova.on .nvMo{transform-box:fill-box;transform-origin:center;animation:nvTk .3s ease-in-out infinite alternate}@keyframes nvTk{from{opacity:1;transform:scaleY(.2)}to{opacity:1;transform:scaleY(1.15)}}'+
+  'body.lite #nova .nvEyes,body.lite #nova .nvSway{animation:none}';document.head.appendChild(css);
+  var h=document.getElementById('hero');if(h){var d=document.createElement('div');d.id='nova';d.setAttribute('aria-hidden','true');d.innerHTML=NOVA;h.appendChild(d)}})();
+function faceOn(ms){var e=$('nova');if(!e||!cOn('face'))return;e.classList.add('on');clearTimeout(novaT);novaT=setTimeout(function(){e.classList.remove('on')},ms)}
+var _say=say;say=function(t){var r=_say.apply(this,arguments);try{if(r&&t&&Date.now()>(window.__faceHide||0))faceOn(900+String(t).length*72)}catch(e){}return r};
+window.__faceHideNow=function(ms){window.__faceHide=Date.now()+ms;var e=$('nova');if(e)e.classList.remove('on')};
 function nome(){var n=(car.name||'').trim();return n?n.split(/\s+/)[0]:''}
 /* tasto muto: spegne solo il compagno (curiosità e commenti), non gli allarmi */
 function btn(){var b=$('comp');b.textContent='Voce: '+(car.comp===false?'no':'sì');b.classList.toggle('off',car.comp===false)}

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
+<meta http-equiv="Content-Security-Policy" content="frame-src 'none'; object-src 'none'; base-uri 'self'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#07090d">
@@ -1608,7 +1609,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.24.9';
+var PAGE_VER='4.25.1';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -2453,10 +2454,10 @@ function engBadge(r){const el=$('engInfo');if(!el)return;if(!r||!r.ok||!open){el
 async function loadModel(){
   if(nativeDet()){model='app';return}
   if(model||modelLoading)return;modelLoading=true;
-  const add=src=>new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=ko;document.head.appendChild(s)});
+  const add=(src,sri)=>new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.integrity=sri;s.crossOrigin='anonymous';s.onload=ok;s.onerror=ko;document.head.appendChild(s)});
   try{
-    if(!window.tf)await add('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
-    if(!window.cocoSsd)await add('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
+    if(!window.tf)await add('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js','sha384-vE8hbVJ4lezako5rlvE7bY0BVzWlFhZncPlckrqNwcUQpVtgbENTgZ8TBbnPjZre');
+    if(!window.cocoSsd)await add('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js','sha384-7qLdgfEQyO9ZQi9ArRHigK+IBto4XPk468jAqc+fnsXaZIcMAhQeLwzggRK7aESl');
     model=await cocoSsd.load({base:car.adasHQ?'mobilenet_v2':'lite_mobilenet_v2'});
   }catch(e){if(open){msg.hidden=false;msg.textContent='Riconoscimento veicoli non disponibile (serve internet).'}carOn=false;setBtn()}
   modelLoading=false;
@@ -2499,6 +2500,8 @@ function rolesTick(now,prev,iou){
   const used=new Set();
   for(const d of dets){const p=prev.find(x=>x.tid&&!used.has(x.tid)&&x.class===d.class&&same(x.bbox,d.bbox));if(p)used.add(p.tid);d.tid=p?p.tid:++trkN;
     let T=vTrk.get(d.tid);if(!T){T={h:[],role:null,cutT:0};vTrk.set(d.tid,T)}T.seen=now;
+    /* v4.24.9: riquadri fermi da fermo/piano. Le auto laterali (grigie) «saltellavano»: ogni analisi dà un riquadro di qualche pixel diverso (immagine intera o ritaglio). Sotto 8 km/h il riquadro mostrato si muove solo se la differenza è chiara (>8% della misura), e allora per metà strada */
+    if(speed<8){const b=d.bbox;if(!T.sb||now-(T.sbT||0)>1500)T.sb=b.slice();else{const s=T.sb,tol=Math.max(b[2],b[3])*.08;if(Math.abs(b[0]-s[0])>tol||Math.abs(b[1]-s[1])>tol||Math.abs(b[2]-s[2])>tol*1.5||Math.abs(b[3]-s[3])>tol*1.5)for(let i=0;i<4;i++)s[i]+=(b[i]-s[i])*.5}T.sbT=now;d.bbox=T.sb.slice()}else T.sb=null;
     {const vh=fh(),yb=d.bbox[1]+d.bbox[3],still=speed<4;if(T.ybS==null||now-T.lastT>1500)T.ybS=yb;else{const df=yb-T.ybS;if(!(still&&Math.abs(df)<vh*.012))T.ybS+=df*(still?.12:.4)}T.lastT=now;
       const m=rawDist(T.ybS);if(m==null)T.dS=null;else if(T.dS==null||Math.abs(m-T.dS)>Math.max(still?.8:.5,m*(still?.15:.08)))T.dS=Math.round(m*(m<10?2:1))/(m<10?2:1);d.dS=T.dS}
     T.h.push({t:now,g:gapOf(d),w:d.bbox[2],m:distOf(d)});T.h=T.h.filter(x=>now-x.t<2000);

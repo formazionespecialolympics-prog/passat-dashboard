@@ -1614,7 +1614,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.27.0';
+var PAGE_VER='4.27.1';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -3997,7 +3997,7 @@ function turboDraw(on,v){const eco=$('eco');eco.classList.toggle('tv',!!car.ecoT
   $('tbPk').setAttribute('stroke-dasharray',pk==null?'0 100':'0 '+Math.min(99,pk/2*100).toFixed(1)+' 1 100');
   $('tbMax').textContent=pk==null?'—':n1(pk,2);$('tbIat').textContent=on&&v.iat!=null?v.iat+'°':'—'}
 function warmDraw(on,v){const el=$('warm'),now=Date.now();const cold=on&&v.cool!=null&&v.rpm>0&&v.cool<WARM_C;
-  if(cold){warmWas=true;const over=v.rpm>2500;el.hidden=false;el.className=over?'over':'';$('warmH').textContent=over?'TROPPI GIRI':'MOTORE FREDDO';
+  if(cold){warmWas=true;const over=v.rpm>2500;el.hidden=!over;/* v4.27.1: a motore freddo senza troppi giri il cartello non copre più i litri: lo dice già la striscia sotto */el.className=over?'over':'';$('warmH').textContent=over?'TROPPI GIRI':'MOTORE FREDDO';
     $('warmT').textContent=over?v.rpm+' giri con l\'acqua a '+v.cool+'°: alza il piede':'acqua '+v.cool+'° · non superare 2500 giri';$('warmB').style.width=Math.max(3,Math.min(100,(v.cool-20)/(WARM_C-20)*100))+'%';
     if(over&&now-warmBeep>30000){warmBeep=now;try{beep('warn')}catch(e){}}}
   else if(warmWas&&on&&v.cool!=null&&v.cool>=WARM_C){warmWas=false;warmOkT=now+8000}
@@ -4760,7 +4760,7 @@ function t(i){var e=$(i);return e?e.textContent.trim():''}
 function upd(){
  document.body.classList.toggle('tabOpen',side.classList.contains('open'));
  var sg=$('sign');document.body.classList.toggle('adasBig',hero.classList.contains('bad')||(sg&&!sg.hidden));
- var c=t('ecoI');$('qC').textContent=c||'—';var n=parseFloat((c||'').replace(',','.'));var w=isFinite(n)?Math.min(100,n/20*100):0;
+ var c=t('ecoI');$('qC').textContent=c||'—';var lh=/^l\/h/.test(t('ecoU'));var qu=document.querySelector('#qC+u')||$('qC').parentNode.querySelector('u');if(qu)qu.textContent=lh?'l/h':'l/100';var n=parseFloat((c||'').replace(',','.'));var w=isFinite(n)?Math.min(100,n/(lh?6:20)*100):0;
  var b=$('qCb');b.style.width=w+'%';b.style.setProperty('--bs',(w>0?100/w*100:100)+'%');
  $('qK').textContent=t('tkm')||'0,0';$('qT').textContent=t('ttime')||'0:00';
  $('qR').textContent=t('road')||'—';var v=t('cam');$('qV').textContent=(v&&v!=='—')?v:'nessuno';

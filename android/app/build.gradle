@@ -6,8 +6,8 @@ android {
         applicationId 'it.passat.dashboard'
         minSdk 21
         targetSdk 28
-        versionCode 29
-        versionName '2.9.6'
+        versionCode 30
+        versionName '2.9.7'
         buildConfigField 'boolean', 'FAKE', project.hasProperty('fakeTw') ? 'true' : 'false'
     }
     buildFeatures { buildConfig true }
@@ -16,8 +16,13 @@ android {
     buildTypes { debug { minifyEnabled false; signingConfig signingConfigs.fissa } }
     // solo per la prova automatica: finta classe Topway (gradle -PfakeTw)
     sourceSets { main { if (project.hasProperty('fakeTw')) java.srcDirs += 'src/faketw/java' } }
-    aaptOptions { noCompress 'tflite' }
+    aaptOptions { noCompress 'tflite', 'onnx' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
 }
 
-dependencies { implementation 'org.tensorflow:tensorflow-lite:2.14.0' }
+dependencies {
+    implementation 'org.tensorflow:tensorflow-lite:2.14.0'
+    // app 30: voce neurale di Nova (scaricata da android/fetch-voice.sh prima della compilazione)
+    implementation files('libs/sherpa-onnx.jar')
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:1.9.24'
+}

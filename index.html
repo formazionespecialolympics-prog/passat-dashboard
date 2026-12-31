@@ -1613,7 +1613,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.26.2';
+var PAGE_VER='4.26.3';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -3218,7 +3218,9 @@ function roadFrame(ts){
     if(best&&bd<1.5){best.used=true;best.t+=(sv.t-best.t)*k2;best.lx+=(sv.lx-best.lx)*k2;best.m=best.m==null?sv.m:best.m+(sv.m-best.m)*k2;best.a=Math.min(1,best.a+dt*3);best.r=sv.r;next.push(best)}else next.push({cls:sv.cls,t:sv.t,lx:sv.lx,m:sv.m,a:0,r:sv.r})}
   for(const o of shown)if(!o.used&&o.a>0){o.a-=dt*3;if(o.a>0)next.push(o)}
   next.forEach(o=>o.used=false);shown=next;
-  shown.slice().sort((a,b)=>a.t-b.t).forEach(o=>{
+  /* v4.26.3: nello stile TESLA lo sfondo è filtrato in grigio chiaro (#roadC): i veicoli davanti si perdevano (soprattutto nel tema Sole). Si disegnano sul livello senza filtro (#roadL), con i loro colori. */
+  const TV=live&&document.body.classList.contains('tes');if(TV)LXC.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy);
+  shown.slice().sort((a,b)=>a.t-b.t).forEach((o,_i,_a,X=TV?LXC:RX)=>{
     const t=o.t,x=xw(o.lx,t),yy=y(t);X.globalAlpha=Math.max(0,Math.min(1,o.a))*(o.r==='side'?.4:1);
     if(o.cls==='person'){const s=t*1.6;X.fillStyle='rgba(0,0,0,.5)';X.beginPath();X.ellipse(x,yy,6*s,1.5*s,0,0,7);X.fill();X.fillStyle='#ffb020';X.beginPath();X.arc(x,yy-26*s,4.5*s,0,7);X.fill();X.fillRect(x-3.5*s,yy-21*s,7*s,12*s);X.fillRect(x-3.5*s,yy-10*s,2.6*s,10*s);X.fillRect(x+.9*s,yy-10*s,2.6*s,10*s);X.globalAlpha=1;return}
     if(o.cls==='motorcycle'||o.cls==='bicycle'){const s=t*1.5,mc=o.cls==='motorcycle',bk=isFrontLane(o.lx);X.fillStyle='rgba(0,0,0,.55)';X.beginPath();X.ellipse(x,yy,9*s,1.8*s,0,0,7);X.fill();
@@ -3261,7 +3263,7 @@ function roadFrame(ts){
   /* auto davanti che frena: bordo rosso che pulsa su tutta la scena */
   {const lf=$('lbkF'),on=adasVeh&&Date.now()-lbk.t<900;if(lf&&lf._on!==on){lf._on=on;lf.classList.toggle('on',on)}}
   // fari della Passat sulla strada di notte
-  const lOn=document.body.classList.contains('lights');if(dayK<.5||lOn){const cx=180+carX-curv*12,cy=y(.5),a=Math.max(lOn?.34:0,(1-dayK*2)*(fog?.5:.36))*(lOn&&dayK>=.5?1:(lOn?1.35:1));X.save();X.translate(cx,cy);X.scale(1,.42);g=X.createRadialGradient(0,40,6,0,0,150);g.addColorStop(0,`rgba(255,246,214,${a})`);g.addColorStop(.55,`rgba(255,246,214,${a*.45})`);g.addColorStop(1,'rgba(255,246,214,0)');X.fillStyle=g;X.beginPath();X.arc(0,0,150,0,7);X.fill();X.restore()}
+  const lOn=document.body.classList.contains('lights');if(dayK<.5||lOn){const cx=180+carX-curv*12,cy=y(.5),a=Math.max(lOn?.34:0,(1-dayK*2)*(fog?.5:.36))*(lOn&&dayK>=.5?1:(lOn?1.35:1));const XL=document.body.classList.contains('tes')&&live?LXC:X,cl=XL===LXC?'255,205,70':'255,246,214';if(XL===LXC)XL.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy);XL.save();if(XL===LXC)XL.globalCompositeOperation='destination-over';XL.translate(cx,cy);XL.scale(1,.42);g=XL.createRadialGradient(0,40,6,0,0,150);g.addColorStop(0,`rgba(${cl},${a})`);g.addColorStop(.55,`rgba(${cl},${a*.45})`);g.addColorStop(1,`rgba(${cl},0)`);XL.fillStyle=g;XL.beginPath();XL.arc(0,0,150,0,7);XL.fill();XL.restore()}
   // meteo: pioggia, neve, nebbia
   if(!lite&&(rain||snow)){X.setTransform(dpr,0,0,dpr,0,0);const n=rain?70:50;for(let i=0;i<n;i++){const sx=((i*131.7+ts*(rain?.0:.012)*(i%5+1))%W),sy=((i*71.3+ts*(rain?.9:.05)*(1+i%3*.3))%H);if(rain){X.strokeStyle='rgba(190,210,235,.35)';X.lineWidth=1;X.beginPath();X.moveTo(sx,sy);X.lineTo(sx-3,sy+12);X.stroke()}else{X.fillStyle='rgba(255,255,255,.85)';X.beginPath();X.arc(sx+Math.sin(ts/600+i)*6,sy,1.2+i%3*.6,0,7);X.fill()}}X.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy)}
   if(fog){X.setTransform(dpr,0,0,dpr,0,0);g=X.createLinearGradient(0,0,0,H);const fk=Math.max(.05,Math.min(.95,HZ/H));g.addColorStop(0,'rgba(196,204,210,.5)');g.addColorStop(fk,'rgba(196,204,210,.72)');g.addColorStop(Math.min(1,fk+.25),'rgba(196,204,210,.3)');g.addColorStop(1,'rgba(196,204,210,.08)');X.fillStyle=g;X.fillRect(0,0,W,H);X.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy)}

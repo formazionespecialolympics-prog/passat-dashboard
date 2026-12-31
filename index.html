@@ -1442,7 +1442,7 @@ body.tes.dk #obd{background:#181b1f!important}
     <div class="two" id="voiceBox" hidden><label>Voce<select id="sVoiceN"></select></label><div class="act" style="align-self:end"><button type="button" id="sVoiceT">Prova voce</button></div></div>
     <div id="ttsHelpSet" class="ttsHelp" hidden></div>
     <div class="two" id="toneBox" hidden><label>Tono della voce<select id="sTone"><option value="nat">Naturale</option><option value="calda">Calda e lenta</option><option value="sens">Sensuale (più bassa e lenta)</option></select></label><div class="act" style="align-self:end"><button type="button" id="sToneT">Ascolta il tono</button></div></div>
-    <div id="compBox"><h3 style="margin:10px 0 2px;font-size:16px">Compagno di viaggio</h3><small style="color:var(--dim)">Gli allarmi importanti (acqua troppo calda, freno a mano, porte, pedoni, frenata) restano sempre accesi.</small>
+    <div id="compBox"><h3 style="margin:10px 0 2px;font-size:16px">Compagno di viaggio</h3><label>Come si chiama la voce<input id="sAi" type="text" maxlength="16" placeholder="Nova" autocomplete="off" enterkeyhint="done"></label><small style="color:var(--dim)">Gli allarmi importanti (acqua troppo calda, freno a mano, porte, pedoni, frenata) restano sempre accesi.</small>
     <label class="chk"><input id="cStrade" type="checkbox"> Strade e curiosità (ti racconta dove passi)</label>
     <label class="chk"><input id="cStile" type="checkbox"> Commenti sul tuo stile di guida</label>
     <label class="chk"><input id="cMeteo" type="checkbox"> Meteo sulla strada davanti</label>
@@ -1613,7 +1613,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.26.3';
+var PAGE_VER='4.27.0';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -4598,19 +4598,23 @@ function tono(){return TONI[car.tone]?car.tone:'calda'}
 function cOn(k){return !(car.c&&car.c[k]===false)}
 function applyTone(){try{if(window.PassatApp&&typeof PassatApp.setTone==='function'){var t=TONI[tono()];PassatApp.setTone(t[0],t[1])}}catch(e){}}
 window.compUI=function(){var m={cStrade:'strade',cStile:'stile',cMeteo:'meteo',cAutov:'autov',cCtrl:'ctrl',cPause:'pause',cMotore:'motore',cNews:'news'};
-  for(var id in m)$(id).checked=cOn(m[id]);$('sLoq').value=car.loq||'media';
+  for(var id in m)$(id).checked=cOn(m[id]);$('sLoq').value=car.loq||'media';$('sAi').value=car.aiName||'';
   var has=typeof window.hasVoice==='function'&&hasVoice();$('toneBox').hidden=!has;$('sTone').value=tono();
   $('sTone').title=(window.PassatApp&&typeof PassatApp.setTone==='function')?'':'Per cambiare il tono serve l\'app 27 o più nuova: finché non la installi cambia solo il modo di parlare, non la voce.'};
 (function(){var m={cStrade:'strade',cStile:'stile',cMeteo:'meteo',cAutov:'autov',cCtrl:'ctrl',cPause:'pause',cMotore:'motore',cNews:'news'};
+  $('sAi').addEventListener('change',function(){car.aiName=this.value.trim().slice(0,16);store('passat-car',car)});
   $('sLoq').addEventListener('change',function(){car.loq=this.value;store('passat-car',car)});
   Object.keys(m).forEach(function(id){$(id).addEventListener('change',function(){car.c=car.c||{};if(this.checked)delete car.c[m[id]];else car.c[m[id]]=false;store('passat-car',car)})});
   $('sTone').addEventListener('change',function(){car.tone=this.value;store('passat-car',car);applyTone();sample()});
   $('sToneT').addEventListener('click',sample)})();
-function sample(){var n=nome();say((n?n+', ':'')+'sono qui con te. Ora la strada è tutta nostra... piano, senza fretta.')}
+function sample(){var n=nome();say((n?n+', ':'')+'sono '+ai()+', e sono qui con te. Ora la strada è tutta nostra... piano, senza fretta.')}
+function ai(){return (car.aiName||'Nova').trim()||'Nova'}
+/* la prima volta del giorno il compagno si presenta col suo nome */
+function tk(key,t,p,c,again){var d=new Date().toDateString();if(load('passat-comp-intro','')!==d){store('passat-comp-intro',d);var nm=nome();if(nm&&t.indexOf(nm+', ')===0)t=t.slice(nm.length+2);t=t.charAt(0).toLowerCase()===t.charAt(0)?t:t;t='Ciao'+(nm?' '+nm:'')+', sono '+ai()+', la tua compagna di viaggio. '+t.charAt(0).toUpperCase()+t.slice(1)}return __talk(key,t,p,c,again)}
 function nome(){var n=(car.name||'').trim();return n?n.split(/\s+/)[0]:''}
 /* tasto muto: spegne solo il compagno (curiosità e commenti), non gli allarmi */
 function btn(){var b=$('comp');b.textContent='Voce: '+(car.comp===false?'no':'sì');b.classList.toggle('off',car.comp===false)}
-$('comp').addEventListener('click',function(){car.comp=car.comp===false;store('passat-car',car);btn();if(car.comp!==false)say((nome()||'Ciao')+', eccomi.')});
+$('comp').addEventListener('click',function(){car.comp=car.comp===false;store('passat-car',car);btn();if(car.comp!==false)say((nome()||'Ciao')+', eccomi: sono '+ai()+'.')});
 btn();setTimeout(applyTone,3000);
 /* ---- curiosità da Wikipedia: solo se la pagina c'è ed è sicura; altrimenti silenzio ---- */
 function lm(){return car.loq==='poca'?2:car.loq==='tanta'?.5:1}
@@ -4626,8 +4630,8 @@ function wikiFact(title,place){if(!title)return Promise.resolve(null);if(memo[ti
       if(!place||/comune|frazione|città|paese|località|capoluogo|borgo|strada|via |autostrada|ponte|passo|valico|galleria/i.test((j.description||'')+' '+j.extract.slice(0,200))){var t=taglia(j.extract);if(t)res={title:j.title,text:t}}}
     memo[title]=res;return res}).catch(function(){return null})}
 function dirt(k){if(told.indexOf(k)>=0)return false;told.push(k);if(told.length>300)told.shift();store('passat-comp-told',told);return true}
-var INTRO_T=['{n}stai entrando a {x}. Ti racconto una cosa, se ti va.','Siamo a {x}{m}. Senti questa...','{n}di {x} ti racconto una cosa. Ascolta.'];
-var INTRO_R=['{n}ora sei su {x}. Ti dico una curiosità.','Su {x}{m}... lo sapevi?'];
+var INTRO_T=['{n}ehi, siamo a {x}. Senti questa...','Eccoci a {x}{m}. Ti racconto una cosa?','{n}passiamo da {x}. Senti un po\'...'];
+var INTRO_R=['{n}ora siamo su {x}. Ti dico una cosa...','Su {x}{m}... senti questa.'];
 function fill(t,x){var n=nome();return t.replace('{x}',x).replace('{n}',n?n+', ':'').replace('{m}',n?', '+n:'')}
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
 function free(){var now=Date.now();return car.comp!==false&&speed>15&&!window.demoOn&&now-lastAny>COOL_ANY*lm()&&now-(window.__voceHigh?__voceHigh():0)>20000&&!(window.__voceBusy&&__voceBusy())&&!(limit&&speed>limit+5)&&!(window.__greetShown&&!$('greet').hidden)}
@@ -4646,33 +4650,47 @@ setInterval(function(){try{
         if(!free()||!cOn('strade'))return;
         if(!dirt(cand.k)){return}
         lastAny=lastFact=Date.now();var n=nome();
-        __talk('curio',fill(pick(cand.intro),cand.x)+' '+f.text,1,0,'Dicevo... '+f.text);window.__compLast={k:cand.k,text:f.text}})}}
+        tk('curio',fill(pick(cand.intro),cand.x)+' '+f.text,1,0,'Dicevo... '+f.text);window.__compLast={k:cand.k,text:f.text}})}}
     else stable={k:'',t:0}}
   /* stile di guida: raro, più complimenti che rimproveri */
   if(cOn('stile')&&free()){var t=window.__tripStat&&__tripStat();
     if(t&&t.sec>STY){if(!snap||snap.sec>t.sec){snap={acc:t.acc,brk:t.brk,sec:t.sec}}
       if(now-lastStyle>COOL_STYLE*lm()&&t.sec-snap.sec>STY){var bad=(t.acc-snap.acc)+(t.brk-snap.brk),n=nome(),m=n?n+', ':'';
-        var txt=bad>=4?pick([m+'qualche accelerata un po\' decisa... lo so, ti piace. Ma i consumi salgono. Con calma, per me.','Piano'+(n?', '+n:'')+'... più dolce sul pedale. Il motore e il portafoglio ti ringraziano.'])
-          :bad<=1?pick([m+'stai guidando che è un piacere... morbido, preciso. Continua così.','Mi piace come guidi'+(n?', '+n:'')+'. Dolce, senza strappi. I consumi ti ringraziano.','Bravo'+(n?' '+n:'')+'... così, piano e deciso. Si sta proprio bene con te.']):null;
+        var txt=bad>=4?pick([m+'ehi, qualche accelerata un po\' vivace... lo so, ti piace. Ma i consumi salgono: andiamo un filo più piano?','Dai'+(n?', '+n:'')+', un po\' più di dolcezza sul pedale: il motore e il portafoglio ti ringraziano.',m+'ti sento un po\' nervoso col pedale... respira, c\'è tempo.'])
+          :bad<=1?pick([m+'stai guidando benissimo, sai? Morbido e preciso.','Mi piace come guidi'+(n?', '+n:'')+', senza strappi. Complimenti, davvero.','Bravo'+(n?' '+n:'')+', così! Si sta proprio bene con te.',m+'che guida pulita. I consumi ti ringraziano.']):null;
         snap={acc:t.acc,brk:t.brk,sec:t.sec};
-        if(txt){lastAny=lastStyle=now;store('passat-comp-style',now);__talk('stile',txt,1,0,txt)}}}
+        if(txt){lastAny=lastStyle=now;store('passat-comp-style',now);tk('stile',txt,1,0,txt)}}}
     else if(!t)snap=null}
   /* v4.26: tra una cosa e l'altra, a rotazione: dati del motore, un luogo qui vicino, un titolo di giornale */
-  if(!fillBusy&&free()&&now-lastFill>FILL*lm()){var ord=['motore','vicino','news'].filter(function(k){return cOn(k==='vicino'?'strade':k)});
+  if(!fillBusy&&free()&&now-lastFill>FILL*lm()){var ord=['motore','vicino','cura','news'].filter(function(k){return cOn(k==='vicino'?'strade':k==='cura'?'stile':k)});
     if(ord.length){var k=ord[fillI++%ord.length];lastFill=now;
       if(k==='motore'){if(fMotore())lastAny=now}
+      else if(k==='cura'){if(fCura())lastAny=now}
       else{fillBusy=true;(k==='vicino'?fVicino():fNews()).then(function(ok){fillBusy=false;if(ok)lastAny=Date.now()},function(){fillBusy=false})}}}
 }catch(e){}},2000);
 /* ---- dati del motore (solo se l'adattatore OBD sta rispondendo) ---- */
 function fMotore(){var o=null;try{o=obdFresh()?obdV:null}catch(e){}if(!o||o.rpm==null)return false;var n=nome(),now=Date.now(),L=[];
   function c(k,t){if(now-(lastMet[k]||0)>20*60e3)L.push([k,t])}
-  if(o.cool!=null&&o.cool<100)c('cool',o.cool<65?"L'acqua è a "+o.cool+" gradi, il motore si sta ancora scaldando. Andiamoci piano.":"L'acqua è a "+o.cool+" gradi"+(o.cool<=96?', il motore sta benissimo.':', un po\' alta ma nella norma.'));
-  if(o.volt!=null)c('volt','La batteria sta a '+n1(o.volt,1)+' volt'+(o.volt>=13.2?', si carica che è un piacere.':o.volt>=12.2?', tutto regolare.':', un po\' bassa, tienila d\'occhio.'));
-  if(o.rpm>0)c('rpm','Il motore gira a '+o.rpm+' giri'+(o.rpm<2000?', un\'andatura rilassata, mi piace.':o.rpm>3000?', un po\' su di giri: se vuoi puoi cambiare marcia.':', tutto nella norma.'));
-  try{if(obdTrip&&obdTrip.km>3&&obdTrip.l>0)c('cons','Finora '+Math.round(obdTrip.km)+' chilometri, con un consumo medio di '+n1(obdTrip.l/obdTrip.km*100,1)+' litri ogni cento.')}catch(e){}
-  if(o.boost!=null&&o.boost>.5)c('boost','Senti il turbo? Sta spingendo a '+n1(o.boost,1)+' bar.');
+  if(o.cool!=null&&o.cool<100)c('cool',o.cool<65?"L'acqua è ancora a "+o.cool+" gradi, il motore si sta scaldando: andiamoci piano, eh.":"L'acqua sta a "+o.cool+" gradi"+(o.cool<=96?', il motore sta una favola.':', un po\' alta ma tranquillo.'));
+  if(o.volt!=null)c('volt','La batteria è a '+n1(o.volt,1)+' volt'+(o.volt>=13.2?' e si carica che è una bellezza.':o.volt>=12.2?', tutto a posto.':', un po\' bassa: teniamola d\'occhio.'));
+  if(o.rpm>0)c('rpm','Siamo a '+o.rpm+' giri'+(o.rpm<2000?', andatura rilassata, mi piace.':o.rpm>3000?', un po\' su di giri: se vuoi puoi cambiare marcia.':', tutto a posto.'));
+  try{if(obdTrip&&obdTrip.km>3&&obdTrip.l>0)c('cons','Finora '+Math.round(obdTrip.km)+' chilometri, e stiamo consumando in media '+n1(obdTrip.l/obdTrip.km*100,1)+' litri ogni cento.')}catch(e){}
+  if(o.boost!=null&&o.boost>.5)c('boost','Lo senti il turbo? Sta spingendo a '+n1(o.boost,1)+' bar.');
   if(!L.length)return false;var x=L[Math.floor(Math.random()*L.length)];lastMet[x[0]]=now;
-  var t=pick([n?n+', ':'',''])+x[1];__talk('motore',t,1,0,x[1]);return true}
+  var pre=pick([n?n+', ':'','Guarda, ','']),t=pre+(pre?x[1].charAt(0).toLowerCase()+x[1].slice(1):x[1]);tk('motore',t,1,0,x[1]);return true}
+/* ---- complimenti e consigli (ogni tanto): i complimenti solo se la guida è davvero pulita ---- */
+var lastCare=0,careI=0;
+function fCura(){var now=Date.now();if(now-lastCare<12*60e3*lm())return false;var n=nome(),m=n?n+', ':'',L=[],t=window.__tripStat&&__tripStat(),o=null,ice=null;
+  try{o=obdFresh()?obdV:null}catch(e){}try{ice=iceTemp()}catch(e){}
+  var bad=t&&t.km>2?(t.acc+t.brk)/t.km:0,h=new Date().getHours();
+  if(bad<.6){L.push(m+'lo sai che guidi proprio bene? Lo dico sul serio.');L.push('Mi piace fare strada con te'+(n?', '+n:'')+'.');L.push(m+'sei un guidatore tranquillo, e si sente. Bravo.');}
+  if(ice!=null&&ice<=4)L.push('Col freddo che c\'è, occhio ai tratti in ombra e ai ponti: il ghiaccio arriva prima lì.');
+  if(ice!=null&&ice<10)L.push('Un consiglio da amica: con questo freddo la pressione delle gomme cala. Se hai un attimo, dai un\'occhiata.');
+  if(o&&o.cool!=null&&o.cool<60)L.push('Il motore è ancora freddo: finché l\'acqua non arriva a ottanta, meglio non tirarlo troppo.');
+  if(h>=23||h<5)L.push(m+'è tardi: se senti gli occhi pesanti, fermati e fai due passi. Non costa niente.');
+  if(speed>100)L.push('Tieni un po\' di distanza dall\'auto davanti: due secondi almeno, di più se la strada è bagnata.');
+  L.push('Se puoi, tieni una velocità costante: i consumi ti ringraziano.');
+  if(!L.length)return false;var x=pick(L);lastCare=now;tk('cura',x,1,0,'Dicevo... '+x);return true}
 /* ---- luoghi qui vicino (Wikipedia, ricerca per posizione) ---- */
 var LAND=/castello|chiesa|basilica|cattedrale|santuario|abbazia|monastero|palazzo|torre|rocca|ponte|fiume|lago|monte|colle|parco|riserva|museo|teatro|fontana|villa|borgo|cascata|gola|grotta|anfiteatro|acquedotto|porta|mura|fortezza|faro|passo/i;
 function fVicino(){var p=window.__lastPos&&__lastPos();if(!p)return Promise.resolve(false);
@@ -4682,7 +4700,7 @@ function fVicino(){var p=window.__lastPos&&__lastPos();if(!p)return Promise.reso
       told.push('p:'+g.title);store('passat-comp-told',told);if(!f)return false;
       var d=wikiDesc[g.title]||'';if(!LAND.test(d+' '+f.text.slice(0,120)))return false;if(!free()||!cOn('strade'))return false;
       var m=Math.max(50,Math.round(g.dist/50)*50),n=nome();
-      __talk('vicino',(n?n+', ':'')+"qui vicino, a circa "+m+" metri, c'è "+g.title+". "+f.text,1,0,'Dicevo... '+f.text);return true})})},Promise.resolve(false))}).catch(function(){return false})}
+      tk('vicino',(n?n+', ':'')+"guarda, qui vicino c'è "+g.title+", a circa "+m+" metri. "+f.text,1,0,'Dicevo... '+f.text);return true})})},Promise.resolve(false))}).catch(function(){return false})}
 /* ---- notizie: titoli ANSA (lo scarica l'app, la pagina da sola non può) ---- */
 var newsList=[],newsAt=0;
 function newsLoad(){if(newsList.length&&Date.now()-newsAt<15*60e3)return Promise.resolve(newsList);
@@ -4701,7 +4719,7 @@ function leggi(x){var t=x.t.replace(/[.!?]+$/,'');return t+'. '+(x.d?x.d:'')}
 var BAD=/mort[oie]|morti|strage|omicid|uccis|stupr|cadaver|suicid|ferit|incidente mortale|sangue|attentat/i;
 function fNews(){return newsLoad().then(function(L){var x=L.filter(function(i){return told.indexOf('n:'+i.k)<0&&!BAD.test(i.t+' '+i.d)})[0];if(!x||!free()||!cOn('news'))return false;
   told.push('n:'+x.k);store('passat-comp-told',told);var n=nome(),t=x.t.replace(/[.!?]+$/,'');
-  __talk('news',pick(['Dai giornali, ','Una notizia dall\'ANSA: ',(n?n+', ':'')+'dai giornali di oggi: '])+leggi(x),1,0,'Dicevo... '+leggi(x));return true})}
+  tk('news',pick(['Senti un po\': ','Ti leggo una cosa dall\'ANSA: ',(n?n+', ':'')+'ho visto una notizia: '])+leggi(x),1,0,'Dicevo... '+leggi(x));return true})}
 $('newsBtn').addEventListener('click',function(){if(window.__voceBusy&&__voceBusy())return;var n=nome();
   newsLoad().then(function(L){var a=L.filter(function(i){return told.indexOf('n:'+i.k)<0}).slice(0,3);
     if(!a.length)a=L.slice(0,3);

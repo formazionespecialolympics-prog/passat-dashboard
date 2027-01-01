@@ -1442,7 +1442,6 @@ body.tes.dk #obd{background:#181b1f!important}
     <div class="two" id="voiceBox" hidden><label>Voce<select id="sVoiceN"></select></label><div class="act" style="align-self:end"><button type="button" id="sVoiceT">Prova voce</button></div></div>
     <div id="ttsHelpSet" class="ttsHelp" hidden></div>
     <label class="chk" id="neuRow" hidden><input id="sNeu" type="checkbox"> Voce naturale di Nova (inclusa nell'app, senza internet)</label>
-    <label id="nvRow" hidden>Quale voce naturale <select id="sNvoice"><option value="paola">Paola (veloce)</option><option value="sara">Sara (più espressiva, più lenta)</option></select></label>
     <div id="voiceInfo" style="color:var(--dim);font-size:14px;margin:2px 0 6px"></div><div class="act" id="voiceBtns" style="gap:8px"><button type="button" id="sVoiceNext">Prova la voce dopo</button><button type="button" id="sVoiceSet">Voci Google (Impostazioni Android)</button></div>
     <div class="two" id="toneBox" hidden><label>Tono della voce<select id="sTone"><option value="nat">Naturale</option><option value="calda">Calda e lenta</option><option value="sens">Sensuale (più bassa e lenta)</option></select></label><div class="act" style="align-self:end"><button type="button" id="sToneT">Ascolta il tono</button></div></div>
     <div id="compBox"><h3 style="margin:10px 0 2px;font-size:16px">Compagno di viaggio</h3><label>Come si chiama la voce<input id="sAi" type="text" maxlength="16" placeholder="Nova" autocomplete="off" enterkeyhint="done"></label><small style="color:var(--dim)">Gli allarmi importanti (acqua troppo calda, freno a mano, porte, pedoni, frenata) restano sempre accesi.</small>
@@ -1617,7 +1616,7 @@ body.tes.dk #obd{background:#181b1f!important}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js')}catch(e){}}
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=document.getElementById('instBtn');if(b)b.hidden=false});
 document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('instBtn');if(b)b.addEventListener('click',()=>{if(instEv){instEv.prompt();instEv=null;b.hidden=true}});if(/; wv\)/.test(navigator.userAgent)){const a=document.getElementById('apkLink');if(a)a.hidden=true}});
-var PAGE_VER='4.28.6';
+var PAGE_VER='4.28.7';
 var perfLite=false,_blue=null,perfT=[];
 /* v4.13.2: misure degli elementi in cache (ResizeObserver): leggere clientWidth a ogni fotogramma, con la pagina appena modificata, obbliga il browser a ricalcolare tutto il layout 30 volte al secondo */
 const SZ=new Map();let szRO=null;
@@ -4364,10 +4363,9 @@ function voiceUI(){const box=$('voiceBox');if(!hasVoice()){box.hidden=true;retur
   let I=[];try{I=JSON.parse(PassatApp.voicesInfo())}catch(e){}
   const QN=q=>q>=500?'ottima':q>=400?'alta':q>=300?'buona':'base';
   const sel=$('sVoiceN');sel.innerHTML=L.length?'<option value="">Automatica (la migliore)</option>'+(I.length?I:L.map(n=>({n:n}))).map(v=>`<option value="${v.n}">${v.n}${v.q?' · '+QN(v.q):''}${v.net?' · online':''}</option>`).join(''):'<option value="">'+(st.stato||'nessuna voce italiana')+'</option>';sel.value=st.auto===false&&st.voce?st.voce:'';
-  {let ns=null;try{ns=PassatApp.neuralState&&JSON.parse(PassatApp.neuralState())}catch(e){}const nr=$('neuRow');nr.hidden=!ns;{const vr=$('nvRow');if(vr){vr.hidden=!(ns&&ns.voce);if(ns&&ns.voce)$('sNvoice').value=ns.voce}}if(ns){$('sNeu').checked=ns.attiva!==false;window.__neuInfo='Voce naturale: '+(ns.stato==='pronta'?'pronta'+(ns.frasi?' · ultima frase '+Math.round(ns.sintesi_ms/100)/10+' s, inizio dopo '+Math.round(ns.primo_ms/100)/10+' s':''):ns.stato==='preparazione'?'in preparazione (la prima volta ci mette circa un minuto)':ns.stato)+'. '}else window.__neuInfo=''}
+  {let ns=null;try{ns=PassatApp.neuralState&&JSON.parse(PassatApp.neuralState())}catch(e){}const nr=$('neuRow');nr.hidden=!ns;if(ns){$('sNeu').checked=ns.attiva!==false;window.__neuInfo='Voce naturale: '+(ns.stato==='pronta'?'pronta'+(ns.frasi?' · ultima frase '+Math.round(ns.sintesi_ms/100)/10+' s, inizio dopo '+Math.round(ns.primo_ms/100)/10+' s':''):ns.stato==='preparazione'?'in preparazione (la prima volta ci mette circa un minuto)':ns.stato)+'. '}else window.__neuInfo=''}
   {const h=$('voiceInfo');if(h)h.textContent=(window.__neuInfo||'')+(st.motore?'Motore vocale: '+st.motore+(st.voce?' · in uso: '+st.voce:'')+(st.motore==='di serie'?'. Per una voce più naturale installa «Sintesi vocale Google».':''):'')}}
 $('sVoiceN').addEventListener('change',()=>{try{PassatApp.setVoice($('sVoiceN').value)}catch(e){}});
-$('sNvoice').addEventListener('change',()=>{try{PassatApp.setNeuralVoice($('sNvoice').value)}catch(e){}});
 $('sNeu').addEventListener('change',()=>{try{PassatApp.setNeural($('sNeu').checked)}catch(e){}});
 $('sVoiceNext').addEventListener('click',()=>{const sel=$('sVoiceN'),o=[].slice.call(sel.options).filter(x=>x.value);if(!o.length)return;let i=o.findIndex(x=>x.value===sel.value);i=(i+1)%o.length;sel.value=o[i].value;try{PassatApp.setVoice(sel.value)}catch(e){}
   setTimeout(()=>{try{(PassatApp.speak2?PassatApp.speak2:PassatApp.speak)('Ciao, sono Nova. Ti piace come suono?',car.vol==null?.8:Math.max(.5,car.vol),false)}catch(e){}},400)});

@@ -481,7 +481,6 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean speak(String t, float vol) { return VoiceOut.speak(MainActivity.this, t, vol); }
         @JavascriptInterface public boolean speak2(String t, float vol, boolean urgent) { return VoiceOut.speak(MainActivity.this, t, vol, urgent); }
         @JavascriptInterface public String neuralState() { NeuralVoice.init(MainActivity.this); return NeuralVoice.stateJson(); }
-        @JavascriptInterface public void setNeuralVoice(String v) { NeuralVoice.setVoice(MainActivity.this, v); }
         @JavascriptInterface public void setNeural(boolean on) { getSharedPreferences("app", 0).edit().putBoolean("neural", on).apply(); NeuralVoice.enabled = on; if (!on) NeuralVoice.cancel(); }
         @JavascriptInterface public String voiceState() { VoiceOut.init(MainActivity.this); return VoiceOut.stateJson(); }
         @JavascriptInterface public String voices() { return VoiceOut.voices(MainActivity.this); }

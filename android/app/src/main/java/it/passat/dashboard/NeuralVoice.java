@@ -8,7 +8,6 @@ import android.media.AudioTrack;
 import com.k2fsa.sherpa.onnx.OfflineTts;
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig;
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig;
-import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig;
 import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig;
 import kotlin.jvm.functions.Function1;
 import org.json.JSONObject;
@@ -20,7 +19,7 @@ import java.io.InputStreamReader;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** app 30: voce neurale italiana offline di Nova (Piper «paola» con sherpa-onnx), inclusa nell'app. Funziona senza internet.
+/** app 30: voce neurale italiana offline di Nova (Kokoro «Sara» con sherpa-onnx), inclusa nell'app. Funziona senza internet.
  *  I file della voce sono negli asset (nova/); alla prima accensione vengono copiati nella memoria dell'app (~1 minuto).
  *  Se qualcosa non va, lo stato resta diverso da «pronta» e VoiceOut usa la voce di serie dello stereo. */
 class NeuralVoice {
@@ -33,15 +32,13 @@ class NeuralVoice {
     static void fire(boolean start, long ms) { try { Ev e = ev; if (e != null) e.on(start, ms); } catch (Throwable x) { } }
     static final ExecutorService ex = Executors.newSingleThreadExecutor();
 
-    static volatile String voice = "paola"; static volatile int sid = 0;
+    static volatile String voice = "sara"; static volatile int sid = 35;
 
     static synchronized void init(final Context ctx) {
         if (!"spenta".equals(state)) return;
         state = "preparazione";
         enabled = ctx.getSharedPreferences("app", 0).getBoolean("neural", true);
-        voice = ctx.getSharedPreferences("app", 0).getString("nvoice", "paola");
-        if (!"sara".equals(voice)) voice = "paola";
-        final boolean sara = "sara".equals(voice); final String ap = sara ? "nova-sara" : "nova";
+        final boolean sara = true; final String ap = "nova";
         new Thread(new Runnable() { public void run() {
             try {
                 File dir = new File(ctx.getFilesDir(), ap), mark = new File(dir, "ok-" + VER);
@@ -63,11 +60,6 @@ class NeuralVoice {
                     m.setKokoro(new OfflineTtsKokoroModelConfig(new File(dir, "model.int8.onnx").getPath(), new File(dir, "voices.bin").getPath(), new File(dir, "tokens.txt").getPath(),
                         new File(dir, "espeak-ng-data").getPath(), "", "it", "", 1.0f));
                     sid = 35;
-                } else {
-                    OfflineTtsVitsModelConfig v = new OfflineTtsVitsModelConfig();
-                    v.setModel(new File(dir, "model.onnx").getPath()); v.setTokens(new File(dir, "tokens.txt").getPath()); v.setDataDir(new File(dir, "espeak-ng-data").getPath());
-                    v.setNoiseScale(0.6f); v.setNoiseScaleW(0.8f); v.setLengthScale(1.05f);
-                    m.setVits(v); sid = 0;
                 }
                 m.setNumThreads(4); m.setProvider("cpu");
                 OfflineTtsConfig c = new OfflineTtsConfig(); c.setModel(m);
@@ -77,12 +69,6 @@ class NeuralVoice {
                 state = "pronta";
             } catch (Throwable t) { state = "errore: " + t; }
         } }, "nova-init").start();
-    }
-
-    /** Cambia voce (paola o sara): la prossima frase usa quella nuova appena pronta. */
-    static void setVoice(Context ctx, String name) {
-        ctx.getSharedPreferences("app", 0).edit().putString("nvoice", "sara".equals(name) ? "sara" : "paola").apply();
-        cancel(); state = "spenta"; init(ctx);
     }
 
     static boolean ready() { return enabled && "pronta".equals(state) && tts != null; }

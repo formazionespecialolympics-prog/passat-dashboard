@@ -2167,7 +2167,7 @@ async function isBlack(){const c=document.createElement('canvas');c.width=32;c.h
 async function listCams(){try{return (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput')}catch(e){clog('elenco telecamere: '+e.name);return[]}}
 /* webcam F-Vision (vista dallo stereo come chiavetta): l'app legge le immagini dal file VSFILE e le passa alla pagina */
 function dvrInfo(){try{return window.PassatApp&&PassatApp.dvrInfo?JSON.parse(PassatApp.dvrInfo()):null}catch(e){return null}}
-var dvrCanvas=null,dvrSt=null;
+var dvrCanvas=null,dvrSt=null,dvrTr=null;
 function vsrc(){return dvrCanvas&&dvrSt&&video.srcObject===dvrSt&&dvrCanvas.width?dvrCanvas:video}
 /* v3.2: flusso della webcam più fluido. L'app legge le immagini in sottofondo; la pagina chiede sempre la più nuova
    (?a=ultima già vista), decodifica fuori dal filo principale (createImageBitmap) e chiede la successiva mentre decodifica. */
@@ -2178,7 +2178,8 @@ function dvrStream(){return new Promise(res=>{const c=document.createElement('ca
   const decode=b=>window.createImageBitmap?createImageBitmap(b):new Promise((ok,ko)=>{const i=new Image(),u=URL.createObjectURL(b);i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=e=>{URL.revokeObjectURL(u);ko(e)};i.src=u});
   const got=bm=>{const w=bm.width||bm.naturalWidth,h=bm.height||bm.naturalHeight;if(c.width!==w||c.height!==h){c.width=w;c.height=h}x.drawImage(bm,0,0);if(bm.close)bm.close();
     cnt++;const n=performance.now();if(n-t0>=2000){dvrFps=Math.round(cnt*10000/(n-t0))/10;cnt=0;t0=n}
-    if(first){first=false;const st=c.captureStream?c.captureStream(25):null;if(!st){on=false;return res(null)}const tr=st.getVideoTracks()[0],o=tr.stop.bind(tr);tr.stop=()=>{on=false;o()};dvrSt=st;res(st)}};
+    if(first){first=false;/* v4.28.4: un fotogramma del video per ogni immagine arrivata, nel momento in cui arriva (requestFrame); prima la pagina ne prelevava 25 al secondo a intervalli fissi mentre la webcam ne manda ~21: ogni tanto un salto */const man=!!(window.CanvasCaptureMediaStreamTrack&&CanvasCaptureMediaStreamTrack.prototype.requestFrame);const st=c.captureStream?c.captureStream(man?0:25):null;if(!st){on=false;return res(null)}const tr=st.getVideoTracks()[0],o=tr.stop.bind(tr);tr.stop=()=>{on=false;o()};if(man)dvrTr=tr;dvrSt=st;res(st)}
+    if(dvrTr)try{dvrTr.requestFrame()}catch(e){}};
   (async()=>{let pending=ask();
     while(on){try{const r=await pending;
         if(r.status===204){pending=ask();continue}

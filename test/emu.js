@@ -170,6 +170,15 @@ const text = sel => js(`const e=document.querySelector(${JSON.stringify(sel)});r
         await js("return PassatApp.speak2('Ciao, sono Nova, la tua compagna di viaggio.',0.3,false)"); await sleep(10000);
         ns = JSON.parse(await js("return PassatApp.neuralState()"));
         ok('app 30: la voce neurale genera la frase', ns.frasi >= 1 && ns.audio_ms > 1000, JSON.stringify(ns));
+        { // app 33: seconda voce «Sara» (Kokoro)
+          await js("PassatApp.setNeuralVoice('sara');return 1"); await sleep(1500);
+          let sn = {}; for (let i = 0; i < 80; i++) { sn = JSON.parse(await js("return PassatApp.neuralState()")); if ((sn.stato === 'pronta' && sn.voce === 'sara') || /errore/.test(sn.stato)) break; await sleep(3000); }
+          ok('app 33: voce Sara pronta', sn.stato === 'pronta' && sn.voce === 'sara', JSON.stringify(sn));
+          if (sn.stato === 'pronta') {
+            const n0 = sn.frasi; await js("return PassatApp.speak2('Ciao, sono Nova, la tua compagna di viaggio, e oggi ti accompagno io.',0.3,false)"); await sleep(25000);
+            sn = JSON.parse(await js("return PassatApp.neuralState()"));
+            ok('app 33: Sara genera la frase', sn.frasi > n0 && sn.audio_ms > 1000, JSON.stringify(sn)); }
+          await js("PassatApp.setNeuralVoice('paola');return 1"); await sleep(1000); }
       } }
     await js("window.__hud(true);return 1"); await sleep(1200); shot('13a-vista-head-up');
     ok('v3.7: vista head-up si apre e si chiude', await js("return window.__hud()") && (await js("document.getElementById('hud').click();return window.__hud()")) === false, '');

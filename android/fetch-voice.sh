@@ -6,6 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/app"
 V=1.12.40
 AAR_SHA=a7699d6a2e638a38791b2459cb0099c7577e6e5fca6b8ae916742c872a618b82
+KOK_SHA=986f8279096a8feeba7debbb229c9d878cb52caed46ad53279b2a0557bf121d7
 MOD_SHA=7541f75778afa164e44e34baaef63befad7698595df26a95ca944b63ef1a16b4
 T=$(mktemp -d)
 curl -sSL --retry 3 -o "$T/so.aar" "https://github.com/k2-fsa/sherpa-onnx/releases/download/v$V/sherpa-onnx-$V.aar"
@@ -25,3 +26,13 @@ cp "$M/it_IT-paola-medium.onnx" "$D/model.onnx"; cp "$M/tokens.txt" "$D/tokens.t
 for f in "$M"/espeak-ng-data/*; do b=$(basename "$f"); case "$b" in *_dict) case "$b" in it_dict|en_dict) cp "$f" "$D/espeak-ng-data/";; esac;; *) cp -r "$f" "$D/espeak-ng-data/";; esac; done
 (cd "$D" && find . -type f ! -name files.txt | sed 's|^\./||' | sort > files.txt)
 du -sh "$D" libs src/main/jniLibs
+# seconda voce (opzionale, scelta in Impostazioni): Kokoro int8 "Sara" (italiano), Apache 2.0
+curl -sSL --retry 3 -o "$T/k.tar.bz2" "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2"
+echo "$KOK_SHA  $T/k.tar.bz2" | sha256sum -c -
+(cd "$T" && tar xjf k.tar.bz2)
+K="$T/kokoro-int8-multi-lang-v1_0"; D2=src/main/assets/nova-sara
+rm -rf "$D2"; mkdir -p "$D2/espeak-ng-data"
+cp "$K/model.int8.onnx" "$K/voices.bin" "$K/tokens.txt" "$D2/"
+for f in "$K"/espeak-ng-data/*; do b=$(basename "$f"); case "$b" in *_dict) case "$b" in it_dict|en_dict) cp "$f" "$D2/espeak-ng-data/";; esac;; *) cp -r "$f" "$D2/espeak-ng-data/";; esac; done
+(cd "$D2" && find . -type f ! -name files.txt | sed 's|^\./||' | sort > files.txt)
+du -sh "$D2"

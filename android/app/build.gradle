@@ -6,8 +6,8 @@ android {
         applicationId 'it.passat.dashboard'
         minSdk 21
         targetSdk 28
-        versionCode 31
-        versionName '2.9.8'
+        versionCode 32
+        versionName '2.9.9'
         buildConfigField 'boolean', 'FAKE', project.hasProperty('fakeTw') ? 'true' : 'false'
     }
     buildFeatures { buildConfig true }

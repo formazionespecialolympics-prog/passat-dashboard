@@ -58,6 +58,7 @@ class NeuralVoice {
                 OfflineTtsModelConfig m = new OfflineTtsModelConfig(); m.setVits(v); m.setNumThreads(4); m.setProvider("cpu");
                 OfflineTtsConfig c = new OfflineTtsConfig(); c.setModel(m);
                 tts = new OfflineTts(null, c);
+                try { tts.generate("Ciao, sono Nova.", 0, 1.0f); } catch (Throwable w) { }
                 state = "pronta";
             } catch (Throwable t) { state = "errore: " + t; }
         } }, "nova-init").start();
@@ -94,14 +95,18 @@ class NeuralVoice {
         if (am != null) am.requestAudioFocus(VoiceOut.fl, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK);
         final long t0 = System.currentTimeMillis(); final long[] first = {0}, samples = {0};
         t.play();
-        tts.generateWithCallback(text, 0, Math.max(0.6f, Math.min(1.4f, speed)), new Function1<float[], Integer>() {
-            public Integer invoke(float[] s) {
-                if (my != gen) return 0;
-                if (first[0] == 0) { first[0] = System.currentTimeMillis() - t0; fire(true, 0); }
-                samples[0] += s.length; t.write(s, 0, s.length, AudioTrack.WRITE_BLOCKING);
-                return my != gen ? 0 : 1;
-            }
-        });
+        final float sp = Math.max(0.6f, Math.min(1.4f, speed));
+        for (String part : chunks(text)) {
+            if (my != gen) break;
+            tts.generateWithCallback(part, 0, sp, new Function1<float[], Integer>() {
+                public Integer invoke(float[] s) {
+                    if (my != gen) return 0;
+                    if (first[0] == 0) { first[0] = System.currentTimeMillis() - t0; fire(true, 0); }
+                    samples[0] += s.length; t.write(s, 0, s.length, AudioTrack.WRITE_BLOCKING);
+                    return my != gen ? 0 : 1;
+                }
+            });
+        }
         synthMs = System.currentTimeMillis() - t0; firstMs = first[0]; audioMs = samples[0] * 1000L / rate; count++;
         if (my == gen) {
             long left = 0; try { left = Math.max(0, (samples[0] - (t.getPlaybackHeadPosition() & 0xFFFFFFFFL)) * 1000L / rate); } catch (Throwable e) { }
@@ -109,6 +114,19 @@ class NeuralVoice {
             try { t.stop(); } catch (Throwable e) { }
         }
         if (am != null) am.abandonAudioFocus(VoiceOut.fl);
+    }
+
+    /* Il primo pezzo è corto (fino alla prima virgola o punto dopo ~18 caratteri): l'audio parte prima, il resto si prepara mentre il primo suona. */
+    static java.util.List<String> chunks(String text) {
+        java.util.ArrayList<String> o = new java.util.ArrayList<String>();
+        String t = text.trim();
+        if (t.length() > 50) {
+            int cut = -1;
+            for (int i = 18; i < Math.min(t.length() - 12, 70); i++) { char ch = t.charAt(i); if (ch == ',' || ch == ';' || ch == ':' || ch == '.' || ch == '!' || ch == '?') { cut = i + 1; break; } }
+            if (cut > 0) { o.add(t.substring(0, cut).trim()); t = t.substring(cut).trim(); }
+        }
+        if (t.length() > 0) o.add(t);
+        return o;
     }
 
     static String stateJson() {

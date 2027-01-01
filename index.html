@@ -3420,7 +3420,7 @@ function showTrip(){
   const L=trip.km*car.cons/100;$('tlit').textContent=L.toFixed(1).replace('.',',');$('tcost').textContent=(L*car.price).toFixed(2).replace('.',',')+' €';
   $('tstart').textContent=trip.start?fmtT.format(new Date(trip.start)):'—';
 }
-$('reset').addEventListener('click',()=>{gMax=0;trip={km:0,sec:0,max:0,over:0,start:null};store('passat-trip',trip);showTrip()});
+$('reset').addEventListener('click',()=>{try{window.__endTrip&&window.__endTrip(true,true)}catch(e){}gMax=0;trip={km:0,sec:0,max:0,over:0,start:null};store('passat-trip',trip);showTrip()});
 let park=load('passat-park',null);
 function showPark(){
   if(!park){$('park').textContent='Nessun parcheggio salvato.';$('gopark').hidden=true;return}
@@ -4049,7 +4049,7 @@ $('odRead').addEventListener('click',()=>{try{PassatApp.obdReadDtc();setTimeout(
 $('odClear').addEventListener('click',()=>{if(!confirmClear){confirmClear=true;$('odClear').textContent='Tocca ancora per confermare';setTimeout(()=>{confirmClear=false;$('odClear').textContent='Cancella errori'},4000);return}
   confirmClear=false;$('odClear').textContent='Cancella errori';try{PassatApp.obdClearDtc();setTimeout(obdPoll,200)}catch(e){}});
 var confirmClear=false;
-$('ocReset').addEventListener('click',()=>{obdTrip={l:0,km:0,t:Date.now()};store('passat-obd-trip',obdTrip);obdRender()});
+$('ocReset').addEventListener('click',()=>{try{window.__endTrip&&window.__endTrip(true,true)}catch(e){}obdTrip={l:0,km:0,t:Date.now()};store('passat-obd-trip',obdTrip);obdRender()});
 // all'avvio si ricollega da solo all'ultimo adattatore usato
 if(hasObd()){const a=load('passat-obd-addr',null);try{const st=JSON.parse(PassatApp.obdState());if(a&&st.state==='spento')PassatApp.obdConnect(a)}catch(e){}obdLoop()}
 window.__obd={decode:obdDecode,dtcs:obdDtcs,text:dtcText};
@@ -4257,7 +4257,7 @@ const itNum=(x,d)=>n1(x,d||0);
     if(b.volt&&b.volt.n>=3&&T.volt.length>=60){const m=pct(T.volt,.5);if(m<Math.min(13.2,b.volt.v-.5))flag('batt','CONTROLLA ALTERNATORE','A motore acceso la tensione è '+n1(m,1)+' V invece dei soliti '+n1(b.volt.v,1)+' V. Alternatore o batteria da controllare.','La batteria oggi si carica meno del solito, tienila d\'occhio.')}
     if(b.coolHot&&b.coolHot.n>=3&&T.coolHot.length>=60){const p=pct(T.coolHot,.9);if(p>b.coolHot.v+7)flag('acqua','CONTROLLA RAFFREDDAMENTO','In marcia l\'acqua arriva a '+p+'° invece dei soliti '+Math.round(b.coolHot.v)+'°. Controlla il liquido di raffreddamento.','Il motore oggi scalda più del solito: controlla il liquido di raffreddamento.')}
     if(b.warm&&b.warm.n>=3&&T.warm0&&T.warmMin==null&&T.cool0!=null){const m=(Date.now()-T.warm0)/60000;if(m>Math.max(b.warm.v*1.7,b.warm.v+6))flag('term','CONTROLLA TERMOSTATO','L\'acqua ci mette '+Math.round(m)+' minuti a scaldarsi invece dei soliti '+Math.round(b.warm.v)+'. Possibile termostato bloccato aperto.','Il motore ci mette più del solito a scaldarsi, forse è il termostato.')}}
-  function endTrip(show){if(!T)return;const t=T;T=null;store('passat-style-trip',null);if(t.km<1||t.sec<120)return;
+  function endTrip(show,force){if(!T)return;const t=T;T=null;store('passat-style-trip',null);if(force?t.km<.2:(t.km<1||t.sec<120))return;
     // impara solo i valori senza avvisi
     if(!diag.turbo&&t.boost.length>=10)learn('boost',pct(t.boost,.8));if(!diag.batt&&t.volt.length>=60)learn('volt',pct(t.volt,.5));if(!diag.acqua&&t.coolHot.length>=60)learn('coolHot',pct(t.coolHot,.9));if(!diag.term&&t.warmMin!=null)learn('warm',t.warmMin);store('passat-base',B);
     const per10=t.km/10,S={};S.acc=Math.max(0,Math.min(100,Math.round(100-9*t.acc/Math.max(1,per10))));S.brk=Math.max(0,Math.min(100,Math.round(100-10*t.brk/Math.max(1,per10))));
@@ -4281,8 +4281,8 @@ const itNum=(x,d)=>n1(x,d||0);
           if(T.warmMin!=null&&v>50){T.coolHot.push(o.cool);if(T.coolHot.length>900)T.coolHot.shift()}}}
       T.last=now;if(now-saveT>20000){saveT=now;store('passat-style-trip',T)}
       check();
-      // fine viaggio: fermo da 2 minuti a motore spento, oppure fermo da 6 minuti
-      if(stopT&&((now-stopT>120000&&(o.rpm===0||(obdSt&&obdSt.state==='connesso'&&o.rpm==null)))||now-stopT>360000))endTrip(true)}
+      // fine viaggio: fermo da 12 secondi a motore spento, oppure fermo da 3 minuti (i dati si dicono subito alla sosta)
+      if(stopT&&((now-stopT>12000&&(o.rpm===0||(obdSt&&obdSt.state==='connesso'&&o.rpm==null)))||now-stopT>180000))endTrip(true)}
     lastV=v;lastT=now},1000);
   // all'accensione: il viaggio rimasto aperto (lo stereo si spegne con l'auto) viene chiuso e il voto compare dopo il saluto
   if(T&&Date.now()-(T.last||0)>10*60000){const t=T;setTimeout(()=>{T=t;const f=()=>endTrip(true);if(!$('greet')||$('greet').hidden)f();else window.__afterGreet=f},3500)}
@@ -4316,7 +4316,7 @@ const itNum=(x,d)=>n1(x,d||0);
     ${Object.keys(r.s).map(k=>{const v=r.s[k],c=v>=70?'#3ddc84':v>=55?'#ffb020':'#ff6a5a';return `<div class="bar"><span>${NAMES[k]}</span><i><s style="width:${v}%;background:${c}"></s></i><b>${v}</b></div>`}).join('')}
     <div class="tip"></div><div class="hi">${last.map((x,i)=>`<div class="${i===last.length-1?'now':''}" style="height:${Math.max(4,(x.tot-40)*.93)}px"><small>${i===last.length-1?'oggi':DAYS[new Date(x.t).getDay()]}</small></div>`).join('')}</div></div>`;
     sc.querySelector('.tip').textContent='💡 '+r.tip;sc.hidden=false;fitScore();clearTimeout(scT);scT=setTimeout(()=>sc.hidden=true,30000);
-    say((r.tot>=85?'Siamo arrivati. Guida perfetta':r.tot>=70?'Siamo arrivati. Bella guida':r.tot>=55?'Siamo arrivati. Non male':'Siamo arrivati. Si può fare meglio')+': '+r.tot+' su 100. '+r.tip)}
+    say('Viaggio finito: '+n1(r.km,1).replace('.',',')+' chilometri in '+r.min+' minuti'+(r.cons!=null?', '+n1(r.cons,1).replace('.',',')+' litri ogni cento':'')+'. '+(r.tot>=85?'Siamo arrivati. Guida perfetta':r.tot>=70?'Siamo arrivati. Bella guida':r.tot>=55?'Siamo arrivati. Non male':'Siamo arrivati. Si può fare meglio')+': '+r.tot+' su 100. '+r.tip)}
   window.__showScore=showScore;window.__styleHist=()=>hist;
   setInterval(()=>{if(!sc.hidden&&speed>15)sc.hidden=true},2000);
 })();
